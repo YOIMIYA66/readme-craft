@@ -5,6 +5,10 @@ All notable changes to `readme-craft` are documented in this file.
 ## [1.2.0] - 2026-12-29
 
 ### Added
+- **AI Icon Generation (GPT Image & Nano Banana 3) + Hybrid AI-Artwork & SVG Fusion (`scripts/make_icon.py`)**:
+  - Zero-dependency stdlib REST clients for OpenAI **GPT Image** (`--backend gpt-image`, default `gpt-image-1`, custom `--model`/`--base-url`) and Google Gemini **Nano Banana 3** (`--backend nano-banana`, default `gemini-nano-banana-3`, sampling params strictly omitted per API contract).
+  - Art-directed 32×32-legible prompt composer across 4 styles (`ip-mascot`, `luminous-2.5d`, `minimal-emblem`, `clay-pixel`) with `--emit-prompt` for zero-API-key handoff to AI agents.
+  - Hybrid **AI + SVG Fusion** (`--from-image <png|webp|jpg>` or auto-composed after AI generation): embeds base64 raster artwork inside Camo-safe Light/Dark Squircle SVG frames (`framed`, `full-bleed`, `badge-overlay`), crisp vector-typography Hero Lockups, 1280×640 Social Previews, and 32px comparison galleries.
 - **Archify v3.4+ deep integration (`scripts/archify_bridge.py`)**:
   - Added `story` subcommand (`--mode svg|video|stage|gif`) to export multi-view choreographed Archify Stories as dual-theme Camo-safe SVGs, 1080p60 MP4/WebM videos, interactive Stage HTML, or palette-optimized GIFs.
   - Added `--template` auto-mapping across all 6 README templates and Archify's 8 built-in visual presets (`signal-flow`, `classic`, `blueprint`, `sketch`, `pastel`, `editorial`, `playbook`, `notebook`).

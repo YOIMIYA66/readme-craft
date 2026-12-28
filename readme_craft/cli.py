@@ -11,7 +11,7 @@ from . import __version__
 SUBCOMMANDS: dict[str, tuple[str, str]] = {
     "init": ("init_readme.py", "Scaffold a README, dual-surface icons, and self-hosted badges for a repository"),
     "badges": ("make_badges.py", "Generate offline SVG badges or migrate static shields.io links"),
-    "icon": ("make_icon.py", "Generate 128x128 Light/Dark icons, 32px gallery, and Social Preview"),
+    "icon": ("make_icon.py", "Generate Light/Dark vector, GPT Image, Nano Banana 3, or AI+SVG fused icons & Social Previews"),
     "gif": ("make_gif.py", "Convert MP4/WebM to palette-optimized GIFs or render Studio Narrative Stage SVGs"),
     "contributors": ("make_contributors.py", "Build self-hosted Maintainers & Contributors avatar wall SVGs"),
     "star-history": ("make_star_history.py", "Generate self-hosted hand-drawn dual-theme Star History SVGs"),

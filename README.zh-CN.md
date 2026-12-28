@@ -47,7 +47,7 @@
 | **徽章经 Camo 加载超时** | 硬编码 `img.shields.io/badge/...` 外链 | **三层策略 + 一键 `--migrate`**：老仓库静态 `shields.io` 一键离线本地化（`make_badges.py`）+ 20 枚内置几何图标 + GitHub 原生 CI + `flat.badgen.net` |
 | **演示 GIF 太素或体积爆炸** | 只有一个素版 `.tape` 或模糊的 15 MB 裸录屏 | **5 套高颜值 Demo/GIF 配方 + `make_gif.py`**：受 `clawd-on-desk` 启发的 1040×500 Studio 舞台（15 KB Camo 安全动图 SVG）、FFmpeg 两遍调色板 GIF 压缩、3 套精品 VHS 配方与 Archify Story |
 | **架构图深色刺眼且易腐烂** | 手搓静态图或白底 Mermaid | **深度桥接 Archify v3.4+（`archify_bridge.py`）**：支持 10 种图、模板×预设自动联动、`story` 导出 SVG/MP4/GIF、107 枚离线品牌标、源码证据 `draft` 与 `check-freshness` 防漂移门禁 |
-| **Logo、图标与社交封面图** | 手写 SVG 坐标或依赖付费工具 | **上游路由**（`ip-as-logo-skill` / `generate-icons`）+ 离线 `make_icon.py`（9 款预设、亮/暗双背景、32px 对比画廊、1280×640 社交封面图） |
+| **Logo、图标与社交封面图** | 手写 SVG 坐标或依赖付费工具 | **矢量 + AI 混合引擎（`make_icon.py`）**：9 款离线亮/暗 SVG 预设、原生接入 **GPT Image** 与 **Nano Banana 3** API，并支持 **「AI 生图 + SVG 融合」**（`--from-image` 输出亮暗画框图标、锐利矢量文字横幅与 1280×640 社交封面图） |
 | **贡献者墙与 Star 曲线** | 第三方服务易限流或头像失效 | **100% 自托管 `make_contributors.py` 与 `make_star_history.py`**（Base64 圆形 `<clipPath>` 头像墙 + 手绘风亮暗双主题星标曲线 + 每周自动刷新 Action） |
 | **断链、PR 门禁与脱敏** | 全靠肉眼检查 | **`lint_readme.py --strict --format github` + `action.yml`**：PR 行内标红，覆盖断链、锚点、`<picture>`、shields 回归、Camo CSP、GIF/媒体体积预算、Archify 规格新鲜度与本机路径泄露 |
 
@@ -115,9 +115,13 @@ readme-craft init --target . --template ai-product-showcase --bilingual --dry-ru
 # 2. 老仓库一键迁移：把 README.md 中静态 img.shields.io/badge/... 无损转为本地 SVG
 readme-craft badges --migrate README.md --out-dir docs/assets/badges --dry-run
 
-# 3. 生成亮/暗双背景 128x128 矢量 Logo（9 款预设）、32px 对比画廊与 1280x640 社交封面图
+# 3. 生成亮/暗双背景图标（9 款离线 SVG、GPT Image、Nano Banana 3，或 AI 生图 + SVG 融合）
 readme-craft icon --preset readme --palette cyan --surface both --label "MyTool" \
   --out docs/assets/icon --gallery-html .tmp/gallery.html --social-preview docs/assets/social-preview.svg
+readme-craft icon --backend nano-banana --ai-style luminous-2.5d --subject "origami crane" \
+  --surface both --compose-mode framed --out docs/assets/icon --dry-run
+readme-craft icon --from-image docs/assets/icon-art.png --surface both --compose-mode badge-overlay \
+  --label "MyTool" --out docs/assets/icon --lockup-stem docs/assets/hero
 
 # 4. 生成 Clawd 风格 1040x500 Studio 舞台动图 SVG，或把 MP4 压成调色板优化 GIF
 readme-craft gif --stage-spec templates/demos/studio-hero-stage.json --stage-svg docs/assets/demo-dark.svg
@@ -199,7 +203,7 @@ git clone https://github.com/YOIMIYA66/readme-craft.git ~/.gemini/config/skills/
 | :--- | :--- | :--- |
 | `init` / `scripts/init_readme.py` | `--target`, `--template`（6 款）, `--bilingual`, `--icon-preset`, `--palette`, `--with-llms-txt`, `--force`, `--dry-run` | 自动探测仓库元数据，一键初始化模板、亮/暗双背景图标与本地徽章 |
 | `badges` / `scripts/make_badges.py` | `--manifest`, `--migrate <README>`, `--list-icons`, `--label`, `--message`, `--color`, `--style`, `--icon`, `--emit`, `--dry-run` | 离线 crisp SVG 徽章、20 枚内置图标与 `shields.io` 一键迁移 |
-| `icon` / `scripts/make_icon.py` | `--preset`（9 款）, `--palette`（6 套）, `--surface {dark,light,both}`, `--lockup-stem`, `--gallery-html`, `--social-preview`, `--dry-run` | 亮/暗双背景 128×128 矢量 Logo、双主题横幅、32px 对比画廊与 1280×640 社交封面图 |
+| `icon` / `scripts/make_icon.py` | `--backend {svg,gpt-image,nano-banana}`, `--ai-style`, `--subject`, `--emit-prompt`, `--from-image`, `--compose-mode {framed,full-bleed,badge-overlay}`, `--preset`（9 款）, `--surface {dark,light,both}`, `--gallery-html`, `--social-preview` | 亮/暗离线矢量图标、GPT Image / Nano Banana 3 直连生图、以及 AI 原画 + SVG 融合（画框图标、双主题横幅、32px 对比画廊与社交封面） |
 | `gif` / `scripts/make_gif.py` | `--input`, `--out`, `--profile {hero,feature,micro}`, `--stage-spec`, `--stage-theme`, `--stage-svg`, `--stage-html`, `--dry-run` | FFmpeg 两遍调色板 GIF 压缩器与零依赖 1040×500 Studio 舞台动图生成器 |
 | `contributors` / `scripts/make_contributors.py` | `--repo` / `--input`, `--mode {grid,maintainers}`, `--columns`, `--limit`, `--theme {universal,light,dark,both}`, `--refresh`, `--dry-run` | 自托管圆形 Base64 头像墙（支持增量缓存与 `[bot]` 自动过滤） |
 | `star-history` / `scripts/make_star_history.py` | `--repo` / `--input`, `--theme {both,light,dark}`, `--accent`, `--max-samples`, `--out`, `--dry-run` | 零超时自托管手绘风亮暗双主题 Star History SVG |

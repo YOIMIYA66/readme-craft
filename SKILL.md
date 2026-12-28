@@ -81,14 +81,35 @@ Read `<skill-dir>/docs/UPSTREAM_ECOSYSTEM.md`, `<skill-dir>/docs/DEMO_GIF_PLAYBO
      python <skill-dir>/scripts/make_gif.py --input recording.mp4 --out docs/assets/demo.gif --profile hero
      ```
    - **Studio VHS Tapes**: choose from `templates/demos/vhs-studio-hero.tape`, `vhs-before-after.tape`, or `vhs-micro-feature.tape`.
-3. **Logos & Icons (route by need — do not reinvent specialized upstreams):**
-   - **Expressive Mascot or luminous 2.5D App Icon PNG**: delegate to upstream `s1dashu/ip-as-logo-skill`.
-   - **Full custom UI icon pack matching repo CSS tokens**: delegate to upstream `sergiobanhos/generate-icons`.
-   - **Instant offline dual-surface (Light + Dark) geometric vector icon (9 presets), 32px comparison gallery & 1280×640 Social Preview**:
+3. **Logos & Icons (Pure SVG, Direct GPT Image / Nano Banana 3, or Hybrid AI + SVG Fusion):**
+   - **Direct AI API + automatic Light/Dark SVG fusion** (zero third-party pip deps; keys via `OPENAI_API_KEY` or `GEMINI_API_KEY`):
+     ```bash
+     # OpenAI GPT Image + Light/Dark Squircle SVG frame + Lockup + Social Preview
+     python <skill-dir>/scripts/make_icon.py --backend gpt-image --ai-style luminous-2.5d \
+       --subject "origami fox holding a glowing terminal" --surface both --palette cyan \
+       --compose-mode framed --raw-out docs/assets/icon-art.png --out docs/assets/icon \
+       --lockup-stem docs/assets/hero --social-preview docs/assets/social-preview.svg
+
+     # Google Gemini Nano Banana 3 (`gemini-nano-banana-3`) + SVG fusion
+     python <skill-dir>/scripts/make_icon.py --backend nano-banana --ai-style ip-mascot \
+       --subject "calm pixel crab with glowing visor" --surface both --palette cyan \
+       --compose-mode badge-overlay --raw-out docs/assets/icon-art.png --out docs/assets/icon
+     ```
+   - **AI Coding Agent Co-Pilot mode (no API key needed — pair host `image-generator` / ChatGPT / Gemini + SVG fusion)**:
+     1. Emit an art-directed 32px-legible brief: `python <skill-dir>/scripts/make_icon.py --emit-prompt --ai-style ip-mascot --subject "<concept>" --palette cyan`
+     2. Generate the square PNG using your host agent's native image generator (or `s1dashu/ip-as-logo-skill`).
+     3. Fuse the PNG into Camo-safe Light/Dark SVG icons (`framed` / `full-bleed` / `badge-overlay`), crisp vector-text Lockups, 32px comparison gallery & Social Preview:
+        ```bash
+        python <skill-dir>/scripts/make_icon.py --from-image docs/assets/icon-art.png --surface both \
+          --compose-mode framed --palette cyan --label "<Project>" --out docs/assets/icon \
+          --lockup-stem docs/assets/hero --gallery-html .tmp/icon-gallery.html
+        ```
+   - **Instant 100% offline vector icon (9 presets)**:
      ```bash
      python <skill-dir>/scripts/make_icon.py --preset readme --palette cyan --surface both --label "<Project>" \
        --out docs/assets/icon --gallery-html .tmp/icon-gallery.html --social-preview docs/assets/social-preview.svg
      ```
+   - **Full custom UI icon pack matching repo CSS tokens**: delegate to upstream `sergiobanhos/generate-icons`.
 4. **Badges (3-tier timeout-free policy & one-command migration):**
    - Migrate legacy static `img.shields.io/badge/...` links automatically:
      ```bash

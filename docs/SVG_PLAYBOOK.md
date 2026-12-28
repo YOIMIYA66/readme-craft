@@ -152,6 +152,7 @@ python scripts/make_icon.py \
 Available `--preset` options (9): `readme`, `flow`, `shield`, `terminal`, `spark`, `monogram` (pair with `--text ABC`), `dotgrid`, `prism`, `orbit`.
 Available `--surface` options: `dark`, `light`, `both`.
 Available `--palette` options: `cyan`, `blue`, `emerald`, `violet`, `amber`, `rose`.
+AI & Hybrid fusion options: `--backend {svg,gpt-image,nano-banana}`, `--ai-style {ip-mascot,luminous-2.5d,minimal-emblem,clay-pixel}`, `--emit-prompt`, `--from-image <png|webp|jpg>`, `--compose-mode {framed,full-bleed,badge-overlay}`.
 
 ### 6.2 Offline `flat-square` SVG Badges
 

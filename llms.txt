@@ -19,7 +19,7 @@
 ## Zero-Dependency Python 3.10+ CLI & Scripts (`readme-craft` / `action.yml`)
 - `scripts/init_readme.py` (`readme-craft init`): Auto-detect repo metadata and scaffold any of the 6 templates, dual-surface Light/Dark icons, and Tier-1 badges.
 - `scripts/make_badges.py` (`readme-craft badges`): Offline crisp SVG badges, 20 built-in icons, and `--migrate <README.md>` for static `shields.io` URLs.
-- `scripts/make_icon.py` (`readme-craft icon`): 9 presets (`readme`, `flow`, `shield`, `terminal`, `spark`, `monogram`, `dotgrid`, `prism`, `orbit`), Light+Dark `--surface`, 32px `--gallery-html`, and 1280x640 `--social-preview`.
+- `scripts/make_icon.py` (`readme-craft icon`): 9 offline Light/Dark SVG presets, zero-dependency OpenAI GPT Image (`--backend gpt-image`) & Google Gemini Nano Banana 3 (`--backend nano-banana`) clients, `--emit-prompt` agent handoff, and `--from-image` hybrid AI-artwork + SVG fusion (`framed`/`full-bleed`/`badge-overlay` icons, lockups, 32px `--gallery-html`, and 1280x640 `--social-preview`).
 - `scripts/make_gif.py` (`readme-craft gif`): Two-pass FFmpeg palette-optimized GIF converter (`hero`/`feature`/`micro`) and zero-dependency 1040x500 Studio Narrative Stage SVG/HTML generator (`studio-dark`, `midnight-violet`, `light-editorial`).
 - `scripts/make_contributors.py` (`readme-craft contributors`): Self-hosted `maintainers.svg` / `contributors.svg` with base64 `<clipPath>` avatars and incremental cache.
 - `scripts/make_star_history.py` (`readme-craft star-history`): Self-hosted hand-drawn dual-theme Star History SVGs.

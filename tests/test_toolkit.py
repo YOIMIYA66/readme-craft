@@ -131,6 +131,124 @@ class TestMakeIcon(unittest.TestCase):
         self.assertIn('viewBox="0 0 1280 640"', sp)
         self.assertIn("#F8FAFC", sp)
 
+    def test_ai_prompt_gpt_image_nano_banana_and_hybrid_svg_fusion(self) -> None:
+        # 1. Prompt composer across all 4 styles & --emit-prompt JSON handoff
+        for style in make_icon.AI_STYLES:
+            prompt = make_icon.build_ai_icon_prompt(subject="origami crane", ai_style=style, palette="cyan")
+            self.assertIn("origami crane", prompt)
+            self.assertIn("32x32", prompt)
+
+        buf_p = io.StringIO()
+        with redirect_stdout(buf_p):
+            rc_p = make_icon.main(
+                ["--emit-prompt", "--ai-style", "ip-mascot", "--subject", "pixel crab", "--palette", "cyan", "--json"]
+            )
+        self.assertEqual(rc_p, 0)
+        emitted = json.loads(buf_p.getvalue())
+        self.assertIn("pixel crab", emitted["prompt"])
+        self.assertIn("--from-image", emitted["nextStep"])
+
+        # 2. GPT Image & Nano Banana 3 request builders + --dry-run (no API key required)
+        gpt_url, gpt_body = make_icon.build_gpt_image_request(
+            "test icon", model="gpt-image-1.5", base_url="https://relay.example.com/v1/"
+        )
+        self.assertEqual(gpt_url, "https://relay.example.com/v1/images/generations")
+        self.assertEqual(gpt_body["model"], "gpt-image-1.5")
+        self.assertEqual(gpt_body["background"], "transparent")
+
+        nb_url, nb_body = make_icon.build_nano_banana_request("test icon")
+        self.assertIn("gemini-nano-banana-3:generateContent", nb_url)
+        gen_cfg = nb_body["generationConfig"]
+        self.assertEqual(gen_cfg["responseModalities"], ["IMAGE"])
+        self.assertEqual(gen_cfg["imageConfig"]["background"], "transparent")
+        for forbidden in ("temperature", "topP", "topK", "seed"):
+            self.assertNotIn(forbidden, gen_cfg)
+
+        buf_dry = io.StringIO()
+        with redirect_stdout(buf_dry):
+            rc_dry = make_icon.main(
+                ["--backend", "nano-banana", "--subject", "glass crane", "--dry-run", "--json"]
+            )
+        self.assertEqual(rc_dry, 0)
+        dry_json = json.loads(buf_dry.getvalue())
+        self.assertTrue(dry_json["dryRun"])
+        self.assertEqual(dry_json["backend"], "nano-banana")
+
+        # 3. Mocked HTTP round-trip for GPT Image & Nano Banana 3 decoders
+        import base64
+        from unittest import mock
+
+        tiny_png = (
+            b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+            b"\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\nIDATx\x9cc\x00\x01"
+            b"\x00\x00\x05\x00\x01\r\n-\xb4\x00\x00\x00\x00IEND\xaeB`\x82"
+        )
+        tiny_b64 = base64.b64encode(tiny_png).decode("ascii")
+
+        with mock.patch.dict("os.environ", {"OPENAI_API_KEY": "test-placeholder"}), mock.patch.object(
+            make_icon, "_http_post_json", return_value={"data": [{"b64_json": tiny_b64}]}
+        ):
+            raw_g, mime_g = make_icon.generate_icon_gpt_image("test")
+            self.assertEqual(raw_g, tiny_png)
+            self.assertEqual(mime_g, "image/png")
+
+        with mock.patch.dict("os.environ", {"GEMINI_API_KEY": "test-placeholder"}), mock.patch.object(
+            make_icon,
+            "_http_post_json",
+            return_value={"candidates": [{"content": {"parts": [{"inlineData": {"mimeType": "image/png", "data": tiny_b64}}]}}]},
+        ):
+            raw_n, mime_n = make_icon.generate_icon_nano_banana("test")
+            self.assertEqual(raw_n, tiny_png)
+            self.assertEqual(mime_n, "image/png")
+
+        # 4. Hybrid AI Artwork + SVG fusion (--from-image) across all 3 compose modes + Lockup + Gallery + Social Preview
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            art = root / "art.png"
+            art.write_bytes(tiny_png)
+            for mode in make_icon.COMPOSE_MODES:
+                out_stem = root / f"icon-{mode}"
+                lock_stem = root / f"hero-{mode}"
+                sp_out = root / f"sp-{mode}.svg"
+                gal_out = root / f"gal-{mode}.html"
+                buf_f = io.StringIO()
+                with redirect_stdout(buf_f):
+                    rc_f = make_icon.main(
+                        [
+                            "--from-image",
+                            str(art),
+                            "--compose-mode",
+                            mode,
+                            "--surface",
+                            "both",
+                            "--palette",
+                            "cyan",
+                            "--label",
+                            "HybridApp",
+                            "--subtitle",
+                            "AI art + vector SVG",
+                            "--out",
+                            str(out_stem),
+                            "--lockup-stem",
+                            str(lock_stem),
+                            "--social-preview",
+                            str(sp_out),
+                            "--gallery-html",
+                            str(gal_out),
+                        ]
+                    )
+                self.assertEqual(rc_f, 0)
+                dark_svg = Path(f"{out_stem}-dark.svg").read_text(encoding="utf-8")
+                light_svg = Path(f"{out_stem}-light.svg").read_text(encoding="utf-8")
+                self.assertIn("data:image/png;base64,", dark_svg)
+                self.assertIn("data:image/png;base64,", light_svg)
+                self.assertIn("clipPath", dark_svg)
+                self.assertNotIn("<script", dark_svg.lower())
+                self.assertNotIn('href="http', dark_svg.lower())
+                self.assertIn("data:image/png;base64,", Path(f"{lock_stem}-dark.svg").read_text(encoding="utf-8"))
+                self.assertIn("data:image/png;base64,", sp_out.read_text(encoding="utf-8"))
+                self.assertIn("AI + SVG Fusion Modes", gal_out.read_text(encoding="utf-8"))
+
 
 class TestMakeContributors(unittest.TestCase):
     def test_offline_grid_and_incremental_cache_reuse(self) -> None:

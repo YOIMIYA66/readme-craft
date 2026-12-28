@@ -1,27 +1,37 @@
 #!/usr/bin/env python3
-"""Zero-dependency vector project icon, Hero lockup, 32px gallery & Social Preview generator.
+"""Zero-dependency vector & AI-hybrid project icon, Hero lockup, 32px gallery & Social Preview generator.
 
-Absorbs paired Light/Dark seed-token contrast architecture (inspired by UI theme
-systems) and studio iconography craft (directional specular rims, subtle
-elevation shadows, 32px silhouette clarity):
-- 128x128 (or 512-precision scaled) Squircle icons across 9 presets:
-  `readme` (editorial doc + craft seal), `flow`, `shield`, `terminal`, `spark`,
-  `monogram`, `dotgrid`, `prism`, `orbit`
-- 6 curated palettes (`cyan`, `blue`, `emerald`, `violet`, `amber`, `rose`), each
-  with paired `dark` AND `light` surfaces (`--surface dark|light|both`)
-- Dual-theme horizontal Hero lockups (`--lockup-stem`), Light+Dark 128/64/32px
-  HTML gallery (`--gallery-html`), and 1280x640 Social Preview (`--social-preview`)
-
-For AI-generated IP mascot or luminous 2.5D app icon PNGs, see upstream
-`s1dashu/ip-as-logo-skill`; for design-system-matched full UI icon libraries,
-see upstream `sergiobanhos/generate-icons`.
+Three complementary creation modes (zero third-party pip dependencies required):
+1. Pure Vector SVG (`--backend svg`, default):
+   - 9 geometric presets (`readme`, `flow`, `shield`, `terminal`, `spark`,
+     `monogram`, `dotgrid`, `prism`, `orbit`) across 6 Light+Dark paired palettes.
+2. Direct AI Image Generation (`--backend gpt-image` | `--backend nano-banana`):
+   - **GPT Image** (`POST /v1/images/generations`, default `gpt-image-1`, override
+     via `--model` / `OPENAI_IMAGE_MODEL`, key from `OPENAI_API_KEY`, custom `--base-url`).
+   - **Nano Banana 3** (`POST /v1beta/models/gemini-nano-banana-3:generateContent`,
+     override via `--model` / `NANOBANANA_MODEL`, key from `GEMINI_API_KEY` / `GOOGLE_API_KEY`).
+   - Art-directed 32x32-legible prompt composer (`--ai-style ip-mascot|luminous-2.5d|minimal-emblem|clay-pixel`,
+     `--emit-prompt` for zero-API-key handoff to AI agents like Antigravity `image-generator`).
+3. Hybrid AI Artwork + Vector SVG Fusion (`--from-image <png|webp|jpg>` or auto-composed after AI generation):
+   - Embeds AI-generated artwork as Camo-safe base64 `data:` URI inside Light+Dark
+     Squircle `<clipPath>` frames (`framed`, `full-bleed`, `badge-overlay`), plus
+     crisp vector typography Horizontal Lockups (`--lockup-stem`) and 1280x640
+     Social Previews (`--social-preview`).
 """
 
 from __future__ import annotations
 
 import argparse
+import base64
+import io
+import json
+import os
+import sys
+import urllib.error
+import urllib.request
 import xml.sax.saxutils as saxutils
 from pathlib import Path
+from typing import Any
 
 # Paired Dark & Light seed tokens (background, card, rim, accent, glow, foreground)
 # calibrated for WCAG contrast on GitHub Dark (#0d1117) and GitHub Light (#ffffff).
@@ -306,6 +316,44 @@ PALETTES: dict[str, dict[str, dict[str, str]]] = {
 
 PRESETS = ("readme", "flow", "shield", "terminal", "spark", "monogram", "dotgrid", "prism", "orbit")
 SURFACES = ("dark", "light", "both")
+BACKENDS = ("svg", "gpt-image", "nano-banana")
+AI_STYLES = ("ip-mascot", "luminous-2.5d", "minimal-emblem", "clay-pixel")
+COMPOSE_MODES = ("framed", "full-bleed", "badge-overlay")
+
+DEFAULT_GPT_IMAGE_BASE_URL = "https://api.openai.com/v1"
+DEFAULT_GPT_IMAGE_MODEL = "gpt-image-1"
+DEFAULT_NANO_BANANA_BASE_URL = "https://generativelanguage.googleapis.com"
+DEFAULT_NANO_BANANA_MODEL = "gemini-nano-banana-3"
+
+PALETTE_COLOR_HINTS: dict[str, str] = {
+    "cyan": "luminous cyan (#22D3EE), deep ocean blue (#0284C7), and emerald mint accent (#34D399)",
+    "blue": "electric sky blue (#38BDF8), cobalt indigo (#2563EB), and crisp ice highlights",
+    "emerald": "fresh emerald (#10B981), jade teal (#14B8A6), and clean mineral highlights",
+    "violet": "radiant violet (#A78BFA), royal purple (#7C3AED), and soft magenta rim light",
+    "amber": "warm amber gold (#F59E0B), burnt orange (#EA580C), and soft sunlit specular edge",
+    "rose": "vivid coral rose (#FB7185), crimson ruby (#E11D48), and warm blush rim glow",
+}
+
+AI_STYLE_PROMPTS: dict[str, str] = {
+    "ip-mascot": (
+        "Friendly, iconic developer-tool character mascot with bold rounded geometry, "
+        "expressive silhouette, 2-3 cohesive brand colors, subtle tactile depth, "
+        "instantly readable at 32x32 pixels."
+    ),
+    "luminous-2.5d": (
+        "Contemporary 2.5D studio app icon object with sculpted translucent glass and satin metal materials, "
+        "clean directional rim lighting, crisp geometric silhouette, Apple/Linear product iconography craft, "
+        "instantly readable at 32x32 pixels."
+    ),
+    "minimal-emblem": (
+        "Swiss-precision minimal emblem mark with refined geometric balance, subtle studio bevel depth, "
+        "generous negative space, high-contrast silhouette readable at 32x32 pixels."
+    ),
+    "clay-pixel": (
+        "Charming tactile matte-clay and crisp pixel-craft emblem object with playful silhouette, "
+        "soft studio top-left key light, clean uncluttered shapes readable at 32x32 pixels."
+    ),
+}
 
 
 def _palette_tokens(palette: str, surface: str) -> dict[str, str]:
@@ -500,6 +548,270 @@ def _defs_markup(p: dict[str, str], *, surface: str = "dark", id_prefix: str = "
   </defs>"""
 
 
+def build_ai_icon_prompt(
+    *,
+    subject: str,
+    ai_style: str = "luminous-2.5d",
+    palette: str = "cyan",
+    background: str = "transparent",
+    custom_prompt: str = "",
+) -> str:
+    """Compose a 32x32-legible, art-directed icon prompt for GPT Image or Nano Banana 3."""
+    if custom_prompt.strip():
+        return custom_prompt.strip()
+    if ai_style not in AI_STYLE_PROMPTS:
+        raise ValueError(f"ai_style must be one of {AI_STYLES}, got {ai_style!r}")
+    color_hint = PALETTE_COLOR_HINTS.get(palette, PALETTE_COLOR_HINTS["cyan"])
+    bg_instruction = (
+        "Isolated subject centered with 14% safe padding on a clean transparent background (alpha channel, no outer frame or rounded border)."
+        if background == "transparent"
+        else "Full-bleed square icon composition with clean studio gradient backdrop, sharp square outer corners (no pre-baked rounded corners or drop-shadow borders)."
+    )
+    return (
+        f"Design a flagship open-source project icon featuring: {subject.strip()}. "
+        f"Style: {AI_STYLE_PROMPTS[ai_style]} "
+        f"Color palette: {color_hint}. "
+        f"{bg_instruction} "
+        "Strict rules: zero text, zero letters, zero watermarks, zero busy micro-details; prioritize an unmistakable silhouette at 32x32px."
+    )
+
+
+def build_gpt_image_request(
+    prompt: str,
+    *,
+    model: str | None = None,
+    base_url: str | None = None,
+    size: str = "1024x1024",
+    quality: str = "high",
+    background: str = "transparent",
+) -> tuple[str, dict[str, Any]]:
+    """Build OpenAI Images API endpoint URL and JSON payload for GPT Image."""
+    eff_base = (base_url or os.environ.get("OPENAI_BASE_URL") or DEFAULT_GPT_IMAGE_BASE_URL).rstrip("/")
+    eff_model = model or os.environ.get("OPENAI_IMAGE_MODEL") or DEFAULT_GPT_IMAGE_MODEL
+    url = f"{eff_base}/images/generations"
+    payload: dict[str, Any] = {
+        "model": eff_model,
+        "prompt": prompt,
+        "n": 1,
+        "size": size,
+        "quality": quality,
+        "output_format": "png",
+    }
+    if background in ("transparent", "opaque", "auto"):
+        payload["background"] = background
+    return url, payload
+
+
+def build_nano_banana_request(
+    prompt: str,
+    *,
+    model: str | None = None,
+    base_url: str | None = None,
+    aspect_ratio: str = "1:1",
+    image_size: str = "1K",
+    background: str = "transparent",
+) -> tuple[str, dict[str, Any]]:
+    """Build Google Gemini API endpoint URL and JSON payload for Nano Banana 3.
+
+    Note: Per Nano Banana 3 API contract, sampling parameters (temperature, topP,
+    topK, seed) are strictly omitted to avoid 400 INVALID_ARGUMENT responses.
+    """
+    eff_base = (base_url or os.environ.get("GEMINI_BASE_URL") or DEFAULT_NANO_BANANA_BASE_URL).rstrip("/")
+    eff_model = model or os.environ.get("NANOBANANA_MODEL") or DEFAULT_NANO_BANANA_MODEL
+    url = f"{eff_base}/v1beta/models/{eff_model}:generateContent"
+    image_cfg: dict[str, Any] = {
+        "aspectRatio": aspect_ratio,
+        "imageSize": image_size,
+    }
+    if background in ("transparent", "opaque", "auto") and "nano-banana-3" in eff_model:
+        image_cfg["background"] = background
+    payload: dict[str, Any] = {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {
+            "responseModalities": ["IMAGE"],
+            "imageConfig": image_cfg,
+        },
+    }
+    return url, payload
+
+
+def _http_post_json(url: str, payload: dict[str, Any], headers: dict[str, str], *, timeout: float = 120.0) -> dict[str, Any]:
+    body = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(url, data=body, method="POST", headers={"Content-Type": "application/json", **headers})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        err_body = exc.read().decode("utf-8", errors="replace")[:500]
+        raise RuntimeError(f"AI image API returned HTTP {exc.code}: {err_body}") from None
+    except (urllib.error.URLError, OSError, TimeoutError) as exc:
+        raise RuntimeError(f"AI image API network error: {exc}") from None
+
+
+def generate_icon_gpt_image(
+    prompt: str,
+    *,
+    model: str | None = None,
+    base_url: str | None = None,
+    size: str = "1024x1024",
+    quality: str = "high",
+    background: str = "transparent",
+) -> tuple[bytes, str]:
+    api_key = os.environ.get("OPENAI_API_KEY", "").strip()
+    if not api_key:
+        raise RuntimeError(
+            "OPENAI_API_KEY is not set. Export OPENAI_API_KEY, or use `--emit-prompt` + `--from-image <png>` "
+            "to generate with an AI agent and composite into SVG offline."
+        )
+    url, payload = build_gpt_image_request(
+        prompt, model=model, base_url=base_url, size=size, quality=quality, background=background
+    )
+    data = _http_post_json(url, payload, headers={"Authorization": f"Bearer {api_key}"})
+    items = data.get("data") or []
+    if not items or not isinstance(items[0], dict):
+        raise RuntimeError("GPT Image API response did not contain any image items.")
+    first = items[0]
+    if first.get("b64_json"):
+        raw = base64.b64decode(first["b64_json"])
+        return raw, _detect_image_mime(raw)
+    if first.get("url") and str(first["url"]).startswith("https://"):
+        with urllib.request.urlopen(str(first["url"]), timeout=60.0) as resp:
+            raw = resp.read(15 * 1024 * 1024)
+            return raw, _detect_image_mime(raw)
+    raise RuntimeError("GPT Image API response contained neither b64_json nor an https image URL.")
+
+
+def generate_icon_nano_banana(
+    prompt: str,
+    *,
+    model: str | None = None,
+    base_url: str | None = None,
+    aspect_ratio: str = "1:1",
+    image_size: str = "1K",
+    background: str = "transparent",
+) -> tuple[bytes, str]:
+    api_key = (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or "").strip()
+    if not api_key:
+        raise RuntimeError(
+            "GEMINI_API_KEY (or GOOGLE_API_KEY) is not set. Export GEMINI_API_KEY, or use `--emit-prompt` + "
+            "`--from-image <png>` to generate with Nano Banana / Antigravity image-generator and composite into SVG."
+        )
+    url, payload = build_nano_banana_request(
+        prompt,
+        model=model,
+        base_url=base_url,
+        aspect_ratio=aspect_ratio,
+        image_size=image_size,
+        background=background,
+    )
+    data = _http_post_json(url, payload, headers={"x-goog-api-key": api_key})
+    for cand in data.get("candidates") or []:
+        parts = ((cand or {}).get("content") or {}).get("parts") or []
+        for part in parts:
+            inline = part.get("inlineData") or part.get("inline_data")
+            if isinstance(inline, dict) and inline.get("data"):
+                raw = base64.b64decode(inline["data"])
+                mime = str(inline.get("mimeType") or inline.get("mime_type") or _detect_image_mime(raw))
+                return raw, mime
+    raise RuntimeError("Nano Banana API response did not contain an inlineData image part.")
+
+
+def _detect_image_mime(raw: bytes) -> str:
+    if raw.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if raw.startswith(b"RIFF") and raw[8:12] == b"WEBP":
+        return "image/webp"
+    if raw.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    raise ValueError("Unsupported image format: expected PNG, WebP, or JPEG bytes.")
+
+
+def encode_raster_data_uri(
+    image_bytes: bytes,
+    *,
+    mime_type: str | None = None,
+    embed_max_px: int = 256,
+) -> tuple[str, dict[str, Any]]:
+    """Encode raster image bytes into a Camo-safe base64 data URI, downscaling via optional Pillow when available."""
+    mime = mime_type or _detect_image_mime(image_bytes)
+    working = image_bytes
+    resized = False
+    if embed_max_px > 0:
+        try:
+            from PIL import Image  # type: ignore[import-not-found]
+
+            with Image.open(io.BytesIO(image_bytes)) as im:
+                if max(im.size) > embed_max_px:
+                    im = im.convert("RGBA") if mime != "image/jpeg" else im.convert("RGB")
+                    im.thumbnail((embed_max_px, embed_max_px), Image.Resampling.LANCZOS)
+                    buf = io.BytesIO()
+                    if mime == "image/jpeg":
+                        im.save(buf, format="JPEG", quality=88, optimize=True)
+                    else:
+                        im.save(buf, format="PNG", optimize=True)
+                        mime = "image/png"
+                    working = buf.getvalue()
+                    resized = True
+        except ImportError:
+            pass
+
+    size_kb = round(len(working) / 1024.0, 1)
+    b64 = base64.b64encode(working).decode("ascii")
+    meta = {
+        "mime": mime,
+        "bytes": len(working),
+        "sizeKB": size_kb,
+        "resized": resized,
+        "warning": (
+            f"Embedded raster is {size_kb} KB (> 350 KB); resize source PNG to 256x256 (or install Pillow) to keep SVGs lean."
+            if size_kb > 350.0
+            else None
+        ),
+    }
+    return f"data:{mime};base64,{b64}", meta
+
+
+def _composed_art_markup(
+    image_data_uri: str,
+    p: dict[str, str],
+    *,
+    compose_mode: str = "framed",
+    id_prefix: str = "",
+) -> tuple[str, str]:
+    """Return (extra_defs_xml, artwork_group_xml) fusing a base64 raster icon with crisp vector SVG framing."""
+    if compose_mode not in COMPOSE_MODES:
+        raise ValueError(f"compose_mode must be one of {COMPOSE_MODES}, got {compose_mode!r}")
+
+    if compose_mode == "full-bleed":
+        extra_defs = f'    <clipPath id="{id_prefix}artClip"><rect x="4" y="4" width="120" height="120" rx="28"/></clipPath>'
+        art = (
+            f'\n  <image href="{image_data_uri}" x="4" y="4" width="120" height="120" '
+            f'preserveAspectRatio="xMidYMid slice" clip-path="url(#{id_prefix}artClip)"/>'
+        )
+        return extra_defs, art
+
+    extra_defs = f'    <clipPath id="{id_prefix}artClip"><rect x="14" y="14" width="100" height="100" rx="22"/></clipPath>'
+    art_lines = [
+        f'  <g filter="url(#{id_prefix}elev)">',
+        f'    <image href="{image_data_uri}" x="14" y="14" width="100" height="100" '
+        f'preserveAspectRatio="xMidYMid meet" clip-path="url(#{id_prefix}artClip)"/>',
+        "  </g>",
+    ]
+    if compose_mode == "badge-overlay":
+        sec = f"url(#{id_prefix}secGrad)"
+        art_lines.extend(
+            [
+                f'  <g filter="url(#{id_prefix}elev)">',
+                f'    <circle cx="96" cy="96" r="18" fill="{p["bg1"]}"/>',
+                f'    <circle cx="96" cy="96" r="15" fill="{sec}"/>',
+                f'    <path d="M89.5 96.2 L94 100.8 L103 91.5" fill="none" stroke="{p["checkInk"]}" '
+                'stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>',
+                "  </g>",
+            ]
+        )
+    return extra_defs, "\n" + "\n".join(art_lines)
+
+
 def render_icon_svg(
     *,
     preset: str = "readme",
@@ -508,16 +820,44 @@ def render_icon_svg(
     label: str = "Project Logo",
     text: str = "RC",
     id_prefix: str = "",
+    image_data_uri: str | None = None,
+    compose_mode: str = "framed",
 ) -> str:
-    if preset not in PRESETS:
+    if not image_data_uri and preset not in PRESETS:
         raise ValueError(f"preset must be one of {PRESETS}, got {preset!r}")
     p = _palette_tokens(palette, surface)
     resolved_prefix = id_prefix or f"{surface[0]}_"
     esc_label = saxutils.escape(label, {'"': "&quot;"})
     defs = _defs_markup(p, surface=surface, id_prefix=resolved_prefix)
-    glyph = _glyph_markup(preset, p, surface=surface, text=text, id_prefix=resolved_prefix)
     inner_hi = "#FFFFFF" if surface == "light" else "#E2E8F0"
     inner_hi_op = "0.75" if surface == "light" else "0.10"
+
+    if image_data_uri:
+        extra_defs, art_xml = _composed_art_markup(
+            image_data_uri, p, compose_mode=compose_mode, id_prefix=resolved_prefix
+        )
+        defs = defs.replace("  </defs>", f"{extra_defs}\n  </defs>")
+        if compose_mode == "full-bleed":
+            return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="{esc_label}">
+  <title>{saxutils.escape(label)}</title>
+{defs}
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#{resolved_prefix}bgGrad)"/>{art_xml}
+  <rect x="4.75" y="4.75" width="118.5" height="118.5" rx="27.25" fill="none" stroke="url(#{resolved_prefix}rimGrad)" stroke-width="2"/>
+  <rect x="6.5" y="6.5" width="115" height="115" rx="25.5" fill="none" stroke="{inner_hi}" stroke-opacity="{inner_hi_op}" stroke-width="1"/>
+</svg>
+"""
+        return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="{esc_label}">
+  <title>{saxutils.escape(label)}</title>
+{defs}
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#{resolved_prefix}bgGrad)"/>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#{resolved_prefix}glowTop)"/>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#{resolved_prefix}glowBot)"/>
+  <rect x="4.75" y="4.75" width="118.5" height="118.5" rx="27.25" fill="none" stroke="url(#{resolved_prefix}rimGrad)" stroke-width="1.8"/>
+  <rect x="6.5" y="6.5" width="115" height="115" rx="25.5" fill="none" stroke="{inner_hi}" stroke-opacity="{inner_hi_op}" stroke-width="1"/>{art_xml}
+</svg>
+"""
+
+    glyph = _glyph_markup(preset, p, surface=surface, text=text, id_prefix=resolved_prefix)
 
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="{esc_label}">
   <title>{saxutils.escape(label)}</title>
@@ -539,6 +879,8 @@ def render_lockup_svg(
     palette: str = "cyan",
     theme: str = "light",
     text: str = "RC",
+    image_data_uri: str | None = None,
+    compose_mode: str = "framed",
 ) -> str:
     if theme not in ("light", "dark"):
         raise ValueError("theme must be 'light' or 'dark'")
@@ -546,7 +888,11 @@ def render_lockup_svg(
     title_fg = "#0f172a" if theme == "light" else "#f8fafc"
     sub_fg = "#475569" if theme == "light" else "#94a3b8"
     defs = _defs_markup(p, surface=theme)
-    glyph = _glyph_markup(preset, p, surface=theme, text=text)
+    if image_data_uri:
+        extra_defs, inner_mark = _composed_art_markup(image_data_uri, p, compose_mode=compose_mode)
+        defs = defs.replace("  </defs>", f"{extra_defs}\n  </defs>")
+    else:
+        inner_mark = _glyph_markup(preset, p, surface=theme, text=text)
 
     def _visual_units(s: str) -> int:
         return sum(2 if ord(ch) > 0x2E7F else 1 for ch in s)
@@ -564,14 +910,23 @@ def render_lockup_svg(
         else ""
     )
 
+    tile_body = (
+        f'    <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#bgGrad)"/>{inner_mark}\n'
+        '    <rect x="4.75" y="4.75" width="118.5" height="118.5" rx="27.25" fill="none" stroke="url(#rimGrad)" stroke-width="2"/>'
+        if (image_data_uri and compose_mode == "full-bleed")
+        else (
+            '    <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#bgGrad)"/>\n'
+            '    <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#glowTop)"/>\n'
+            '    <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#glowBot)"/>\n'
+            f'    <rect x="4.75" y="4.75" width="118.5" height="118.5" rx="27.25" fill="none" stroke="url(#rimGrad)" stroke-width="1.8"/>{inner_mark}'
+        )
+    )
+
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}" role="img" aria-label="{saxutils.escape(title, {chr(34): '&quot;'})}">
   <title>{esc_title}</title>
 {defs}
   <g transform="translate(16, 12) scale(0.65625)">
-    <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#bgGrad)"/>
-    <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#glowTop)"/>
-    <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#glowBot)"/>
-    <rect x="4.75" y="4.75" width="118.5" height="118.5" rx="27.25" fill="none" stroke="url(#rimGrad)" stroke-width="1.8"/>{glyph}
+{tile_body}
   </g>
   <text x="128" y="{title_y}" font-family="Segoe UI,Inter,Helvetica,Arial,sans-serif"
         font-size="34" font-weight="800" letter-spacing="-0.5" fill="{title_fg}">{esc_title}</text>{sub_el}
@@ -588,11 +943,17 @@ def render_social_preview_svg(
     palette: str = "cyan",
     surface: str = "dark",
     text: str = "RC",
+    image_data_uri: str | None = None,
+    compose_mode: str = "framed",
 ) -> str:
-    """Render a 1280x640 GitHub Social Preview banner SVG (supports dark or light surface)."""
+    """Render a 1280x640 GitHub Social Preview banner SVG (supports vector preset OR AI raster fusion)."""
     p = _palette_tokens(palette, surface)
     defs = _defs_markup(p, surface=surface, id_prefix="sp_")
-    glyph = _glyph_markup(preset, p, surface=surface, text=text, id_prefix="sp_")
+    if image_data_uri:
+        extra_defs, inner_mark = _composed_art_markup(image_data_uri, p, compose_mode=compose_mode, id_prefix="sp_")
+        defs = defs.replace("  </defs>", f"{extra_defs}\n  </defs>")
+    else:
+        inner_mark = _glyph_markup(preset, p, surface=surface, text=text, id_prefix="sp_")
     esc_title = saxutils.escape(title)
     esc_sub = saxutils.escape(subtitle)
     tag_list = pills or ["Zero Dependencies", "Dual-Theme SVGs", "Cross-CLI Skill"]
@@ -623,6 +984,18 @@ def render_social_preview_svg(
     for gy in range(80, 640, 80):
         grid_lines.append(f'    <line x1="0" y1="{gy}" x2="1280" y2="{gy}"/>')
 
+    sp_tile = (
+        f'    <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#sp_bgGrad)"/>{inner_mark}\n'
+        '    <rect x="4.75" y="4.75" width="118.5" height="118.5" rx="27.25" fill="none" stroke="url(#sp_rimGrad)" stroke-width="2"/>'
+        if (image_data_uri and compose_mode == "full-bleed")
+        else (
+            '    <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#sp_bgGrad)"/>\n'
+            '    <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#sp_glowTop)"/>\n'
+            '    <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#sp_glowBot)"/>\n'
+            f'    <rect x="4.75" y="4.75" width="118.5" height="118.5" rx="27.25" fill="none" stroke="url(#sp_rimGrad)" stroke-width="1.8"/>{inner_mark}'
+        )
+    )
+
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-label="{saxutils.escape(title, {chr(34): '&quot;'})} Social Preview">
   <title>{esc_title}</title>
 {defs}
@@ -639,10 +1012,7 @@ def render_social_preview_svg(
   </g>
   <rect x="44" y="44" width="1192" height="552" rx="32" fill="{frame_bg}" fill-opacity="0.82" stroke="{p['rim0']}" stroke-opacity="0.32" stroke-width="1.5"/>
   <g transform="translate(96, 122) scale(1.22)">
-    <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#sp_bgGrad)"/>
-    <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#sp_glowTop)"/>
-    <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#sp_glowBot)"/>
-    <rect x="4.75" y="4.75" width="118.5" height="118.5" rx="27.25" fill="none" stroke="url(#sp_rimGrad)" stroke-width="1.8"/>{glyph}
+{sp_tile}
   </g>
   <text x="96" y="366" font-family="Segoe UI,Inter,Helvetica,Arial,sans-serif" font-size="76" font-weight="800" letter-spacing="-1.5" fill="{title_col}">{esc_title}</text>
   <text x="96" y="424" font-family="Segoe UI,Inter,Helvetica,Arial,sans-serif" font-size="27" font-weight="400" fill="{sub_col}">{esc_sub}</text>
@@ -651,21 +1021,50 @@ def render_social_preview_svg(
 """
 
 
-def render_gallery_html(*, palette: str = "cyan", text: str = "RC", label: str = "Project") -> str:
-    """Render a self-contained Light + Dark HTML gallery inspecting all 9 presets (both light & dark icons) at 128/64/32px."""
+def render_gallery_html(
+    *,
+    palette: str = "cyan",
+    text: str = "RC",
+    label: str = "Project",
+    image_data_uri: str | None = None,
+) -> str:
+    """Render a self-contained Light + Dark HTML gallery inspecting vector presets OR AI+SVG compose modes at 128/64/32px."""
     def _section_cards(surface: str) -> str:
         cards: list[str] = []
-        for preset in PRESETS:
-            svg = render_icon_svg(
-                preset=preset,
-                palette=palette,
-                surface=surface,
-                label=f"{label} ({preset} {surface})",
-                text=text,
-                id_prefix=f"g_{surface}_{preset}_",
-            )
-            cards.append(
-                f"""      <div class="card">
+        if image_data_uri:
+            for mode in COMPOSE_MODES:
+                svg = render_icon_svg(
+                    palette=palette,
+                    surface=surface,
+                    label=f"{label} ({mode} {surface})",
+                    id_prefix=f"g_{surface}_{mode.replace('-', '_')}_",
+                    image_data_uri=image_data_uri,
+                    compose_mode=mode,
+                )
+                cards.append(
+                    f"""      <div class="card">
+        <div class="row">
+          <div class="sz128">{svg}</div>
+          <div class="col">
+            <div class="sz64">{svg}</div>
+            <div class="sz32">{svg}</div>
+          </div>
+        </div>
+        <div class="meta"><strong>AI + SVG ({mode})</strong> · {surface} · 128 / 64 / 32 px</div>
+      </div>"""
+                )
+        else:
+            for preset in PRESETS:
+                svg = render_icon_svg(
+                    preset=preset,
+                    palette=palette,
+                    surface=surface,
+                    label=f"{label} ({preset} {surface})",
+                    text=text,
+                    id_prefix=f"g_{surface}_{preset}_",
+                )
+                cards.append(
+                    f"""      <div class="card">
         <div class="row">
           <div class="sz128">{svg}</div>
           <div class="col">
@@ -675,9 +1074,10 @@ def render_gallery_html(*, palette: str = "cyan", text: str = "RC", label: str =
         </div>
         <div class="meta"><strong>{preset}</strong> · {surface} · 128 / 64 / 32 px</div>
       </div>"""
-            )
+                )
         return "\n".join(cards)
 
+    mode_heading = "AI + SVG Fusion Modes" if image_data_uri else "Vector Presets"
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -690,7 +1090,7 @@ def render_gallery_html(*, palette: str = "cyan", text: str = "RC", label: str =
   .light {{ background: #ffffff; color: #1f2328; }}
   .dark {{ background: #0d1117; color: #f0f6fc; }}
   h2 {{ margin: 0 0 18px; font-size: 18px; }}
-  .grid {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }}
+  .grid {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }}
   .card {{ border: 1px solid rgba(127,127,127,.22); border-radius: 14px; padding: 16px; }}
   .row {{ display: flex; align-items: center; gap: 16px; }}
   .col {{ display: flex; flex-direction: column; gap: 10px; align-items: center; }}
@@ -702,13 +1102,13 @@ def render_gallery_html(*, palette: str = "cyan", text: str = "RC", label: str =
 </head>
 <body>
   <section class="band light">
-    <h2>GitHub Light (#ffffff) — Light-Surface Icons (Palette: {palette}, check 32px legibility)</h2>
+    <h2>GitHub Light (#ffffff) — {mode_heading} (Palette: {palette}, check 32px legibility)</h2>
     <div class="grid">
 {_section_cards("light")}
     </div>
   </section>
   <section class="band dark">
-    <h2>GitHub Dark (#0d1117) — Dark-Surface Icons (Palette: {palette})</h2>
+    <h2>GitHub Dark (#0d1117) — {mode_heading} (Palette: {palette})</h2>
     <div class="grid">
 {_section_cards("dark")}
     </div>
@@ -720,10 +1120,14 @@ def render_gallery_html(*, palette: str = "cyan", text: str = "RC", label: str =
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Generate 128x128 Light/Dark vector Squircle icons, Hero lockups, 32px gallery, and Social Preview SVGs."
+        description=(
+            "Generate 128x128 Light/Dark icons via pure vector SVG, OpenAI GPT Image, "
+            "Google Gemini Nano Banana 3, or hybrid AI-image + SVG composition."
+        )
     )
-    parser.add_argument("--preset", choices=PRESETS, default="readme", help="Geometric icon preset (default: readme).")
-    parser.add_argument("--palette", choices=tuple(PALETTES), default="cyan", help="Color palette.")
+    parser.add_argument("--backend", choices=BACKENDS, default="svg", help="Generation backend: svg (default), gpt-image, or nano-banana.")
+    parser.add_argument("--preset", choices=PRESETS, default="readme", help="Geometric vector preset (when --backend svg).")
+    parser.add_argument("--palette", choices=tuple(PALETTES), default="cyan", help="Paired Light/Dark color palette.")
     parser.add_argument("--surface", choices=SURFACES, default="dark", help="Icon surface background: dark, light, or both (<picture> pair).")
     parser.add_argument("--label", default="Project Logo", help="Accessible SVG aria-label/title.")
     parser.add_argument("--text", default="RC", help="1-3 letter monogram (used when --preset monogram).")
@@ -733,8 +1137,24 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--subtitle", default="", help="Subtitle for horizontal lockup / social preview.")
     parser.add_argument("--pills", default="", help="Comma-separated highlight pills for --social-preview.")
     parser.add_argument("--social-preview", type=Path, help="Optional output path for 1280x640 GitHub Social Preview SVG.")
-    parser.add_argument("--gallery-html", type=Path, help="Optional HTML file comparing all 9 presets in Light + Dark at 128/64/32px.")
-    parser.add_argument("--dry-run", action="store_true", help="Render without writing files.")
+    parser.add_argument("--gallery-html", type=Path, help="Optional HTML file comparing variants in Light + Dark at 128/64/32px.")
+
+    # AI generation & AI + SVG hybrid fusion flags
+    parser.add_argument("--subject", default="", help="Subject/concept for AI icon generation (e.g. 'origami fox reading a blueprint').")
+    parser.add_argument("--prompt", default="", help="Explicit raw prompt overriding the built-in art-directed prompt composer.")
+    parser.add_argument("--ai-style", choices=AI_STYLES, default="luminous-2.5d", help="Art direction style for AI icon prompt.")
+    parser.add_argument("--model", help="Override AI model ID (defaults: gpt-image-1 | gemini-nano-banana-3).")
+    parser.add_argument("--base-url", help="Override API base URL (for OpenAI/Gemini compatible relays).")
+    parser.add_argument("--ai-size", default="1024x1024", help="GPT Image output size (default: 1024x1024) or Nano Banana imageSize (1K/2K).")
+    parser.add_argument("--ai-quality", choices=("low", "medium", "high", "auto"), default="high", help="GPT Image quality tier.")
+    parser.add_argument("--ai-background", choices=("transparent", "opaque", "auto"), default="transparent", help="AI background transparency.")
+    parser.add_argument("--raw-out", type=Path, help="Save raw AI-generated raster image (e.g. docs/assets/icon-art.png).")
+    parser.add_argument("--from-image", type=Path, help="Fuse an existing AI-generated PNG/WebP/JPEG into Light/Dark SVG frames, lockups & Social Preview.")
+    parser.add_argument("--compose-mode", choices=COMPOSE_MODES, default="framed", help="AI + SVG composition style: framed, full-bleed, or badge-overlay.")
+    parser.add_argument("--embed-max-px", type=int, default=256, help="Max edge px when embedding raster in SVG (auto-downscales if Pillow installed; 0 disables).")
+    parser.add_argument("--emit-prompt", action="store_true", help="Print the art-directed AI icon prompt and exit without calling any API.")
+    parser.add_argument("--json", action="store_true", help="Emit structured JSON output (for --emit-prompt or --dry-run AI requests).")
+    parser.add_argument("--dry-run", action="store_true", help="Preview planned API request / SVG outputs without network calls or writing files.")
     return parser.parse_args(argv)
 
 
@@ -742,12 +1162,151 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     esc_label = saxutils.escape(args.label, {'"': "&quot;"})
 
+    # 1. Prompt-only handoff mode (zero API key, ideal for AI coding agents with native image tools)
+    if args.emit_prompt:
+        subject = args.subject or args.title or args.label
+        prompt = build_ai_icon_prompt(
+            subject=subject,
+            ai_style=args.ai_style,
+            palette=args.palette,
+            background=args.ai_background,
+            custom_prompt=args.prompt,
+        )
+        if args.json:
+            print(
+                json.dumps(
+                    {
+                        "aiStyle": args.ai_style,
+                        "palette": args.palette,
+                        "background": args.ai_background,
+                        "prompt": prompt,
+                        "nextStep": (
+                            f"python scripts/make_icon.py --from-image <generated.png> --surface {args.surface} "
+                            f"--palette {args.palette} --compose-mode {args.compose_mode} --label \"{args.label}\" --out {args.out.as_posix()}"
+                        ),
+                    },
+                    indent=2,
+                    ensure_ascii=False,
+                )
+            )
+        else:
+            print(prompt)
+        return 0
+
+    # 2. Optional AI raster generation (GPT Image or Nano Banana 3) or local --from-image fusion
+    image_data_uri: str | None = None
+    embed_meta: dict[str, Any] | None = None
+
+    if args.from_image:
+        if not args.from_image.is_file():
+            print(f"Error: Source image not found: {args.from_image}", file=sys.stderr)
+            return 1
+        try:
+            raw_bytes = args.from_image.read_bytes()
+            image_data_uri, embed_meta = encode_raster_data_uri(raw_bytes, embed_max_px=args.embed_max_px)
+        except (OSError, ValueError) as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 1
+    elif args.backend in ("gpt-image", "nano-banana"):
+        subject = args.subject or args.title or args.label
+        prompt = build_ai_icon_prompt(
+            subject=subject,
+            ai_style=args.ai_style,
+            palette=args.palette,
+            background=args.ai_background,
+            custom_prompt=args.prompt,
+        )
+        if args.dry_run:
+            if args.backend == "gpt-image":
+                url, req_payload = build_gpt_image_request(
+                    prompt,
+                    model=args.model,
+                    base_url=args.base_url,
+                    size=args.ai_size,
+                    quality=args.ai_quality,
+                    background=args.ai_background,
+                )
+                auth_env = "OPENAI_API_KEY"
+            else:
+                nb_size = args.ai_size if args.ai_size in ("1K", "2K", "4K") else "1K"
+                url, req_payload = build_nano_banana_request(
+                    prompt,
+                    model=args.model,
+                    base_url=args.base_url,
+                    image_size=nb_size,
+                    background=args.ai_background,
+                )
+                auth_env = "GEMINI_API_KEY"
+            dry_info = {
+                "dryRun": True,
+                "backend": args.backend,
+                "endpoint": url,
+                "authEnvVar": auth_env,
+                "composeMode": args.compose_mode,
+                "surface": args.surface,
+                "requestPayload": req_payload,
+            }
+            if args.json:
+                print(json.dumps(dry_info, indent=2, ensure_ascii=False))
+            else:
+                print(f"[DRY-RUN] {args.backend} -> POST {url} (auth: ${auth_env})")
+                print(f"Prompt: {prompt}")
+            return 0
+
+        try:
+            if args.backend == "gpt-image":
+                raw_bytes, mime = generate_icon_gpt_image(
+                    prompt,
+                    model=args.model,
+                    base_url=args.base_url,
+                    size=args.ai_size,
+                    quality=args.ai_quality,
+                    background=args.ai_background,
+                )
+            else:
+                nb_size = args.ai_size if args.ai_size in ("1K", "2K", "4K") else "1K"
+                raw_bytes, mime = generate_icon_nano_banana(
+                    prompt,
+                    model=args.model,
+                    base_url=args.base_url,
+                    image_size=nb_size,
+                    background=args.ai_background,
+                )
+            if args.raw_out:
+                args.raw_out.parent.mkdir(parents=True, exist_ok=True)
+                args.raw_out.write_bytes(raw_bytes)
+                print(f"Saved raw AI artwork: {args.raw_out.as_posix()} ({round(len(raw_bytes) / 1024.0, 1)} KB)", file=sys.stderr)
+            image_data_uri, embed_meta = encode_raster_data_uri(raw_bytes, mime_type=mime, embed_max_px=args.embed_max_px)
+        except (RuntimeError, ValueError, OSError) as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 1
+
+    if embed_meta and embed_meta.get("warning"):
+        print(f"[WARN] {embed_meta['warning']}", file=sys.stderr)
+
+    # 3. Emit Icon SVG(s) — pure vector OR AI+SVG fused composite
     if args.surface == "both":
         stem = args.out.as_posix().removesuffix(".svg")
         light_p = Path(f"{stem}-light.svg")
         dark_p = Path(f"{stem}-dark.svg")
-        light_svg = render_icon_svg(preset=args.preset, palette=args.palette, surface="light", label=args.label, text=args.text)
-        dark_svg = render_icon_svg(preset=args.preset, palette=args.palette, surface="dark", label=args.label, text=args.text)
+        light_svg = render_icon_svg(
+            preset=args.preset,
+            palette=args.palette,
+            surface="light",
+            label=args.label,
+            text=args.text,
+            image_data_uri=image_data_uri,
+            compose_mode=args.compose_mode,
+        )
+        dark_svg = render_icon_svg(
+            preset=args.preset,
+            palette=args.palette,
+            surface="dark",
+            label=args.label,
+            text=args.text,
+            image_data_uri=image_data_uri,
+            compose_mode=args.compose_mode,
+        )
         if not args.dry_run:
             light_p.parent.mkdir(parents=True, exist_ok=True)
             light_p.write_text(light_svg, encoding="utf-8", newline="\n")
@@ -766,6 +1325,8 @@ def main(argv: list[str] | None = None) -> int:
             surface=args.surface,
             label=args.label,
             text=args.text,
+            image_data_uri=image_data_uri,
+            compose_mode=args.compose_mode,
         )
         if not args.dry_run:
             args.out.parent.mkdir(parents=True, exist_ok=True)
@@ -779,10 +1340,24 @@ def main(argv: list[str] | None = None) -> int:
         light_path = Path(f"{stem}-light.svg")
         dark_path = Path(f"{stem}-dark.svg")
         light_svg = render_lockup_svg(
-            title=title, subtitle=args.subtitle, preset=args.preset, palette=args.palette, theme="light", text=args.text
+            title=title,
+            subtitle=args.subtitle,
+            preset=args.preset,
+            palette=args.palette,
+            theme="light",
+            text=args.text,
+            image_data_uri=image_data_uri,
+            compose_mode=args.compose_mode,
         )
         dark_svg = render_lockup_svg(
-            title=title, subtitle=args.subtitle, preset=args.preset, palette=args.palette, theme="dark", text=args.text
+            title=title,
+            subtitle=args.subtitle,
+            preset=args.preset,
+            palette=args.palette,
+            theme="dark",
+            text=args.text,
+            image_data_uri=image_data_uri,
+            compose_mode=args.compose_mode,
         )
         if not args.dry_run:
             light_path.parent.mkdir(parents=True, exist_ok=True)
@@ -808,6 +1383,8 @@ def main(argv: list[str] | None = None) -> int:
             palette=args.palette,
             surface=sp_surface,
             text=args.text,
+            image_data_uri=image_data_uri,
+            compose_mode=args.compose_mode,
         )
         if not args.dry_run:
             args.social_preview.parent.mkdir(parents=True, exist_ok=True)
@@ -815,7 +1392,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Social preview SVG: {args.social_preview.as_posix()}")
 
     if args.gallery_html:
-        html = render_gallery_html(palette=args.palette, text=args.text, label=args.title or args.label)
+        html = render_gallery_html(
+            palette=args.palette,
+            text=args.text,
+            label=args.title or args.label,
+            image_data_uri=image_data_uri,
+        )
         if not args.dry_run:
             args.gallery_html.parent.mkdir(parents=True, exist_ok=True)
             args.gallery_html.write_text(html, encoding="utf-8", newline="\n")

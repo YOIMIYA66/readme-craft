@@ -47,7 +47,7 @@ Most README template repos stop at plain Markdown placeholders. Real-world open-
 | **Badge Camo timeouts** | Hardcoded `img.shields.io/badge/...` links that spin or break | **3-tier policy + `--migrate`**: convert legacy `shields.io` links to offline `flat-square` SVGs (`make_badges.py`) + 20 built-in icons + native CI badge + `flat.badgen.net` |
 | **Plain / bloated demos** | One bare `.tape` file or blurry 15 MB screen captures | **5 studio Demo/GIF templates + `make_gif.py`**: Clawd-inspired 1040×500 Studio Narrative Stage (15 KB Camo-safe SVG), FFmpeg 2-pass `palettegen` GIF optimizer, 3 pro VHS tapes & Archify Story walkthrough |
 | **Diagrams rot & dark mode** | Hand-drawn static boxes or white-box Mermaid dumps | **Deep Archify v3.4+ bridge (`archify_bridge.py`)**: 10 diagram types, auto template-to-preset mapping, `story` (SVG/MP4/GIF), 107 offline `brands`, repo-evidenced `draft`, and `check-freshness` CI gate |
-| **Icons & Social Preview** | Hand-coding raw SVG paths or paid design tools | **Upstream routing** (`ip-as-logo-skill` / `generate-icons`) + offline `make_icon.py` (9 presets, Light+Dark surfaces, 32px `--gallery-html`, 1280×640 `--social-preview`) |
+| **Icons & Social Preview** | Hand-coding raw SVG paths or paid design tools | **Vector + AI Hybrid (`make_icon.py`)**: 9 offline Light/Dark SVG presets, direct **GPT Image** & **Nano Banana 3** API clients, plus **AI Artwork + SVG Fusion** (`--from-image` -> framed icons, crisp vector lockups & 1280×640 Social Preview) |
 | **Contributors & Star History** | Unreliable third-party widgets or rate-limited SVGs | **100% self-hosted `make_contributors.py` & `make_star_history.py`** (base64 `<clipPath>` avatars + sketchy dual-theme XKCD star curves + weekly Actions) |
 | **Quality, CI & sanitization** | Manual eyeballs only | **`lint_readme.py --strict --format github` + `action.yml`**: PR annotations for links, anchors, `<picture>`, shields regressions, Camo CSP, GIF/media budgets, Archify spec freshness & path leaks |
 
@@ -115,9 +115,13 @@ readme-craft init --target . --template ai-product-showcase --bilingual --dry-ru
 # 2. One-command migration: convert legacy img.shields.io/badge/... URLs in README.md to local SVGs
 readme-craft badges --migrate README.md --out-dir docs/assets/badges --dry-run
 
-# 3. Generate Light + Dark 128x128 icons (9 presets), 32px comparison gallery & 1280x640 Social Preview
+# 3. Generate Light + Dark 128x128 icons (9 SVG presets, GPT Image, Nano Banana 3, or AI+SVG fusion)
 readme-craft icon --preset readme --palette cyan --surface both --label "MyTool" \
   --out docs/assets/icon --gallery-html .tmp/gallery.html --social-preview docs/assets/social-preview.svg
+readme-craft icon --backend nano-banana --ai-style luminous-2.5d --subject "origami crane" \
+  --surface both --compose-mode framed --out docs/assets/icon --dry-run
+readme-craft icon --from-image docs/assets/icon-art.png --surface both --compose-mode badge-overlay \
+  --label "MyTool" --out docs/assets/icon --lockup-stem docs/assets/hero
 
 # 4. Generate a Clawd-inspired 1040x500 Studio Narrative Stage SVG or palette-optimized GIF
 readme-craft gif --stage-spec templates/demos/studio-hero-stage.json --stage-svg docs/assets/demo-dark.svg
@@ -199,7 +203,7 @@ We avoid reinventing specialized tools—delegate directly to these upstreams wh
 | :--- | :--- | :--- |
 | `init` / `scripts/init_readme.py` | `--target`, `--template` (6 styles), `--bilingual`, `--icon-preset`, `--palette`, `--with-llms-txt`, `--force`, `--dry-run` | Auto-detect repo metadata & scaffold README, dual-surface icons, and Tier-1 badges |
 | `badges` / `scripts/make_badges.py` | `--manifest`, `--migrate <README>`, `--list-icons`, `--label`, `--message`, `--color`, `--style`, `--icon`, `--emit`, `--dry-run` | Offline crisp SVG badges, 20 built-in icons & one-command `shields.io` migration |
-| `icon` / `scripts/make_icon.py` | `--preset` (9 styles), `--palette` (6 themes), `--surface {dark,light,both}`, `--lockup-stem`, `--gallery-html`, `--social-preview`, `--dry-run` | Light & Dark 128×128 Squircle logos, dual-theme lockups, 32px gallery & 1280×640 Social Preview |
+| `icon` / `scripts/make_icon.py` | `--backend {svg,gpt-image,nano-banana}`, `--ai-style`, `--subject`, `--emit-prompt`, `--from-image`, `--compose-mode {framed,full-bleed,badge-overlay}`, `--preset` (9), `--surface {dark,light,both}`, `--gallery-html`, `--social-preview` | Pure Light/Dark SVGs, direct GPT Image / Nano Banana 3 generation, and hybrid AI-artwork + SVG fusion (icons, lockups, 32px gallery & Social Preview) |
 | `gif` / `scripts/make_gif.py` | `--input`, `--out`, `--profile {hero,feature,micro}`, `--stage-spec`, `--stage-theme`, `--stage-svg`, `--stage-html`, `--dry-run` | Two-pass FFmpeg palette-optimized GIF converter & zero-dep 1040×500 Studio Narrative Stage SVG/HTML |
 | `contributors` / `scripts/make_contributors.py` | `--repo` / `--input`, `--mode {grid,maintainers}`, `--columns`, `--limit`, `--theme {universal,light,dark,both}`, `--refresh`, `--dry-run` | Self-hosted circular base64 avatar walls with incremental cache reuse |
 | `star-history` / `scripts/make_star_history.py` | `--repo` / `--input`, `--theme {both,light,dark}`, `--accent`, `--max-samples`, `--out`, `--dry-run` | Zero-timeout self-hosted hand-drawn dual-theme Star History SVGs |

@@ -26,11 +26,13 @@ Across top-performing developer tools, SDKs, CLIs, and agent frameworks, seven s
 
 ## 2. Choosing a Template
 
-`readme-craft` ships four purpose-built templates under `templates/`. Pick one before drafting so section order, visual density, and badge count stay coherent:
+`readme-craft` ships six purpose-built templates under `templates/` (see [docs/README_PATTERNS_CORPUS.md](README_PATTERNS_CORPUS.md) for the 18-repo selection matrix). Pick one before drafting so section order, visual density, and badge count stay coherent:
 
 | Template | Best For | Visual Density | Key Sections | Avoid When |
 |---|---|---|---|---|
 | **`flagship-visual`** | Flagship products, agent platforms, frameworks, developer tools seeking broad adoption | **High** — Hero lockup, dual-theme Archify SVG, GIF/MP4 demo, feature grid, contributors wall | Hero (`<picture>`), Value Prop, Visual Demo, Quickstart, Architecture, Feature Comparison, Roadmap/Contributors, License | Single-file utilities or tiny internal libraries where heavy graphics feel disproportionate |
+| **`ai-product-showcase`** | AI platforms, agents, workflow builders, desktop/web visual apps | **High** — Clean CTA hero, Studio Narrative Stage, benchmark strip, scenario dual-theme cards, 3-path quickstart, micro-GIF matrix, BibTeX | Hero + Stage, Benchmarks, What You Can Build, Multi-Path Quickstart, States Grid, Architecture, Citation | Minimal single-command CLIs |
+| **`cli-launchpad`** | Performance CLIs, shells, TUIs, Rust/Go developer tools | **Medium-High** — Dual-theme logo, Hero VHS/video, `waterfall` benchmark, OS one-liners + `<details>` install matrix, `<kbd>` micro-GIFs | Hero + VHS, Highlights, Benchmarks, OS Installation, Interactive Commands, Workflow, License | GUI-heavy SaaS web apps |
 | **`expressive-emoji`** | Community-first CLIs, productivity apps, creative tools, fast-moving open-source projects | **Medium-High** — Scannable emoji section markers, clean badge bar, quick visual proof, `<details>` FAQ | Centered Header, Emoji-Anchored Highlights, 60s Install, Usage Recipes, FAQ (`<details>`), Community | Strict enterprise/compliance SDKs or academic specs requiring austere typography |
 | **`minimal-craft`** | Core libraries, zero-dependency packages, UNIX-style CLIs, Rust/Go/Python crates | **Low** — Pure typography, 3–4 static badges, concise code block, API surface table | Title & One-Liner, Install, Minimal Usage Example, API / CLI Reference, Benchmarks/Constraints, License | Complex multi-service systems that genuinely need an architecture diagram to understand |
 | **`guide-runbook`** | Awesome lists, engineering playbooks, starter kits, internal/external workflows, Skill packs | **Medium** — Decision matrices, numbered runbook steps, index tables, collapsible recipes | Overview & Audience, Decision Table, Step-by-Step Playbook, Directory Map, Verification Checklist, Contributing | Single-purpose library APIs where users just want `install` + `import` |
@@ -50,7 +52,7 @@ Before writing a single line of Markdown, extract **verified ground truth** dire
 
 ### Step 2: Template & Optional Blocks Selection
 
-Select one base template (`flagship-visual`, `expressive-emoji`, `minimal-craft`, or `guide-runbook`) and decide explicitly which optional blocks under `templates/blocks/` earn their vertical space:
+Select one base template (`flagship-visual`, `ai-product-showcase`, `cli-launchpad`, `expressive-emoji`, `minimal-craft`, or `guide-runbook`) and decide explicitly which optional blocks under `templates/blocks/` earn their vertical space:
 
 | Optional Block | Include When | Skip / Gate |
 |---|---|---|

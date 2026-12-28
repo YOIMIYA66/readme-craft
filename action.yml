@@ -27,13 +27,21 @@ inputs:
     required: false
     default: "github"
   max-gif-mb:
-    description: "Warn if a referenced GIF exceeds this size in MB"
+    description: "Warn if a referenced GIF exceeds this size in MB (> 10 MB is always an error)"
     required: false
-    default: "5.0"
+    default: "3.0"
   max-svg-kb:
     description: "Warn if a referenced SVG exceeds this size in KB"
     required: false
     default: "1024"
+  max-total-media-mb:
+    description: "Warn if total tracked media under docs/assets exceeds this size in MB"
+    required: false
+    default: "25.0"
+  no-archify-freshness:
+    description: "Skip docs/archify/*.json vs docs/assets/ freshness check (true/false)"
+    required: false
+    default: "false"
   python-version:
     description: "Python version to use"
     required: false
@@ -57,8 +65,10 @@ runs:
         RC_FORMAT: ${{ inputs.format }}
         RC_MAX_GIF_MB: ${{ inputs.max-gif-mb }}
         RC_MAX_SVG_KB: ${{ inputs.max-svg-kb }}
+        RC_MAX_TOTAL_MEDIA_MB: ${{ inputs.max-total-media-mb }}
+        RC_NO_FRESHNESS: ${{ inputs.no-archify-freshness }}
       run: |
-        args=("$RC_PATH" "--format" "$RC_FORMAT" "--max-gif-mb" "$RC_MAX_GIF_MB" "--max-svg-kb" "$RC_MAX_SVG_KB")
+        args=("$RC_PATH" "--format" "$RC_FORMAT" "--max-gif-mb" "$RC_MAX_GIF_MB" "--max-svg-kb" "$RC_MAX_SVG_KB" "--max-total-media-mb" "$RC_MAX_TOTAL_MEDIA_MB")
         if [ "$RC_STRICT" = "true" ]; then
           args+=("--strict")
         fi
@@ -67,5 +77,8 @@ runs:
         fi
         if [ "$RC_CHECK_LINKS" = "true" ]; then
           args+=("--check-links")
+        fi
+        if [ "$RC_NO_FRESHNESS" = "true" ]; then
+          args+=("--no-archify-freshness")
         fi
         python "${{ github.action_path }}/scripts/lint_readme.py" "${args[@]}"

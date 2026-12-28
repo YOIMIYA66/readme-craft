@@ -1,0 +1,64 @@
+{
+  "title": "<project-name>",
+  "subtitle": "Concise one-line positioning for your developer tool",
+  "ecosystem": "Works with GitHub Actions · Claude Code · Codex · Cursor",
+  "theme": "studio-dark",
+  "windowTitle": "session · live-walkthrough",
+  "statusIndicator": "watching",
+  "footerLeft": "zero runtime deps · MIT",
+  "footerRight": "ready · <2 MB",
+  "acts": [
+    {
+      "badge": "init",
+      "badgeColor": "#38bdf8",
+      "status": "scaffolding repository",
+      "command": "$ <project-name> init --template ai-product-showcase --bilingual",
+      "lines": [
+        "✓ detected git remote, LICENSE, and CI workflow",
+        "✓ generated dual-surface icons & 4 local SVG badges",
+        "✓ scaffolded README.md + README.zh-CN.md"
+      ],
+      "calloutTitle": "Zero Badge Timeouts",
+      "calloutValue": "4 local SVGs"
+    },
+    {
+      "badge": "build",
+      "badgeColor": "#a78bfa",
+      "status": "rendering dual-theme visuals",
+      "command": "$ <project-name> render --theme both --animate-flow",
+      "lines": [
+        "→ compiled architecture-dark.svg (14.2 KB)",
+        "→ compiled architecture-light.svg (14.0 KB)",
+        "✓ verified Camo-safe <picture> light/dark pairs"
+      ],
+      "calloutTitle": "Dual-Theme Assets",
+      "calloutValue": "Dark + Light"
+    },
+    {
+      "badge": "verify",
+      "badgeColor": "#f59e0b",
+      "status": "running pre-publish audit",
+      "command": "$ <project-name> lint --strict --bilingual-parity",
+      "lines": [
+        "✓ heading & code-block parity matched (EN ↔ ZH)",
+        "✓ 0 external static badge URLs · 0 broken anchors",
+        "✓ 0 local paths or leaked secrets detected"
+      ],
+      "calloutTitle": "Audit Score",
+      "calloutValue": "100 / 100"
+    },
+    {
+      "badge": "ship",
+      "badgeColor": "#34d399",
+      "status": "ready to publish",
+      "command": "$ git commit -m \"docs: launch bilingual flagship README\"",
+      "lines": [
+        "✓ staged README.md, README.zh-CN.md, docs/assets/*",
+        "✓ bundle footprint: 612 KB total (budget <= 2 MB)",
+        "★ repository landing page is production-ready"
+      ],
+      "calloutTitle": "Time to Ship",
+      "calloutValue": "< 60 seconds"
+    }
+  ]
+}

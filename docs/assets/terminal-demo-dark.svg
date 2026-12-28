@@ -1,0 +1,209 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="500" viewBox="0 0 1040 500" role="img" aria-label="readme-craft — timeout-free GitHub README engineering kit">
+  <title>readme-craft — timeout-free GitHub README engineering kit</title>
+  <defs>
+    <linearGradient id="stBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#090D16"/>
+      <stop offset="100%" stop-color="#0D1320"/>
+    </linearGradient>
+    <radialGradient id="stGlowA" cx="18%" cy="10%" r="55%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="stGlowB" cx="86%" cy="92%" r="50%">
+      <stop offset="0%" stop-color="#818CF8" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#818CF8" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="stGrid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#1E293B" stroke-width="0.7" stroke-opacity="0.45"/>
+    </pattern>
+    <linearGradient id="stBadgeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#818CF8"/>
+    </linearGradient>
+    <style><![CDATA[
+.sans { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+@keyframes cursorBlink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@keyframes livePulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.42; } }
+.cursor { animation: cursorBlink 1.05s steps(1, end) infinite; }
+.live-dot { animation: livePulse 2.2s ease-in-out infinite; }
+@keyframes act0 { 0% { opacity: 1; } 22.60% { opacity: 1; } 25.00% { opacity: 0; } 97.60% { opacity: 0; } 100% { opacity: 1; } }
+.act-0 { opacity: 1; animation: act0 14.4s linear infinite; }
+.prog-0 { opacity: 1; animation: act0 14.4s linear infinite; }
+@keyframes act1 { 0%, 22.60% { opacity: 0; } 25.00%, 47.60% { opacity: 1; } 50.00%, 100% { opacity: 0; } }
+.act-1 { opacity: 0; animation: act1 14.4s linear infinite; }
+.prog-1 { opacity: 0.28; animation: act1 14.4s linear infinite; }
+@keyframes act2 { 0%, 47.60% { opacity: 0; } 50.00%, 72.60% { opacity: 1; } 75.00%, 100% { opacity: 0; } }
+.act-2 { opacity: 0; animation: act2 14.4s linear infinite; }
+.prog-2 { opacity: 0.28; animation: act2 14.4s linear infinite; }
+@keyframes act3 { 0%, 72.60% { opacity: 0; } 75.00%, 97.60% { opacity: 1; } 99.90%, 100% { opacity: 0; } }
+.act-3 { opacity: 0; animation: act3 14.4s linear infinite; }
+.prog-3 { opacity: 0.28; animation: act3 14.4s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .cursor, .live-dot { animation: none; } .act-0 { animation: none; opacity: 1; } .act-1 { animation: none; opacity: 0; } .act-2 { animation: none; opacity: 0; } .act-3 { animation: none; opacity: 0; } }
+    ]]></style>
+  </defs>
+
+  <!-- Studio Canvas Backdrop + subtle engineering grid + dual ambient glow -->
+  <rect x="0" y="0" width="1040" height="500" rx="18" fill="url(#stBg)"/>
+  <rect x="0" y="0" width="1040" height="500" rx="18" fill="url(#stGrid)"/>
+  <rect x="0" y="0" width="1040" height="500" rx="18" fill="url(#stGlowA)"/>
+  <rect x="0" y="0" width="1040" height="500" rx="18" fill="url(#stGlowB)"/>
+  <rect x="1" y="1" width="1038" height="498" rx="17" fill="none" stroke="#24324A" stroke-width="1.5"/>
+
+  <!-- Top Identity Header Bar (Left: Brand + Subtitle | Right: Live Act Pill + Ecosystem) -->
+  <g transform="translate(36 28)">
+    <rect x="0" y="4" width="44" height="44" rx="12" fill="url(#stBadgeGrad)"/>
+    <path d="M13 17 H24 L31 24 V36 H13 Z" fill="#090D16" fill-opacity="0.9"/>
+    <circle cx="29" cy="34" r="6" fill="#34D399"/>
+    <text x="58" y="25" class="sans" font-size="22" font-weight="800" fill="#F8FAFC" letter-spacing="-0.3">readme-craft</text>
+    <text x="58" y="46" class="mono" font-size="13" fill="#94A3B8">timeout-free GitHub README engineering kit</text>
+  </g>
+  <text x="1002" y="75" text-anchor="end" class="mono" font-size="12.5" fill="#64748B">works with Archify · Claude Code · Codex · GitHub Actions</text>
+
+  <!-- Main macOS Studio Window Frame -->
+  <rect x="36" y="102" width="968" height="362" rx="14" fill="#0F172A" stroke="#24324A" stroke-width="1.4"/>
+  <path d="M50 102 H990 A14 14 0 0 1 1004 116 V142 H36 V116 A14 14 0 0 1 50 102 Z" fill="#151F32"/>
+  <line x1="36" y1="142" x2="1004" y2="142" stroke="#24324A" stroke-width="1"/>
+  <circle cx="60" cy="122" r="5.5" fill="#FF5F56"/>
+  <circle cx="78" cy="122" r="5.5" fill="#FFBD2E"/>
+  <circle cx="96" cy="122" r="5.5" fill="#27C93F"/>
+  <text x="118" y="126.5" class="mono" font-size="12.5" fill="#94A3B8">— readme-craft · studio-pipeline</text>
+  <circle cx="886" cy="122" r="4" fill="#22C55E" class="live-dot"/>
+  <text x="897" y="126.5" class="mono" font-size="12" fill="#94A3B8">zero-dep · MIT</text>
+
+  <!-- Inner Console Surface -->
+  <rect x="58" y="160" width="924" height="206" rx="10" fill="#0B1220" stroke="#1E293B" stroke-width="1"/>
+
+  <!-- Prompt Input / Status Rail -->
+  <rect x="58" y="376" width="924" height="40" rx="9" fill="#0B1220" stroke="#1E293B" stroke-width="1"/>
+  <text x="74" y="400.5" class="mono" font-size="13" fill="#38BDF8">›</text>
+  <text x="90" y="400.5" class="mono" font-size="12.5" fill="#64748B">auto-narrative · 4 acts · 14.4s loop</text>
+
+  <!-- Telemetry Footer Bar -->
+  <text x="58" y="454" class="mono" font-size="11.5" fill="#64748B">Python 3.10+ stdlib only · Camo-safe</text>
+  <text x="982" y="454" text-anchor="end" class="mono" font-size="11.5" fill="#64748B">v1.2 · strict gate</text>
+
+  <!-- Chapter Progress Track -->
+  <rect x="58.0" y="440" width="55.5" height="3.5" rx="1.75" fill="#38BDF8" class="prog-0"/>
+  <rect x="119.5" y="440" width="55.5" height="3.5" rx="1.75" fill="#818CF8" class="prog-1"/>
+  <rect x="181.0" y="440" width="55.5" height="3.5" rx="1.75" fill="#F59E0B" class="prog-2"/>
+  <rect x="242.5" y="440" width="55.5" height="3.5" rx="1.75" fill="#34D399" class="prog-3"/>
+
+  <!-- Animated Narrative Acts -->
+  <g class="act-0">
+    <!-- Top-right live act status indicator (right-aligned for zero spacing drift) -->
+    <circle cx="750.2" cy="48" r="5" fill="#38BDF8"/>
+    <text x="1002" y="53" text-anchor="end" class="mono" font-size="14"><tspan font-weight="700" fill="#F8FAFC">init</tspan><tspan fill="#94A3B8"> · scaffolding repository</tspan></text>
+
+    <!-- Terminal prompt & command line -->
+    <text x="86" y="198" class="mono" font-size="14.5" font-weight="600" fill="#F1F5F9">$ readme-craft init --template ai-product-showcase --bilingual</text>
+    <rect x="578.7" y="185" width="8" height="16" rx="1.5" fill="#38BDF8" class="cursor"/>
+
+    <!-- Command output lines -->
+      <text x="86" y="238" class="mono" font-size="14" fill="#34D399">✓ detected git remote, LICENSE (MIT), .github/workflows/ci.yml</text>
+      <text x="86" y="268" class="mono" font-size="14" fill="#34D399">✓ wrote README.md + README.zh-CN.md + dual-surface icon</text>
+      <text x="86" y="298" class="mono" font-size="14" fill="#34D399">✓ generated 4 local flat-square SVG badges (0 external timeouts)</text>
+
+    <!-- Synchronized floating reaction / telemetry card (lower-right inside window) -->
+    <g transform="translate(744 274)">
+      <rect x="0" y="0" width="224" height="88" rx="12" fill="#111C30" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="1.5"/>
+      <rect x="14" y="0.75" width="196" height="2.8" rx="1.4" fill="#38BDF8" fill-opacity="0.88"/>
+      <circle cx="18" cy="24" r="4" fill="#38BDF8"/>
+      <text x="30" y="28" class="mono" font-size="11.5" font-weight="600" fill="#94A3B8">Scaffolded</text>
+      <text x="16" y="56" class="sans" font-size="22" font-weight="800" fill="#F8FAFC">6 assets</text>
+      <text x="16" y="75" class="mono" font-size="11" fill="#64748B">0 external badges</text>
+    </g>
+
+    <!-- Live chapter pill in lower-right input bar -->
+    <rect x="822" y="382" width="146" height="28" rx="14" fill="#162238" stroke="#38BDF8" stroke-opacity="0.65" stroke-width="1.2"/>
+    <circle cx="839" cy="396" r="4" fill="#38BDF8"/>
+    <text x="850" y="400.5" class="mono" font-size="12" font-weight="600" fill="#F8FAFC">init (1/4)</text>
+  </g>
+  <g class="act-1">
+    <!-- Top-right live act status indicator (right-aligned for zero spacing drift) -->
+    <circle cx="676.4" cy="48" r="5" fill="#818CF8"/>
+    <text x="1002" y="53" text-anchor="end" class="mono" font-size="14"><tspan font-weight="700" fill="#F8FAFC">archify</tspan><tspan fill="#94A3B8"> · exporting dual-theme diagra…</tspan></text>
+
+    <!-- Terminal prompt & command line -->
+    <text x="86" y="198" class="mono" font-size="14.5" font-weight="600" fill="#F1F5F9">$ readme-craft archify workflow spec.json docs/assets/flow --template flagship-vi…</text>
+    <rect x="735.7" y="185" width="8" height="16" rx="1.5" fill="#818CF8" class="cursor"/>
+
+    <!-- Command output lines -->
+      <text x="86" y="238" class="mono" font-size="14" fill="#34D399">✓ mapped flagship-visual -&gt; Archify preset 'signal-flow'</text>
+      <text x="86" y="268" class="mono" font-size="14" fill="#34D399">✓ exported flow-light.svg + flow-dark.svg (Camo audit PASS)</text>
+      <text x="86" y="298" class="mono" font-size="14" fill="#34D399">✓ emitted responsive &lt;picture&gt; markup for Light &amp; Dark GitHub</text>
+
+    <!-- Synchronized floating reaction / telemetry card (lower-right inside window) -->
+    <g transform="translate(744 274)">
+      <rect x="0" y="0" width="224" height="88" rx="12" fill="#111C30" stroke="#818CF8" stroke-opacity="0.55" stroke-width="1.5"/>
+      <rect x="14" y="0.75" width="196" height="2.8" rx="1.4" fill="#818CF8" fill-opacity="0.88"/>
+      <circle cx="18" cy="24" r="4" fill="#818CF8"/>
+      <text x="30" y="28" class="mono" font-size="11.5" font-weight="600" fill="#94A3B8">Dual-Theme SVG</text>
+      <text x="16" y="56" class="sans" font-size="22" font-weight="800" fill="#F8FAFC">Light + Dark</text>
+      <text x="16" y="75" class="mono" font-size="11" fill="#64748B">CSP verified</text>
+    </g>
+
+    <!-- Live chapter pill in lower-right input bar -->
+    <rect x="822" y="382" width="146" height="28" rx="14" fill="#162238" stroke="#818CF8" stroke-opacity="0.65" stroke-width="1.2"/>
+    <circle cx="839" cy="396" r="4" fill="#818CF8"/>
+    <text x="850" y="400.5" class="mono" font-size="12" font-weight="600" fill="#F8FAFC">archify (2/4)</text>
+  </g>
+  <g class="act-2">
+    <!-- Top-right live act status indicator (right-aligned for zero spacing drift) -->
+    <circle cx="717.4" cy="48" r="5" fill="#F59E0B"/>
+    <text x="1002" y="53" text-anchor="end" class="mono" font-size="14"><tspan font-weight="700" fill="#F8FAFC">story</tspan><tspan fill="#94A3B8"> · rendering motion showcase</tspan></text>
+
+    <!-- Terminal prompt & command line -->
+    <text x="86" y="198" class="mono" font-size="14.5" font-weight="600" fill="#F1F5F9">$ readme-craft gif --stage-spec templates/demos/studio-hero-stage.json --stage-sv…</text>
+    <rect x="735.7" y="185" width="8" height="16" rx="1.5" fill="#F59E0B" class="cursor"/>
+
+    <!-- Command output lines -->
+      <text x="86" y="238" class="mono" font-size="14" fill="#34D399">✓ rendered 1040×500 framed studio stage (4-act narrative loop)</text>
+      <text x="86" y="268" class="mono" font-size="14" fill="#34D399">✓ embedded prefers-reduced-motion static fallback</text>
+      <text x="86" y="298" class="mono" font-size="14" fill="#34D399">✓ output 18 KB vector animation vs 4.8 MB raw screen recording</text>
+
+    <!-- Synchronized floating reaction / telemetry card (lower-right inside window) -->
+    <g transform="translate(744 274)">
+      <rect x="0" y="0" width="224" height="88" rx="12" fill="#111C30" stroke="#F59E0B" stroke-opacity="0.55" stroke-width="1.5"/>
+      <rect x="14" y="0.75" width="196" height="2.8" rx="1.4" fill="#F59E0B" fill-opacity="0.88"/>
+      <circle cx="18" cy="24" r="4" fill="#F59E0B"/>
+      <text x="30" y="28" class="mono" font-size="11.5" font-weight="600" fill="#94A3B8">99% Smaller</text>
+      <text x="16" y="56" class="sans" font-size="22" font-weight="800" fill="#F8FAFC">18 KB SVG</text>
+      <text x="16" y="75" class="mono" font-size="11" fill="#64748B">razor-sharp 4K</text>
+    </g>
+
+    <!-- Live chapter pill in lower-right input bar -->
+    <rect x="822" y="382" width="146" height="28" rx="14" fill="#162238" stroke="#F59E0B" stroke-opacity="0.65" stroke-width="1.2"/>
+    <circle cx="839" cy="396" r="4" fill="#F59E0B"/>
+    <text x="850" y="400.5" class="mono" font-size="12" font-weight="600" fill="#F8FAFC">story (3/4)</text>
+  </g>
+  <g class="act-3">
+    <!-- Top-right live act status indicator (right-aligned for zero spacing drift) -->
+    <circle cx="783.0" cy="48" r="5" fill="#34D399"/>
+    <text x="1002" y="53" text-anchor="end" class="mono" font-size="14"><tspan font-weight="700" fill="#F8FAFC">ship</tspan><tspan fill="#94A3B8"> · all CI gates green</tspan></text>
+
+    <!-- Terminal prompt & command line -->
+    <text x="86" y="198" class="mono" font-size="14.5" font-weight="600" fill="#F1F5F9">$ readme-craft lint . --strict --format github</text>
+    <rect x="453.1" y="185" width="8" height="16" rx="1.5" fill="#34D399" class="cursor"/>
+
+    <!-- Command output lines -->
+      <text x="86" y="238" class="mono" font-size="14" fill="#34D399">✓ checked local links, #anchors, &lt;picture&gt; pairs, SVG CSP safety</text>
+      <text x="86" y="268" class="mono" font-size="14" fill="#34D399">✓ checked Archify spec freshness &amp; GIF/media size budgets</text>
+      <text x="86" y="298" class="mono" font-size="14" fill="#34D399">✓ 2 README(s), 15 SVG(s) -&gt; 0 error(s), 0 warning(s)</text>
+
+    <!-- Synchronized floating reaction / telemetry card (lower-right inside window) -->
+    <g transform="translate(744 274)">
+      <rect x="0" y="0" width="224" height="88" rx="12" fill="#111C30" stroke="#34D399" stroke-opacity="0.55" stroke-width="1.5"/>
+      <rect x="14" y="0.75" width="196" height="2.8" rx="1.4" fill="#34D399" fill-opacity="0.88"/>
+      <circle cx="18" cy="24" r="4" fill="#34D399"/>
+      <text x="30" y="28" class="mono" font-size="11.5" font-weight="600" fill="#94A3B8">Ready to Ship</text>
+      <text x="16" y="56" class="sans" font-size="22" font-weight="800" fill="#F8FAFC">0 errors</text>
+      <text x="16" y="75" class="mono" font-size="11" fill="#64748B">CI gate passed</text>
+    </g>
+
+    <!-- Live chapter pill in lower-right input bar -->
+    <rect x="822" y="382" width="146" height="28" rx="14" fill="#162238" stroke="#34D399" stroke-opacity="0.65" stroke-width="1.2"/>
+    <circle cx="839" cy="396" r="4" fill="#34D399"/>
+    <text x="850" y="400.5" class="mono" font-size="12" font-weight="600" fill="#F8FAFC">ship (4/4)</text>
+  </g>
+</svg>

@@ -8,43 +8,48 @@
 
 # readme-craft
 
-**High-conversion, timeout-free GitHub README engineering kit — Archify dual-theme SVGs, 4 bilingual templates, one-command `shields.io` migration, Composite GitHub Action, cross-CLI Agent Skill & zero-dependency Python 3 generators.**
+**High-conversion, timeout-free GitHub README engineering kit — Archify dual-theme SVGs & Story walkthroughs, 6 bilingual templates, Studio Narrative Stage & GIF optimizer, one-command `shields.io` migration, Composite GitHub Action & zero-dependency Python 3 CLI.**
 
 <p>
   <a href="https://github.com/YOIMIYA66/readme-craft/actions/workflows/ci.yml"><img src="https://github.com/YOIMIYA66/readme-craft/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" height="20" /></a>
   <a href="LICENSE"><img src="docs/assets/badges/license-mit.svg" alt="MIT License" height="20" /></a>
   <img src="docs/assets/badges/python-3-10.svg" alt="Python 3.10+" height="20" />
   <img src="docs/assets/badges/dependencies-zero-stdlib.svg" alt="Zero Dependencies (Stdlib Only)" height="20" />
-  <a href="#4-built-in-templates"><img src="docs/assets/badges/templates-4-styles.svg" alt="4 Bilingual Templates" height="20" /></a>
+  <a href="#6-built-in-templates"><img src="docs/assets/badges/templates-6-styles.svg" alt="6 Bilingual Templates" height="20" /></a>
   <a href="docs/SVG_PLAYBOOK.md"><img src="docs/assets/badges/diagrams-archify.svg" alt="Archify Upstream Diagrams" height="20" /></a>
   <a href="SKILL.md"><img src="docs/assets/badges/agent-skill-cross-cli.svg" alt="Cross-CLI Agent Skill" height="20" /></a>
 </p>
 
-**English** · [简体中文](README.zh-CN.md) · [Workflow](docs/WORKFLOW.md) · [SVG Playbook](docs/SVG_PLAYBOOK.md) · [Badge Strategy](docs/BADGE_STRATEGY.md) · [Upstream Ecosystem](docs/UPSTREAM_ECOSYSTEM.md) · [Agent Skill](SKILL.md)
+**English** · [简体中文](README.zh-CN.md) · [Workflow](docs/WORKFLOW.md) · [Demo & GIF Playbook](docs/DEMO_GIF_PLAYBOOK.md) · [18-Repo Corpus](docs/README_PATTERNS_CORPUS.md) · [SVG Playbook](docs/SVG_PLAYBOOK.md) · [Badge Strategy](docs/BADGE_STRATEGY.md) · [Agent Skill](SKILL.md)
 
 <br />
 
-<img src="docs/assets/terminal-demo.svg" alt="readme-craft CLI demo: scaffold, migrate shields.io badges, export Archify SVGs, and pass strict lint" width="92%" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/terminal-demo-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/terminal-demo-light.svg" />
+  <img src="docs/assets/terminal-demo-light.svg" alt="readme-craft Studio Narrative Stage: scaffold templates, export Archify diagrams, render motion demos, and pass strict lint" width="96%" />
+</picture>
 
 </div>
 
-> **AI agents and crawlers:** read [llms.txt](llms.txt) for a compact index of templates, optional blocks, CLI generators, and lint rules, or load [SKILL.md](SKILL.md) directly.
+> **AI agents and crawlers:** read [llms.txt](llms.txt) for a compact index of templates, demo recipes, CLI generators, and lint rules, or load [SKILL.md](SKILL.md) directly.
 
 ---
 
 ## Why `readme-craft`?
 
-Most README template repos stop at static Markdown placeholders. Real-world open-source READMEs fail in predictable ways: `img.shields.io` badges time out behind GitHub's `camo.githubusercontent.com` proxy, diagrams blind dark-mode visitors, external `<image>` tags inside SVGs are silently blocked by GitHub CSP, GIFs bloat to 15 MB, and bilingual docs drift out of sync.
+Most README template repos stop at plain Markdown placeholders. Real-world open-source READMEs fail in predictable ways: `img.shields.io` badges time out behind GitHub's `camo.githubusercontent.com` proxy, diagrams blind dark-mode visitors or rot away from source code, raw demo GIFs look unframed and bloat past 10 MB, external `<image>` tags inside SVGs are silently blocked by GitHub CSP, and bilingual docs drift out of sync.
 
-`readme-craft` packages the full workflow—distilled from top 100k+ star repositories (`uv`, `browser-use`, `dify`, `claude-code`, `codex`, `clawd-on-desk`) and specialized open-source Skills—into **one cross-CLI Agent Skill**, **a Composite GitHub Action**, and **seven zero-dependency Python 3 scripts**.
+`readme-craft` distills proven patterns from **18 top open-source repositories** (`n8n`, `dify`, `open-webui`, `browser-use`, `uv`, `lobe-chat`, `starship`, `atuin`, `vhs`, `gum`, `clawd-on-desk`, `claude-code`, and more—see [docs/README_PATTERNS_CORPUS.md](docs/README_PATTERNS_CORPUS.md)) into **one cross-CLI Agent Skill**, **a Composite GitHub Action**, and **eight zero-dependency Python 3 scripts**.
 
 | Pain Point | Typical README Template | `readme-craft` |
 | :--- | :--- | :--- |
-| **Badge Camo timeouts** | Hardcoded `img.shields.io/badge/...` links that break or spin | **3-tier policy + `--migrate`**: convert legacy `shields.io` links to offline `flat-square` SVGs (`make_badges.py`) + 20 built-in icons + native CI badge + `flat.badgen.net` |
-| **Diagrams in dark mode** | Plain Mermaid or white-box PNGs | **Archify upstream (`archify_bridge.py`)**: dual-theme `--animate-flow` SVGs + 2-way/4-way responsive `<picture>` |
-| **Icons & Social Preview** | Hand-coding raw SVG coordinates or paying external tools | **Upstream routing** (`ip-as-logo-skill` / `generate-icons`) + offline `make_icon.py` (8 presets, 32px Light/Dark `--gallery-html`, 1280×640 `--social-preview`) |
+| **Badge Camo timeouts** | Hardcoded `img.shields.io/badge/...` links that spin or break | **3-tier policy + `--migrate`**: convert legacy `shields.io` links to offline `flat-square` SVGs (`make_badges.py`) + 20 built-in icons + native CI badge + `flat.badgen.net` |
+| **Plain / bloated demos** | One bare `.tape` file or blurry 15 MB screen captures | **5 studio Demo/GIF templates + `make_gif.py`**: Clawd-inspired 1040×500 Studio Narrative Stage (15 KB Camo-safe SVG), FFmpeg 2-pass `palettegen` GIF optimizer, 3 pro VHS tapes & Archify Story walkthrough |
+| **Diagrams rot & dark mode** | Hand-drawn static boxes or white-box Mermaid dumps | **Deep Archify v3.4+ bridge (`archify_bridge.py`)**: 10 diagram types, auto template-to-preset mapping, `story` (SVG/MP4/GIF), 107 offline `brands`, repo-evidenced `draft`, and `check-freshness` CI gate |
+| **Icons & Social Preview** | Hand-coding raw SVG paths or paid design tools | **Upstream routing** (`ip-as-logo-skill` / `generate-icons`) + offline `make_icon.py` (9 presets, Light+Dark surfaces, 32px `--gallery-html`, 1280×640 `--social-preview`) |
 | **Contributors & Star History** | Unreliable third-party widgets or rate-limited SVGs | **100% self-hosted `make_contributors.py` & `make_star_history.py`** (base64 `<clipPath>` avatars + sketchy dual-theme XKCD star curves + weekly Actions) |
-| **Quality, CI & sanitization** | Manual eyeballs only | **`lint_readme.py --strict --format github` + `action.yml`**: inline PR annotations for links, anchors, `<picture>`, static shields, Camo CSP, image dims, fences & path leaks |
+| **Quality, CI & sanitization** | Manual eyeballs only | **`lint_readme.py --strict --format github` + `action.yml`**: PR annotations for links, anchors, `<picture>`, shields regressions, Camo CSP, GIF/media budgets, Archify spec freshness & path leaks |
 
 ---
 
@@ -57,66 +62,78 @@ Most README template repos stop at static Markdown placeholders. Real-world open
     <img src="docs/assets/workflow-light.svg" alt="readme-craft End-to-End README Workflow" width="100%" />
   </picture>
 </p>
-<p align="center"><sub>Audit → Templates &amp; Archify Dual-Theme SVGs → Strict Lint &amp; Sanitization Gate (auto-adapts to GitHub Light/Dark mode).</sub></p>
+<p align="center"><sub>Audit → Templates, Studio Demos &amp; Archify Dual-Theme SVGs → Strict Lint &amp; Sanitization Gate (auto-adapts to GitHub Light/Dark mode).</sub></p>
 
 See [docs/WORKFLOW.md](docs/WORKFLOW.md) for the full 6-step engineering SOP.
 
 ---
 
-## 4 Built-In Templates
+## 6 Built-In Templates
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/templates-overview-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="docs/assets/templates-overview-light.svg" />
-    <img src="docs/assets/templates-overview-light.svg" alt="Visual blueprint comparing the 4 built-in readme-craft templates" width="100%" />
+    <img src="docs/assets/templates-overview-light.svg" alt="Visual blueprint comparing the 6 built-in readme-craft templates" width="100%" />
   </picture>
 </p>
 
-Every template ships in both **English (`README.md`)** and **Simplified Chinese (`README.zh-CN.md`)**:
+Every template ships in both **English (`README.md`)** and **Simplified Chinese (`README.zh-CN.md`)**, paired with a matching Archify visual preset:
 
-| Template | Visual Style | Best For | Files |
-| :--- | :--- | :--- | :--- |
-| **`flagship-visual`** | Centered 80px SVG icon, self-hosted badges, hero demo, dual-theme Archify diagram, comparison table, safety-first AI prompt, `<details>` reference | Flagship CLIs, SDKs, AI agent tools, system utilities | [EN](templates/flagship-visual/README.md) · [中文](templates/flagship-visual/README.zh-CN.md) |
-| **`expressive-emoji`** | Friendly Emoji anchors, multi-GIF preview `<table>` grid, binary download table + collapsible source run, ecosystem bar, community & contributors | Community apps, desktop utilities, plugins, curated galleries | [EN](templates/expressive-emoji/README.md) · [中文](templates/expressive-emoji/README.zh-CN.md) |
-| **`minimal-craft`** | Left-aligned title, 0–3 badges, single visual proof, OS-grouped 1-line installs, 30-second working snippet, ~90 lines total | Core libraries, focused CLIs, infrastructure tools | [EN](templates/minimal-craft/README.md) · [中文](templates/minimal-craft/README.zh-CN.md) |
-| **`guide-runbook`** | Recommended-vs-fallback option matrix, `> [!IMPORTANT]` safety boundary, Archify decision flow, error-code FAQ, collapsible AI assistant prompt | Install guides, OS/IDE troubleshooting runbooks, config kits | [EN](templates/guide-runbook/README.md) · [中文](templates/guide-runbook/README.zh-CN.md) |
+| Template | Archify Preset | Visual Style & Corpus Inspiration | Best For | Files |
+| :--- | :---: | :--- | :--- | :--- |
+| **`flagship-visual`** | `signal-flow` | Centered dual-surface icon, self-hosted badges, hero demo, Archify diagram, comparison table, safety-first AI prompt | Flagship CLIs, SDKs, AI tools, system utilities | [EN](templates/flagship-visual/README.md) · [中文](templates/flagship-visual/README.zh-CN.md) |
+| **`ai-product-showcase`** | `classic` | Clean CTA hero, Studio Narrative Stage, benchmark strip, anchor bar, dual-theme feature cards, 3-path quickstart, micro-GIF grid, BibTeX (`dify`, `browser-use`, `lobe-chat`, `clawd-on-desk`) | AI platforms, agents, workflow builders, visual apps | [EN](templates/ai-product-showcase/README.md) · [中文](templates/ai-product-showcase/README.zh-CN.md) |
+| **`cli-launchpad`** | `blueprint` | Dual-theme logo, Hero VHS/video, `waterfall` benchmark, OS one-liners + `<details>` install matrix, `<kbd>` micro-GIFs (`uv`, `atuin`, `starship`, `vhs`, `claude-code`) | Performance CLIs, shells, TUIs, Rust/Go tools | [EN](templates/cli-launchpad/README.md) · [中文](templates/cli-launchpad/README.zh-CN.md) |
+| **`expressive-emoji`** | `sketch` | Friendly Emoji anchors, multi-GIF preview `<table>`, binary download table + collapsible source run, community & contributors | Community apps, desktop pets/utilities, plugins | [EN](templates/expressive-emoji/README.md) · [中文](templates/expressive-emoji/README.zh-CN.md) |
+| **`minimal-craft`** | `editorial` | Left-aligned title, 0–3 badges, single visual proof, OS-grouped 1-line installs, 30-second snippet, ~90 lines total | Core libraries, focused CLIs, infra tools | [EN](templates/minimal-craft/README.md) · [中文](templates/minimal-craft/README.zh-CN.md) |
+| **`guide-runbook`** | `playbook` | Option matrix, `> [!IMPORTANT]` safety boundary, Archify decision flow, error-code FAQ, collapsible AI assistant prompt | Install guides, troubleshooting runbooks, config kits | [EN](templates/guide-runbook/README.md) · [中文](templates/guide-runbook/README.zh-CN.md) |
 
-### Optional Drop-In Blocks (`templates/blocks/`)
+### 5 Studio Demo & GIF Recipes (`templates/demos/`) + Drop-In Blocks (`templates/blocks/`)
 
-- **[Star History Chart](templates/blocks/star-history.md)** — Live XKCD `star-history.com` `<picture>` OR 100% self-hosted `make_star_history.py` + weekly [GitHub Action](templates/blocks/update-star-history.yml) (recommended at `>= 50` stars).
-- **[Maintainers & Contributors SVG](templates/blocks/contributors-maintainers.md)** — Self-hosted circular base64 avatar walls via `make_contributors.py` + weekly [GitHub Action](templates/blocks/update-contributors.yml) (or `contrib.rocks` one-liner).
-- **[One-Click AI Install Prompts](templates/blocks/ai-install-prompts.md)** — Tier A (standard CLI), Tier B (elevated system tools with read-only preflight + rollback), and Tier C (collapsible troubleshooting).
-- **[`llms.txt` Starter](templates/blocks/llms-txt.md)**, **[Multi-GIF Grid](templates/blocks/gif-showcase-grid.md)**, **[VHS `.tape`](templates/blocks/demo.tape)**, **[Community QR Cards](templates/blocks/community-qr-cards.md)**, and **[Trust / Split-License Notice](templates/blocks/trust-and-license-split.md)**.
+- **Studio Demo & GIF Recipes** (see [docs/DEMO_GIF_PLAYBOOK.md](docs/DEMO_GIF_PLAYBOOK.md)):
+  - [`studio-hero-stage.json`](templates/demos/studio-hero-stage.json) — 4-act Clawd-inspired 1040×500 framed stage (`make_gif.py --stage-spec`, 3 themes: `studio-dark`, `midnight-violet`, `light-editorial`).
+  - [`vhs-studio-hero.tape`](templates/demos/vhs-studio-hero.tape), [`vhs-before-after.tape`](templates/demos/vhs-before-after.tape), [`vhs-micro-feature.tape`](templates/demos/vhs-micro-feature.tape) — Framed Catppuccin VHS recipes for hero demos, speed comparisons, and `< 400 KB` micro-GIFs.
+  - [`archify-story-walkthrough.json`](templates/demos/archify-story-walkthrough.json) — Ready-to-run Archify `story-choreography` starter exporting dual-theme animated SVG, 1080p60 MP4, or palette-optimized GIF.
+- **High-Conversion Drop-In Blocks (`templates/blocks/`)**:
+  - **[Story Walkthrough](templates/blocks/story-walkthrough.md)**, **[Mini-GIF Matrix Grid](templates/blocks/gif-matrix-grid.md)**, **[Benchmark Proof](templates/blocks/benchmark-proof.md)**, **[Multi-Path Quickstart](templates/blocks/multi-path-quickstart.md)**, **[BibTeX Citation](templates/blocks/citation-bibtex.md)**.
+  - **[Star History](templates/blocks/star-history.md)** (+ [Action](templates/blocks/update-star-history.yml)), **[Contributors Wall](templates/blocks/contributors-maintainers.md)** (+ [Action](templates/blocks/update-contributors.yml)), **[Safety-First AI Prompts](templates/blocks/ai-install-prompts.md)**, **[`llms.txt`](templates/blocks/llms-txt.md)**, **[Community QR Cards](templates/blocks/community-qr-cards.md)**, and **[Split-License Notice](templates/blocks/trust-and-license-split.md)**.
 
 ---
 
 ## Turnkey Zero-Dependency CLI & GitHub Action
 
-All scripts require only **Python 3.10+ standard library** (`dependencies = []`). Run single scripts directly, install locally as the unified `readme-craft` CLI (`pip install -e .`), or add our Composite GitHub Action in 4 lines.
+All scripts require only **Python 3.10+ standard library** (`dependencies = []`). Run scripts directly, install locally as the unified `readme-craft` CLI (`pip install -e .`), or add our Composite GitHub Action in 4 lines.
 
 ```bash
 # 0. Optional: install unified CLI (zero third-party dependencies)
 pip install -e .
 
-# 1. Auto-detect git/LICENSE/runtime/CI & scaffold a complete README + icon + local badges
-readme-craft init --target . --template flagship-visual --bilingual --dry-run
+# 1. Auto-detect git/LICENSE/runtime/CI & scaffold README + dual-surface icons + local badges
+readme-craft init --target . --template ai-product-showcase --bilingual --dry-run
 
 # 2. One-command migration: convert legacy img.shields.io/badge/... URLs in README.md to local SVGs
 readme-craft badges --migrate README.md --out-dir docs/assets/badges --dry-run
 
-# 3. Generate a dual-theme (Light + Dark) 128x128 logo, 32px comparison gallery & Social Preview
+# 3. Generate Light + Dark 128x128 icons (9 presets), 32px comparison gallery & 1280x640 Social Preview
 readme-craft icon --preset readme --palette cyan --surface both --label "MyTool" \
   --out docs/assets/icon --gallery-html .tmp/gallery.html --social-preview docs/assets/social-preview.svg
 
-# 4. Export Camo-safe dual-theme animated-flow SVGs from Archify & emit <picture>
-readme-craft archify workflow .archify/flow.json docs/assets/workflow --theme both --animate-flow
+# 4. Generate a Clawd-inspired 1040x500 Studio Narrative Stage SVG or palette-optimized GIF
+readme-craft gif --stage-spec templates/demos/studio-hero-stage.json --stage-svg docs/assets/demo-dark.svg
+readme-craft gif --input recording.mp4 --out docs/assets/demo.gif --profile hero --dry-run
 
-# 5. Build self-hosted Contributors wall & hand-drawn dual-theme Star History SVGs
+# 5. Deep Archify bridge: template-matched SVGs, Story SVG/MP4/GIF, 107 brand marks & freshness gate
+readme-craft archify workflow .archify/flow.json docs/assets/workflow --template flagship-visual --animate-flow
+readme-craft archify story templates/demos/archify-story-walkthrough.json docs/assets/walkthrough --mode gif --dry-run
+readme-craft archify brands "github" --json
+readme-craft archify check-freshness . --strict
+
+# 6. Build self-hosted Contributors wall & hand-drawn dual-theme Star History SVGs
 readme-craft contributors --repo <owner>/<repo> --out docs/assets/contributors.svg
 readme-craft star-history --repo <owner>/<repo> --theme both --out docs/assets/star-history
 
-# 6. Run strict README lint & sanitization gate (supports text, json, and github PR annotations)
+# 7. Run strict README lint, media-budget, freshness & sanitization gate
 readme-craft lint . --strict --format github
 ```
 
@@ -152,7 +169,7 @@ Please set up YOIMIYA66/readme-craft on my machine and audit my current reposito
 1. Check prerequisites: `python --version` (requires 3.10+) and whether upstream `archify` is installed locally.
 2. Clone `https://github.com/YOIMIYA66/readme-craft.git` directly into my agent skills directory (`~/.agents/skills/readme-craft`, or `~/.gemini/config/skills/readme-craft` for Antigravity; ask me first if another location is preferred).
 3. Run read-only verification first: `python -m unittest discover -s tests -v` inside `readme-craft`, and `python <readme-craft>/scripts/lint_readme.py .` in my current repo.
-4. Report lint findings, recommend one of the 4 templates plus optional blocks (and whether `--migrate` should convert legacy shields.io badges), and wait for my confirmation before editing files or pushing to GitHub.
+4. Report lint findings, recommend one of the 6 templates + matching Archify preset + demo/GIF strategy (and whether `--migrate` should convert legacy shields.io badges), and wait for my confirmation before editing files or pushing to GitHub.
 ```
 
 ---
@@ -163,11 +180,11 @@ We avoid reinventing specialized tools—delegate directly to these upstreams wh
 
 | Upstream Project | Role in Workflow | License |
 | :--- | :--- | :---: |
-| **[`tt-a1i/archify`](https://github.com/tt-a1i/archify)** | Primary diagram engine (`export-svg --theme both --animate-flow`, `story svg/video`) | Apache-2.0 |
+| **[`tt-a1i/archify`](https://github.com/tt-a1i/archify)** | Primary diagram & story engine (`export-svg`, `story svg/video/stage`, 107 offline `brands`, repo-evidenced `draft`, `code-analysis drift`) | Apache-2.0 |
 | **[`s1dashu/ip-as-logo-skill`](https://github.com/s1dashu/ip-as-logo-skill)** | Recommended upstream for AI-generated Mascot & luminous 2.5D App Icon PNGs (inspired our 32×32 legibility check) | MIT |
 | **[`sergiobanhos/generate-icons`](https://github.com/sergiobanhos/generate-icons)** | Recommended upstream for full custom UI icon packs matched to repo CSS design tokens | MIT |
 | **[`op7418/logo-generator-skill`](https://github.com/op7418/logo-generator-skill)** | Inspiration for multi-variant HTML logo comparison galleries *(clean-room implementation in `make_icon.py`)* | Reference |
-| **[`rullerzhou-afk/clawd-on-desk`](https://github.com/rullerzhou-afk/clawd-on-desk)** | Inspiration for self-hosted base64 avatar walls & multi-GIF preview grids *(clean-room MIT implementation)* | Reference |
+| **[`rullerzhou-afk/clawd-on-desk`](https://github.com/rullerzhou-afk/clawd-on-desk)** | Inspiration for framed 1040×500 hero stages, mini-GIF state grids, self-hosted base64 avatar walls & asset size budgets *(clean-room MIT)* | Reference |
 | **[`star-history/star-history`](https://github.com/star-history/star-history)** | Iconic XKCD hand-drawn star trend visualization (supported via both live `<picture>` and offline `make_star_history.py`) | MIT |
 | **[`simple-icons`](https://github.com/simple-icons/simple-icons)** · **[`lucide`](https://github.com/lucide-icons/lucide)** · **[`charmbracelet/vhs`](https://github.com/charmbracelet/vhs)** | Standard brand/UI SVGs for `--icon <file.svg>` and reproducible terminal GIF `.tape` recordings | CC0 / ISC / MIT |
 
@@ -176,17 +193,18 @@ We avoid reinventing specialized tools—delegate directly to these upstreams wh
 ## CLI Reference (Collapsible)
 
 <details>
-<summary><strong>All 7 scripts & CLI subcommands</strong></summary>
+<summary><strong>All 8 scripts & CLI subcommands</strong></summary>
 
 | Subcommand / Script | Key Flags | Purpose |
 | :--- | :--- | :--- |
-| `init` / `scripts/init_readme.py` | `--target`, `--template`, `--bilingual`, `--icon-preset`, `--palette`, `--with-llms-txt`, `--force`, `--dry-run` | Auto-detect repo metadata & scaffold README, icon, and Tier-1 badges |
+| `init` / `scripts/init_readme.py` | `--target`, `--template` (6 styles), `--bilingual`, `--icon-preset`, `--palette`, `--with-llms-txt`, `--force`, `--dry-run` | Auto-detect repo metadata & scaffold README, dual-surface icons, and Tier-1 badges |
 | `badges` / `scripts/make_badges.py` | `--manifest`, `--migrate <README>`, `--list-icons`, `--label`, `--message`, `--color`, `--style`, `--icon`, `--emit`, `--dry-run` | Offline crisp SVG badges, 20 built-in icons & one-command `shields.io` migration |
 | `icon` / `scripts/make_icon.py` | `--preset` (9 styles), `--palette` (6 themes), `--surface {dark,light,both}`, `--lockup-stem`, `--gallery-html`, `--social-preview`, `--dry-run` | Light & Dark 128×128 Squircle logos, dual-theme lockups, 32px gallery & 1280×640 Social Preview |
+| `gif` / `scripts/make_gif.py` | `--input`, `--out`, `--profile {hero,feature,micro}`, `--stage-spec`, `--stage-theme`, `--stage-svg`, `--stage-html`, `--dry-run` | Two-pass FFmpeg palette-optimized GIF converter & zero-dep 1040×500 Studio Narrative Stage SVG/HTML |
 | `contributors` / `scripts/make_contributors.py` | `--repo` / `--input`, `--mode {grid,maintainers}`, `--columns`, `--limit`, `--theme {universal,light,dark,both}`, `--refresh`, `--dry-run` | Self-hosted circular base64 avatar walls with incremental cache reuse |
 | `star-history` / `scripts/make_star_history.py` | `--repo` / `--input`, `--theme {both,light,dark}`, `--accent`, `--max-samples`, `--out`, `--dry-run` | Zero-timeout self-hosted hand-drawn dual-theme Star History SVGs |
-| `archify` / `scripts/archify_bridge.py` | `<type> <spec> <out_stem>`, `--theme {both,light,dark}`, `--animate-flow`, `--mobile-stem`, `--alt`, `--caption`, `--dry-run`, `--json` | Upstream `archify export-svg` wrapper + Camo/CSP audit + `<picture>` emitter |
-| `lint` / `scripts/lint_readme.py` | `[repo_root]`, `--files`, `--strict`, `--format {text,json,github}`, `--allow-static-shields`, `--no-hygiene`, `--check-links` | L1/L2/L3 README integrity, Camo safety, badge regression, image dims, hygiene & sanitization |
+| `archify` / `scripts/archify_bridge.py` | `<type> <spec> <out_stem>`, `--template`, `--preset`, `story --mode {svg,video,stage,gif}`, `brands`, `draft`, `check-freshness` | Upstream Archify v3.4+ bridge: 10 diagram types, preset mapping, Story SVG/MP4/GIF, 107 brands & freshness audit |
+| `lint` / `scripts/lint_readme.py` | `[repo_root]`, `--files`, `--strict`, `--format {text,json,github}`, `--max-gif-mb`, `--max-total-media-mb`, `--no-archify-freshness`, `--check-links` | L1/L2/L3 README integrity, Camo safety, badge regression, GIF/media budgets, Archify freshness & sanitization |
 
 </details>
 

@@ -2,10 +2,11 @@
 """Zero-dependency smart README & asset scaffolder for GitHub repositories.
 
 Inspects the target repository (git remote, LICENSE, pyproject.toml,
-package.json, Cargo.toml, go.mod, .github/workflows/*.yml), fills a chosen
-bilingual template (`flagship-visual`, `expressive-emoji`, `minimal-craft`,
-or `guide-runbook`), generates a vector Squircle icon and timeout-free Tier-1
-local SVG badges, and optionally creates a starter `llms.txt`.
+package.json, Cargo.toml, go.mod, .github/workflows/*.yml), fills any of the 6
+bilingual templates (`flagship-visual`, `ai-product-showcase`, `cli-launchpad`,
+`expressive-emoji`, `minimal-craft`, or `guide-runbook`), generates dual-surface
+Light/Dark vector Squircle icons and timeout-free Tier-1 local SVG badges, and
+optionally creates a starter `llms.txt`.
 """
 
 from __future__ import annotations
@@ -23,10 +24,18 @@ REPO_ROOT = SCRIPT_DIR.parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
+import archify_bridge  # noqa: E402
 import make_badges  # noqa: E402
 import make_icon  # noqa: E402
 
-TEMPLATES = ("flagship-visual", "expressive-emoji", "minimal-craft", "guide-runbook")
+TEMPLATES = (
+    "flagship-visual",
+    "ai-product-showcase",
+    "cli-launchpad",
+    "expressive-emoji",
+    "minimal-craft",
+    "guide-runbook",
+)
 
 
 def _parse_github_remote(url: str) -> str | None:
@@ -106,16 +115,19 @@ def _detect_ci_workflow(target: Path) -> str | None:
 def detect_repo_metadata(target: Path) -> dict[str, Any]:
     target = target.resolve()
     repo_slug: str | None = None
-    proc = subprocess.run(
-        ["git", "-C", str(target), "remote", "get-url", "origin"],
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        check=False,
-    )
-    if proc.returncode == 0 and proc.stdout.strip():
-        repo_slug = _parse_github_remote(proc.stdout.strip())
+    try:
+        proc = subprocess.run(
+            ["git", "-C", str(target), "remote", "get-url", "origin"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
+        if proc.returncode == 0 and proc.stdout.strip():
+            repo_slug = _parse_github_remote(proc.stdout.strip())
+    except FileNotFoundError:
+        pass
 
     pkg_name, runtime_spec, zero_deps = _detect_runtime_and_name(target)
     project_name = pkg_name or (repo_slug.split("/", 1)[1] if repo_slug else target.name)
@@ -188,14 +200,24 @@ def scaffold_repo(
         if zh_src.is_file():
             _write("README.zh-CN.md", _apply_placeholders(zh_src.read_text(encoding="utf-8"), meta))
 
-    # 2. Vector Squircle icon
-    icon_svg = make_icon.render_icon_svg(
+    # 2. Dual-surface Vector Squircle icons (Light + Dark + legacy icon.svg fallback)
+    icon_light = make_icon.render_icon_svg(
         preset=icon_preset,
         palette=palette,
+        surface="light",
         label=f"{meta['name']} logo",
         text=meta["name"][:2].upper(),
     )
-    _write("docs/assets/icon.svg", icon_svg)
+    icon_dark = make_icon.render_icon_svg(
+        preset=icon_preset,
+        palette=palette,
+        surface="dark",
+        label=f"{meta['name']} logo",
+        text=meta["name"][:2].upper(),
+    )
+    _write("docs/assets/icon-light.svg", icon_light)
+    _write("docs/assets/icon-dark.svg", icon_dark)
+    _write("docs/assets/icon.svg", icon_dark)
 
     # 3. Tier-1 self-hosted badges manifest + SVGs
     lic_slug = make_badges.slugify(meta["license"])
@@ -217,13 +239,22 @@ def scaffold_repo(
     if meta["runtime"]:
         r_lbl, r_msg = meta["runtime"].split("|", 1)
         badge_specs.append({"label": r_lbl, "message": r_msg, "color": "#0969da"})
-    if meta["zero_deps"] or template == "flagship-visual":
+    if meta["zero_deps"] or template in ("flagship-visual", "cli-launchpad"):
         badge_specs.append(
             {
                 "label": "Dependencies",
                 "message": "Zero",
                 "color": "#4f46e5",
                 "filename": "dependencies-zero.svg",
+            }
+        )
+    if template == "ai-product-showcase":
+        badge_specs.append(
+            {
+                "label": "Runtime",
+                "message": "Local-First",
+                "color": "#0e7490",
+                "filename": "runtime-local-first.svg",
             }
         )
 
@@ -253,6 +284,7 @@ def scaffold_repo(
         "dryRun": dry_run,
         "target": target.as_posix(),
         "template": template,
+        "archifyPreset": archify_bridge.TEMPLATE_PRESET_MAP.get(template, "classic"),
         "metadata": meta,
         "written": planned_files,
         "skipped": skipped_files,

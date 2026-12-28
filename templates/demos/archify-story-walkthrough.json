@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "kind": "story-choreography",
+  "title": "README Asset Pipeline Walkthrough",
+  "preset": "signal-flow",
+  "theme": "both",
+  "loop": true,
+  "views": [
+    {
+      "id": "arch",
+      "title": "System Architecture",
+      "type": "architecture",
+      "diagram": {
+        "schema_version": 1,
+        "diagram_type": "architecture",
+        "meta": {
+          "title": "README Asset Architecture",
+          "output": "walkthrough-arch.html",
+          "quality_profile": "standard"
+        },
+        "layout": { "mode": "auto" },
+        "components": [
+          { "id": "repo", "type": "external", "label": "Source Repo", "sublabel": "code + metadata" },
+          { "id": "cli", "type": "backend", "label": "readme-craft CLI", "sublabel": "zero-dep Python 3" },
+          { "id": "archify", "type": "cloud", "label": "Archify Engine", "sublabel": "dual-theme SVGs" },
+          { "id": "assets", "type": "database", "label": "docs/assets", "sublabel": "offline SVG + GIF" },
+          { "id": "ci", "type": "security", "label": "CI Lint Gate", "sublabel": "Camo + sanitization" }
+        ],
+        "connections": [
+          { "id": "repo-cli", "from": "repo", "to": "cli", "label": "inspect", "variant": "emphasis" },
+          { "id": "cli-archify", "from": "cli", "to": "archify", "label": "export-svg", "variant": "emphasis" },
+          { "id": "archify-assets", "from": "archify", "to": "assets", "label": "write pairs", "variant": "emphasis" },
+          { "id": "assets-ci", "from": "assets", "to": "ci", "label": "verify strict", "variant": "security" }
+        ]
+      }
+    },
+    {
+      "id": "flow",
+      "title": "Delivery Workflow",
+      "type": "workflow",
+      "diagram": {
+        "schema_version": 2,
+        "diagram_type": "workflow",
+        "meta": {
+          "title": "README Delivery Workflow",
+          "output": "walkthrough-flow.html",
+          "quality_profile": "standard"
+        },
+        "layout": { "mode": "auto" },
+        "lanes": [
+          { "id": "author", "label": "Authoring" },
+          { "id": "gate", "label": "Verification" }
+        ],
+        "mainPath": ["cli", "assets", "ci"],
+        "nodes": [
+          { "id": "cli", "lane": "author", "type": "backend", "label": "Scaffold & Migrate", "sublabel": "templates + local badges" },
+          { "id": "assets", "lane": "author", "type": "database", "label": "Dual-Theme Assets", "sublabel": "SVG + Studio Stage" },
+          { "id": "ci", "lane": "gate", "type": "security", "label": "Strict CI Gate", "sublabel": "0 errors, 0 warnings" }
+        ],
+        "edges": [
+          { "id": "cli-assets", "from": "cli", "to": "assets", "label": "generate", "variant": "emphasis" },
+          { "id": "assets-ci", "from": "assets", "to": "ci", "label": "lint --strict", "variant": "emphasis" }
+        ]
+      }
+    }
+  ],
+  "steps": [
+    {
+      "view": "arch",
+      "title": "Inspect real repository facts",
+      "body": "The CLI inspects git metadata, licenses, and runtime manifests before generating any badges or diagrams.",
+      "focus": ["repo", "cli"],
+      "trace": { "edges": ["repo-cli"], "action": "trace" }
+    },
+    {
+      "view": "arch",
+      "title": "Export Camo-safe dual-theme SVGs",
+      "body": "Archify renders Light and Dark SVG pairs with zero external dependencies and passes them into docs/assets.",
+      "focus": ["archify", "assets"],
+      "trace": { "edges": ["cli-archify", "archify-assets"], "action": "trace" },
+      "metrics": [
+        { "node": "assets", "label": "Badge Timeouts", "before": "Frequent", "after": "0%", "tone": "accent" }
+      ]
+    },
+    {
+      "view": "flow",
+      "transition": {
+        "from": "arch",
+        "shared": [
+          { "id": "cli", "label": "Scaffold & Migrate" },
+          { "id": "assets", "label": "Dual-Theme Assets" },
+          { "id": "ci", "label": "Strict CI Gate" }
+        ]
+      },
+      "title": "Enforce strict CI quality gates",
+      "body": "Every PR runs link, Camo CSP, GIF budget, Archify freshness, and pre-publish sanitization checks.",
+      "focus": ["assets", "ci"],
+      "trace": { "edges": ["cli-assets", "assets-ci"], "action": "trace" },
+      "metrics": [
+        { "node": "ci", "label": "Demo Payload", "before": "4.8 MB GIF", "after": "15 KB SVG", "tone": "accent" }
+      ]
+    }
+  ]
+}

@@ -149,7 +149,8 @@ python scripts/make_icon.py \
   --lockup-stem docs/assets/hero
 ```
 
-Available `--preset` options: `flow`, `shield`, `terminal`, `spark`, `monogram` (pair with `--text ABC`).
+Available `--preset` options (9): `readme`, `flow`, `shield`, `terminal`, `spark`, `monogram` (pair with `--text ABC`), `dotgrid`, `prism`, `orbit`.
+Available `--surface` options: `dark`, `light`, `both`.
 Available `--palette` options: `cyan`, `blue`, `emerald`, `violet`, `amber`, `rose`.
 
 ### 6.2 Offline `flat-square` SVG Badges

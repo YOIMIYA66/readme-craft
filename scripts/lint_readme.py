@@ -7,7 +7,8 @@ Checks:
     - Internal #anchor links match real headings (English + CJK GitHub slug rules)
     - Every <picture> pairs prefers-color-scheme: dark with a fallback <img>
     - Flags static img.shields.io/badge/... URLs (prevents Camo timeout regressions)
-    - Flags oversized GIFs (> 5 MB), SVGs (> 1 MB), and raster PNG/GIF/JPEG > 4000px
+    - Flags oversized GIFs (> 3 MB warn, > 10 MB error), SVGs (> 1 MB), total media (> 25 MB), and raster PNG/GIF/JPEG > 4000px
+    - Detects stale Archify specs when docs/archify/*.json is newer than exported SVGs
     - Audits referenced SVGs for GitHub CSP blockers (<script>, on*=, external <image>, @import)
     - Hygiene: flags > 8 badges in top hero block & unlabeled opening code fences
     - Pre-publish sanitization: flags local user paths and leaked secret token prefixes
@@ -70,7 +71,7 @@ SECRET_PREFIX_RE = re.compile(
 SKIP_LINK_HOSTS = frozenset({"linkedin.com", "www.linkedin.com", "x.com", "twitter.com"})
 HEAD_FALLBACK_STATUSES = frozenset({403, 404, 405, 429, 501})
 TRANSIENT_STATUSES = frozenset({429, 500, 502, 503, 504})
-USER_AGENT = "Mozilla/5.0 (compatible; ReadmeCraftLinter/1.1)"
+USER_AGENT = "Mozilla/5.0 (compatible; ReadmeCraftLinter/1.2)"
 
 
 @dataclass
@@ -226,7 +227,7 @@ def audit_single_readme(
     readme_path: Path,
     repo_root: Path,
     *,
-    max_gif_mb: float = 5.0,
+    max_gif_mb: float = 3.0,
     max_svg_kb: float = 1024.0,
     max_image_px: int = 4000,
     max_hero_badges: int = 8,
@@ -266,16 +267,27 @@ def audit_single_readme(
         if resolved.is_file():
             suffix = resolved.suffix.lower()
             size_bytes = resolved.stat().st_size
-            if suffix == ".gif" and size_bytes > max_gif_mb * 1024 * 1024:
-                findings.append(
-                    Finding(
-                        "warn",
-                        "media/gif-oversized",
-                        rel_name,
-                        f"{file_part} is {size_bytes / (1024 * 1024):.2f} MB (> {max_gif_mb:.1f} MB); "
-                        "compress via VHS/ffmpeg or use GitHub native MP4.",
+            if suffix == ".gif":
+                if size_bytes > 10.0 * 1024 * 1024:
+                    findings.append(
+                        Finding(
+                            "error",
+                            "media/gif-too-large",
+                            rel_name,
+                            f"{file_part} is {size_bytes / (1024 * 1024):.2f} MB (> 10.0 MB GitHub hard limit); "
+                            "compress via scripts/make_gif.py or switch to GitHub native MP4 / animated SVG.",
+                        )
                     )
-                )
+                elif size_bytes > max_gif_mb * 1024 * 1024:
+                    findings.append(
+                        Finding(
+                            "warn",
+                            "media/gif-oversized",
+                            rel_name,
+                            f"{file_part} is {size_bytes / (1024 * 1024):.2f} MB (> {max_gif_mb:.1f} MB target); "
+                            "optimize via scripts/make_gif.py (palettegen) or use Camo-safe animated SVG.",
+                        )
+                    )
             elif suffix == ".svg":
                 referenced_svgs.add(resolved)
                 if size_bytes > max_svg_kb * 1024:
@@ -564,8 +576,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--strict", action="store_true", help="Treat warnings as errors (non-zero exit).")
     parser.add_argument("--allow-static-shields", action="store_true", help="Disable static img.shields.io timeout warnings.")
     parser.add_argument("--no-hygiene", action="store_true", help="Skip hero badge count & unlabeled code-fence checks.")
-    parser.add_argument("--max-gif-mb", type=float, default=5.0, help="Warn if referenced GIF exceeds this size (MB).")
+    parser.add_argument("--no-archify-freshness", action="store_true", help="Skip docs/archify/*.json vs docs/assets/ freshness check.")
+    parser.add_argument("--max-gif-mb", type=float, default=3.0, help="Warn if referenced GIF exceeds this size (MB; > 10 MB is always an error).")
     parser.add_argument("--max-svg-kb", type=float, default=1024.0, help="Warn if referenced SVG exceeds this size (KB).")
+    parser.add_argument("--max-total-media-mb", type=float, default=25.0, help="Warn if total media under docs/assets exceeds this size (MB).")
     parser.add_argument("--check-links", action="store_true", help="Also probe external HTTPS URLs online (L3).")
     parser.add_argument("--format", choices=("text", "json", "github"), default="text", help="Output format.")
     parser.add_argument("--json", action="store_true", help="Alias for --format json.")
@@ -600,6 +614,43 @@ def main(argv: list[str] | None = None) -> int:
 
     all_findings.extend(audit_referenced_svgs(all_svgs, repo_root))
     all_findings.extend(audit_bilingual_parity(readmes, repo_root))
+
+    # Optional repo-level media budget check (inspired by clawd-on-desk repository-asset-policy)
+    assets_dir = repo_root / "docs" / "assets"
+    if assets_dir.is_dir():
+        media_exts = {".gif", ".png", ".jpg", ".jpeg", ".webp", ".mp4", ".webm", ".svg"}
+        total_media_bytes = sum(
+            p.stat().st_size for p in assets_dir.rglob("*") if p.is_file() and p.suffix.lower() in media_exts
+        )
+        if total_media_bytes > args.max_total_media_mb * 1024 * 1024:
+            all_findings.append(
+                Finding(
+                    "warn",
+                    "media/total-budget",
+                    "docs/assets",
+                    f"Total tracked media in docs/assets is {total_media_bytes / (1024 * 1024):.1f} MB "
+                    f"(> {args.max_total_media_mb:.1f} MB budget); compress GIFs or host large videos via GitHub attachments.",
+                )
+            )
+
+    # Optional Archify spec freshness audit (detects stale exported SVGs when docs/archify/*.json changes)
+    if not args.no_archify_freshness and (repo_root / "docs" / "archify").is_dir():
+        script_dir = Path(__file__).resolve().parent
+        if str(script_dir) not in sys.path:
+            sys.path.insert(0, str(script_dir))
+        import archify_bridge  # noqa: E402
+
+        fresh = archify_bridge.check_spec_freshness(repo_root)
+        for item in fresh.get("findings", []):
+            all_findings.append(
+                Finding(
+                    item.get("level", "warn"),
+                    item.get("code", "archify/spec-stale"),
+                    item.get("spec", "docs/archify"),
+                    item.get("message", "Archify spec drift detected."),
+                )
+            )
+
     if args.check_links and all_urls:
         all_findings.extend(check_external_links(all_urls))
 

@@ -1,23 +1,27 @@
 # readme-craft
 
-> High-conversion, timeout-free GitHub README engineering kit: 4 bilingual templates, 11 optional OSS blocks, a cross-CLI Agent Skill, a Composite GitHub Action (`action.yml`), and 7 zero-dependency Python 3 SVG/scaffold/lint scripts.
+> High-conversion, timeout-free GitHub README engineering kit: 6 bilingual templates, 5 Studio Demo/GIF recipes, 16 optional OSS blocks, a cross-CLI Agent Skill, a Composite GitHub Action (`action.yml`), and 8 zero-dependency Python 3 SVG/GIF/Archify/scaffold/lint scripts.
 
 ## Core Skill & Playbooks
 - [SKILL.md](SKILL.md): End-to-end 6-step Agent Skill for authoring and auditing GitHub READMEs.
 - [docs/WORKFLOW.md](docs/WORKFLOW.md): 6-step README engineering SOP and template decision table.
-- [docs/SVG_PLAYBOOK.md](docs/SVG_PLAYBOOK.md): GitHub Camo/CSP rules, Archify dual-theme SVGs, 4-way responsive `<picture>`, VHS GIF vs MP4 guide, and self-hosted avatar walls.
+- [docs/DEMO_GIF_PLAYBOOK.md](docs/DEMO_GIF_PLAYBOOK.md): 4-tier motion decision matrix, Clawd-inspired 1040x500 Studio Stage anatomy, Archify Story SVG/MP4/GIF pipeline, FFmpeg two-pass `palettegen` tuning, VHS recipes, and media size budgets.
+- [docs/README_PATTERNS_CORPUS.md](docs/README_PATTERNS_CORPUS.md): 18 high-star GitHub repository teardowns, 6 distilled high-conversion patterns, anti-patterns, and template/Archify-preset selector matrix.
+- [docs/SVG_PLAYBOOK.md](docs/SVG_PLAYBOOK.md): GitHub Camo/CSP rules, Archify dual-theme SVGs, 4-way responsive `<picture>`, and self-hosted avatar walls.
 - [docs/BADGE_STRATEGY.md](docs/BADGE_STRATEGY.md): 3-tier timeout-free badge policy (self-hosted SVGs, native CI badges, `flat.badgen.net`).
 - [docs/UPSTREAM_ECOSYSTEM.md](docs/UPSTREAM_ECOSYSTEM.md): Delegation guide and clean-room attribution (`archify`, `ip-as-logo-skill`, `generate-icons`, `logo-generator-skill`, `clawd-on-desk`, `star-history`, `simple-icons`, `lucide`, `vhs`).
 
-## Templates & Blocks
-- `templates/flagship-visual/`, `templates/expressive-emoji/`, `templates/minimal-craft/`, `templates/guide-runbook/` (EN & ZH).
-- `templates/blocks/`: `star-history.md`, `update-star-history.yml`, `contributors-maintainers.md`, `update-contributors.yml`, `ai-install-prompts.md`, `llms-txt.md`, `gif-showcase-grid.md`, `community-qr-cards.md`, `trust-and-license-split.md`, `demo.tape`, `badges.example.json`.
+## Templates, Demo Recipes & Blocks
+- 6 bilingual README templates (EN & ZH): `templates/flagship-visual/`, `templates/ai-product-showcase/`, `templates/cli-launchpad/`, `templates/expressive-emoji/`, `templates/minimal-craft/`, `templates/guide-runbook/`.
+- 5 Studio Demo/GIF recipes (`templates/demos/`): `studio-hero-stage.json`, `vhs-studio-hero.tape`, `vhs-before-after.tape`, `vhs-micro-feature.tape`, `archify-story-walkthrough.json`.
+- Optional blocks (`templates/blocks/`): `story-walkthrough.md`, `gif-matrix-grid.md`, `benchmark-proof.md`, `multi-path-quickstart.md`, `citation-bibtex.md`, `star-history.md`, `update-star-history.yml`, `contributors-maintainers.md`, `update-contributors.yml`, `ai-install-prompts.md`, `llms-txt.md`, `gif-showcase-grid.md`, `community-qr-cards.md`, `trust-and-license-split.md`, `demo.tape`, `badges.example.json`.
 
 ## Zero-Dependency Python 3.10+ CLI & Scripts (`readme-craft` / `action.yml`)
-- `scripts/init_readme.py` (`readme-craft init`): Auto-detect repo metadata and scaffold README, icon, and Tier-1 badges.
+- `scripts/init_readme.py` (`readme-craft init`): Auto-detect repo metadata and scaffold any of the 6 templates, dual-surface Light/Dark icons, and Tier-1 badges.
 - `scripts/make_badges.py` (`readme-craft badges`): Offline crisp SVG badges, 20 built-in icons, and `--migrate <README.md>` for static `shields.io` URLs.
-- `scripts/make_icon.py` (`readme-craft icon`): 8 geometric Squircle presets, dual-theme lockups, 32px Light/Dark `--gallery-html`, and 1280x640 `--social-preview`.
+- `scripts/make_icon.py` (`readme-craft icon`): 9 presets (`readme`, `flow`, `shield`, `terminal`, `spark`, `monogram`, `dotgrid`, `prism`, `orbit`), Light+Dark `--surface`, 32px `--gallery-html`, and 1280x640 `--social-preview`.
+- `scripts/make_gif.py` (`readme-craft gif`): Two-pass FFmpeg palette-optimized GIF converter (`hero`/`feature`/`micro`) and zero-dependency 1040x500 Studio Narrative Stage SVG/HTML generator (`studio-dark`, `midnight-violet`, `light-editorial`).
 - `scripts/make_contributors.py` (`readme-craft contributors`): Self-hosted `maintainers.svg` / `contributors.svg` with base64 `<clipPath>` avatars and incremental cache.
 - `scripts/make_star_history.py` (`readme-craft star-history`): Self-hosted hand-drawn dual-theme Star History SVGs.
-- `scripts/archify_bridge.py` (`readme-craft archify`): Upstream `archify export-svg --theme both [--animate-flow]` wrapper with Camo/CSP audit.
-- `scripts/lint_readme.py` (`readme-craft lint` / `action.yml`): Strict L1/L2/L3 linter with `--format github` PR annotations, raster image header dimension checks, hygiene checks, bilingual parity, and sanitization.
+- `scripts/archify_bridge.py` (`readme-craft archify`): Deep Archify v3.4+ bridge (`export-svg` across 10 types, `--template` preset mapping, `story --mode svg|video|stage|gif`, 107 offline `brands`, repo-evidenced `draft`, and `check-freshness`).
+- `scripts/lint_readme.py` (`readme-craft lint` / `action.yml`): Strict L1/L2/L3 linter with `--format github` PR annotations, GIF/media budgets, Archify spec freshness, raster dimension checks, hygiene checks, bilingual parity, and sanitization.

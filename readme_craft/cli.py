@@ -9,13 +9,14 @@ from pathlib import Path
 from . import __version__
 
 SUBCOMMANDS: dict[str, tuple[str, str]] = {
-    "init": ("init_readme.py", "Scaffold a README, icon, and self-hosted badges for a repository"),
+    "init": ("init_readme.py", "Scaffold a README, dual-surface icons, and self-hosted badges for a repository"),
     "badges": ("make_badges.py", "Generate offline SVG badges or migrate static shields.io links"),
-    "icon": ("make_icon.py", "Generate 128x128 icons, dual-theme lockups, 32px gallery, and Social Preview"),
+    "icon": ("make_icon.py", "Generate 128x128 Light/Dark icons, 32px gallery, and Social Preview"),
+    "gif": ("make_gif.py", "Convert MP4/WebM to palette-optimized GIFs or render Studio Narrative Stage SVGs"),
     "contributors": ("make_contributors.py", "Build self-hosted Maintainers & Contributors avatar wall SVGs"),
     "star-history": ("make_star_history.py", "Generate self-hosted hand-drawn dual-theme Star History SVGs"),
-    "archify": ("archify_bridge.py", "Export Camo-safe dual-theme Archify SVGs and <picture> snippets"),
-    "lint": ("lint_readme.py", "Run strict README integrity, Camo safety, badge, and sanitization checks"),
+    "archify": ("archify_bridge.py", "Export Archify SVGs/Stories/GIFs, query 107 brands, draft from code, check freshness"),
+    "lint": ("lint_readme.py", "Run strict README integrity, Camo safety, badge, freshness, and media checks"),
 }
 
 

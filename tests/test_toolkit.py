@@ -20,6 +20,7 @@ import init_readme  # noqa: E402
 import lint_readme  # noqa: E402
 import make_badges  # noqa: E402
 import make_contributors  # noqa: E402
+import make_gif  # noqa: E402
 import make_icon  # noqa: E402
 import make_star_history  # noqa: E402
 from readme_craft import cli as rc_cli  # noqa: E402
@@ -220,21 +221,94 @@ class TestInitReadmeAndCli(unittest.TestCase):
             self.assertIn("README.md", applied["written"])
             self.assertIn("README.zh-CN.md", applied["written"])
             self.assertIn("llms.txt", applied["written"])
+            self.assertEqual(applied["archifyPreset"], "editorial")
             self.assertIn("sample-cli", (root / "README.md").read_text(encoding="utf-8"))
             self.assertTrue((root / "docs" / "assets" / "icon.svg").is_file())
+            self.assertTrue((root / "docs" / "assets" / "icon-light.svg").is_file())
+            self.assertTrue((root / "docs" / "assets" / "icon-dark.svg").is_file())
+
+    def test_scaffold_supports_all_6_templates(self) -> None:
+        self.assertEqual(len(init_readme.TEMPLATES), 6)
+        for tpl in ("ai-product-showcase", "cli-launchpad"):
+            with tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                res = init_readme.scaffold_repo(root, template=tpl, bilingual=True, dry_run=False)
+                self.assertIn("README.md", res["written"])
+                self.assertIn("README.zh-CN.md", res["written"])
+                self.assertIn(res["archifyPreset"], archify_bridge.ARCHIFY_PRESETS)
 
     def test_unified_cli_help_and_version(self) -> None:
         buf = io.StringIO()
         with redirect_stdout(buf):
             rc = rc_cli.main(["--version"])
         self.assertEqual(rc, 0)
-        self.assertIn("readme-craft", buf.getvalue())
+        self.assertIn("1.2.0", buf.getvalue())
 
         buf2 = io.StringIO()
         with redirect_stdout(buf2):
             rc2 = rc_cli.main(["badges", "--list-icons"])
         self.assertEqual(rc2, 0)
         self.assertIn("terminal", buf2.getvalue())
+
+        buf3 = io.StringIO()
+        with redirect_stdout(buf3):
+            rc3 = rc_cli.main(["gif", "--list-profiles"])
+        self.assertEqual(rc3, 0)
+        self.assertIn("studio-dark", buf3.getvalue())
+
+
+class TestMakeGif(unittest.TestCase):
+    def test_ffmpeg_two_pass_commands_and_dry_run(self) -> None:
+        p1, p2 = make_gif.build_ffmpeg_gif_commands(
+            Path("in.mp4"), Path("out.gif"), Path("pal.png"), profile="hero", start_sec=1.5, duration_sec=8.0
+        )
+        self.assertIn("palettegen=max_colors=192:stats_mode=diff", " ".join(p1))
+        self.assertIn("paletteuse=dither=bayer:bayer_scale=3:diff_mode=rectangle", " ".join(p2))
+        self.assertIn("-ss", p1)
+        self.assertIn("-t", p1)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out_gif = Path(tmp) / "demo.gif"
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                rc = make_gif.main(["--input", "in.mp4", "--out", str(out_gif), "--profile", "micro", "--dry-run", "--json"])
+            self.assertEqual(rc, 0)
+            payload = json.loads(buf.getvalue())
+            self.assertTrue(payload["gif"]["dryRun"])
+            self.assertFalse(out_gif.exists())
+
+    def test_studio_stage_svg_and_html_all_themes_and_demo_spec(self) -> None:
+        spec_path = REPO_ROOT / "templates" / "demos" / "studio-hero-stage.json"
+        spec = json.loads(spec_path.read_text(encoding="utf-8"))
+        for theme in make_gif.STAGE_THEMES:
+            svg = make_gif.render_studio_stage_svg(spec, theme_override=theme)
+            self.assertIn('viewBox="0 0 1040 500"', svg)
+            self.assertIn("prefers-reduced-motion", svg)
+            self.assertNotIn("<script", svg.lower())
+            self.assertNotIn('href="http', svg.lower())
+            self.assertNotIn("&amp;amp;", svg)
+
+        # Regression: explicit empty acts must raise, n==1 must not emit flickering keyframes, XML must not double-escape
+        with self.assertRaises(ValueError):
+            make_gif.render_studio_stage_svg({"title": "Empty", "acts": []})
+        one_act = make_gif.render_studio_stage_svg(
+            {"title": "One", "acts": [{"badge": "A & B", "status": "lint & verify", "command": "$ run", "lines": ["ok"]}]}
+        )
+        self.assertIn("A &amp; B", one_act)
+        self.assertNotIn("&amp;amp;", one_act)
+        self.assertNotIn("@keyframes act0", one_act)
+        self.assertIn(".prog-0 { animation: none;", one_act)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            svg_out = Path(tmp) / "stage.svg"
+            html_out = Path(tmp) / "stage.html"
+            rc = make_gif.main(
+                ["--stage-spec", str(spec_path), "--stage-svg", str(svg_out), "--stage-html", str(html_out), "--json"]
+            )
+            self.assertEqual(rc, 0)
+            self.assertTrue(svg_out.is_file())
+            self.assertTrue(html_out.is_file())
+            self.assertIn("<svg ", html_out.read_text(encoding="utf-8"))
 
 
 class TestArchifyBridge(unittest.TestCase):
@@ -266,6 +340,77 @@ class TestArchifyBridge(unittest.TestCase):
         self.assertIn("(max-width: 600px) and (prefers-color-scheme: dark)", snippet)
         self.assertIn("(prefers-color-scheme: dark)", snippet)
         self.assertIn('src="docs/assets/arch-light.svg"', snippet)
+
+    def test_template_preset_mapping_story_brands_draft_and_freshness(self) -> None:
+        self.assertEqual(archify_bridge.resolve_preset(template="flagship-visual"), "signal-flow")
+        self.assertEqual(archify_bridge.resolve_preset(template="expressive-emoji"), "sketch")
+        self.assertEqual(archify_bridge.resolve_preset(template="minimal-craft"), "editorial")
+        self.assertEqual(archify_bridge.resolve_preset(template="guide-runbook"), "playbook")
+        self.assertEqual(archify_bridge.resolve_preset(preset="pastel", template="minimal-craft"), "pastel")
+
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            rc = archify_bridge.main(
+                [
+                    "story",
+                    str(REPO_ROOT / "templates" / "demos" / "archify-story-walkthrough.json"),
+                    "docs/assets/walkthrough",
+                    "--mode",
+                    "gif",
+                    "--template",
+                    "ai-product-showcase",
+                    "--dry-run",
+                    "--json",
+                ]
+            )
+        self.assertEqual(rc, 0)
+        story_payload = json.loads(buf.getvalue())
+        self.assertEqual(story_payload["mode"], "gif")
+        self.assertEqual(story_payload["preset"], "classic")
+        self.assertEqual(len(story_payload["commands"]), 3)
+
+        buf_b = io.StringIO()
+        with redirect_stdout(buf_b):
+            rc_b = archify_bridge.main(["brands", "github", "--dry-run", "--json"])
+        self.assertEqual(rc_b, 0)
+        self.assertIn("brands", json.loads(buf_b.getvalue())["command"])
+
+        buf_d = io.StringIO()
+        with redirect_stdout(buf_d):
+            rc_d = archify_bridge.main(["draft", "architecture", "--repo-root", ".", "--brief", "Overview", "--dry-run", "--json"])
+        self.assertEqual(rc_d, 0)
+        draft_cmd = json.loads(buf_d.getvalue())["command"]
+        self.assertIn("draft", draft_cmd)
+        self.assertIn("--json", draft_cmd)
+
+        # Regression: single-theme export emits <stem>.svg (no -dark/-light suffix) and includes notebook preset
+        self.assertIn("notebook", archify_bridge.ARCHIFY_PRESETS)
+        buf_s = io.StringIO()
+        with redirect_stdout(buf_s):
+            rc_s = archify_bridge.main(["architecture", "spec.json", "docs/assets/arch", "--theme", "dark", "--dry-run", "--json"])
+        self.assertEqual(rc_s, 0)
+        self.assertIn('src="docs/assets/arch.svg"', json.loads(buf_s.getvalue())["snippet"])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            spec_dir = root / "docs" / "archify"
+            assets_dir = root / "docs" / "assets"
+            spec_dir.mkdir(parents=True)
+            assets_dir.mkdir(parents=True)
+            light = assets_dir / "flow-light.svg"
+            light.write_text("<svg/>", encoding="utf-8")
+            spec = spec_dir / "flow.json"
+            spec.write_text("{}", encoding="utf-8")
+            import os
+
+            # Force spec mtime 30s newer than light export, and omit dark export
+            os.utime(light, (1700000000, 1700000000))
+            os.utime(spec, (1700000030, 1700000030))
+            fresh = archify_bridge.check_spec_freshness(root)
+            self.assertFalse(fresh["ok"])
+            codes = {f["code"] for f in fresh["findings"]}
+            self.assertIn("archify/spec-stale", codes)
+            self.assertIn("archify/missing-pair", codes)
 
 
 class TestLintReadme(unittest.TestCase):
@@ -350,6 +495,25 @@ class TestLintReadme(unittest.TestCase):
     def test_dogfood_repo_passes_strict_lint(self) -> None:
         rc = lint_readme.main([str(REPO_ROOT), "--strict"])
         self.assertEqual(rc, 0)
+
+    def test_lint_detects_stale_archify_spec_and_oversized_gif(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "docs" / "archify").mkdir(parents=True)
+            (root / "docs" / "assets").mkdir(parents=True)
+            (root / "docs" / "archify" / "arch.json").write_text("{}", encoding="utf-8")
+            big_gif = root / "docs" / "assets" / "big.gif"
+            # Minimal GIF89a header padded just past 3.1 MB to trigger soft warning
+            big_gif.write_bytes(b"GIF89a" + struct.pack("<HH", 100, 100) + b"\x00" * (3_250_000))
+            (root / "README.md").write_text("# Demo\n\n![Demo](docs/assets/big.gif)\n", encoding="utf-8")
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                rc = lint_readme.main([str(root), "--strict", "--json"])
+            self.assertEqual(rc, 1)
+            report = json.loads(buf.getvalue())
+            codes = {f["code"] for f in report["findings"]}
+            self.assertIn("media/gif-oversized", codes)
+            self.assertIn("archify/unexported-spec", codes)
 
 
 if __name__ == "__main__":

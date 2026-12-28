@@ -106,7 +106,7 @@
   <rect x="403" y="478" width="245" height="42" rx="21" fill="#152036" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="1.5"/>
   <text x="525" y="505" text-anchor="middle" font-family="Segoe UI,Inter,Helvetica,Arial,sans-serif" font-size="18" font-weight="600" fill="#BAE6FD">Zero-Timeout Badges</text>
   <rect x="666" y="478" width="267" height="42" rx="21" fill="#152036" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="1.5"/>
-  <text x="799" y="505" text-anchor="middle" font-family="Segoe UI,Inter,Helvetica,Arial,sans-serif" font-size="18" font-weight="600" fill="#BAE6FD">4 Bilingual Templates</text>
+  <text x="799" y="505" text-anchor="middle" font-family="Segoe UI,Inter,Helvetica,Arial,sans-serif" font-size="18" font-weight="600" fill="#BAE6FD">6 Bilingual Templates</text>
   <rect x="951" y="478" width="179" height="42" rx="21" fill="#152036" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="1.5"/>
   <text x="1040" y="505" text-anchor="middle" font-family="Segoe UI,Inter,Helvetica,Arial,sans-serif" font-size="18" font-weight="600" fill="#BAE6FD">GitHub Action</text>
 </svg>

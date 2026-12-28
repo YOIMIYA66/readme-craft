@@ -2,6 +2,29 @@
 
 All notable changes to `readme-craft` are documented in this file.
 
+## [1.2.0] - 2026-12-29
+
+### Added
+- **Archify v3.4+ deep integration (`scripts/archify_bridge.py`)**:
+  - Added `story` subcommand (`--mode svg|video|stage|gif`) to export multi-view choreographed Archify Stories as dual-theme Camo-safe SVGs, 1080p60 MP4/WebM videos, interactive Stage HTML, or palette-optimized GIFs.
+  - Added `--template` auto-mapping across all 6 README templates and Archify's 8 built-in visual presets (`signal-flow`, `classic`, `blueprint`, `sketch`, `pastel`, `editorial`, `playbook`, `notebook`).
+  - Added `brands` pass-through for Archify's 107 offline vector brand marks, `draft` for source-evidenced repository diagram authoring, and `check-freshness` to prevent `docs/archify/*.json` vs. exported SVG drift.
+- **GIF optimizer & Clawd-inspired Studio Narrative Stage (`scripts/make_gif.py`, `readme-craft gif`)**:
+  - Two-pass FFmpeg `palettegen=stats_mode=diff` + `paletteuse=dither=bayer:diff_mode=rectangle` converter with 3 GitHub presets (`hero` 1040px/15fps, `feature` 800px/12fps, `micro` 480px/10fps) and 3 MB soft / 10 MB hard budget enforcement.
+  - Zero-dependency 1040×500 Studio Narrative Stage generator (`--stage-svg` / `--stage-html`) across 3 themes (`studio-dark`, `midnight-violet`, `light-editorial`) with right-aligned live act pill, macOS window chrome, synchronized callout cards, and `prefers-reduced-motion` support.
+- **5 rich Demo/GIF templates (`templates/demos/`)**:
+  - `studio-hero-stage.json`, `vhs-studio-hero.tape`, `vhs-before-after.tape`, `vhs-micro-feature.tape`, and `archify-story-walkthrough.json`.
+- **Expanded README template library (4 → 6 bilingual templates) & 5 high-conversion blocks**:
+  - Added `templates/ai-product-showcase/` (distilled from Dify, Browser-Use, LobeHub, Clawd-on-Desk) and `templates/cli-launchpad/` (distilled from `uv`, Atuin, Starship, VHS, Claude Code).
+  - Added `templates/blocks/{story-walkthrough,gif-matrix-grid,benchmark-proof,multi-path-quickstart,citation-bibtex}.md`.
+  - Updated `scripts/init_readme.py` to support all 6 templates, generate dual-surface `icon-light.svg` + `icon-dark.svg`, and report the paired Archify preset.
+- **New engineering playbooks & linter upgrades**:
+  - Added `docs/DEMO_GIF_PLAYBOOK.md` and `docs/README_PATTERNS_CORPUS.md` (18 high-star repo teardowns).
+  - Upgraded `scripts/lint_readme.py` with hard `> 10 MB` GIF errors (`media/gif-too-large`), `> 3 MB` soft GIF warnings, `docs/assets/` total media budget checks (`media/total-budget`), and automatic Archify spec freshness detection (`archify/spec-stale`).
+
+### Fixed
+- Redesigned `flow` preset geometry in `scripts/make_icon.py` (symmetrical 2-to-1 merge bus with zero dangling segments) and snapped `orbit` satellite coordinates directly onto the rotated ellipse path.
+
 ## [1.1.0] - 2026-12-29
 
 ### Added

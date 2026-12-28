@@ -24,11 +24,11 @@
     },
     {
       "label": "Templates",
-      "message": "4 Styles · EN/ZH",
+      "message": "6 Styles · EN/ZH",
       "color": "#0e7490",
-      "filename": "templates-4-styles.svg",
-      "alt": "4 Bilingual Templates",
-      "href": "#4-built-in-templates"
+      "filename": "templates-6-styles.svg",
+      "alt": "6 Bilingual Templates",
+      "href": "#6-built-in-templates"
     },
     {
       "label": "Diagrams",

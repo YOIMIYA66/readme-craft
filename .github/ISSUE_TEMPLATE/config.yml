@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Upstream Archify (Diagrams)
+    url: https://github.com/tt-a1i/archify
+    about: Issues specific to Archify diagram rendering or schemas
+  - name: Upstream IP-as-Logo Skill (AI Mascots / 2.5D App Icons)
+    url: https://github.com/s1dashu/ip-as-logo-skill
+    about: AI-generated mascot and 2.5D app icon workflows

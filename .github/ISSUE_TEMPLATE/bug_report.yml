@@ -1,0 +1,26 @@
+name: Bug Report
+description: Report a bug in a script, template, Skill instruction, or GitHub Action
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and expected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction command
+      description: Exact command run and output (sanitize any local user paths or tokens).
+      render: bash
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: "OS + Python version (e.g. Windows 11, Python 3.12)"
+    validations:
+      required: true

@@ -1,0 +1,17 @@
+name: Template or Block Request
+description: Propose a new README template style, optional block, or icon preset
+labels: ["enhancement"]
+body:
+  - type: input
+    id: title
+    attributes:
+      label: Proposed template / block / preset name
+    validations:
+      required: true
+  - type: textarea
+    id: rationale
+    attributes:
+      label: Use case & reference examples
+      description: What kind of repository does this serve, and which high-star repos exemplify it?
+    validations:
+      required: true

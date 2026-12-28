@@ -23,10 +23,28 @@
   </picture>
 </a>
 
+### Option C: 100% Self-Hosted Zero-Timeout Hand-Drawn SVG (Recommended for Reliability)
+
+Eliminate external `api.star-history.com` rate limits and GitHub Camo timeouts completely by generating dual-theme sketchy SVGs via `scripts/make_star_history.py` (optionally refreshed weekly via `templates/blocks/update-star-history.yml`):
+
+```bash
+python scripts/make_star_history.py --repo <owner>/<repo> --theme both --out docs/assets/star-history
+```
+
+```html
+<a href="https://github.com/<owner>/<repo>/stargazers">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/star-history-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/star-history-light.svg" />
+    <img alt="Star History Chart" src="docs/assets/star-history-light.svg" width="100%" />
+  </picture>
+</a>
+```
+
 <!--
 Notes & Troubleshooting:
 1. When to enable: Wait until >= 50 stars so the chart shows meaningful momentum.
 2. Rate-limits / Camo broken image: `api.star-history.com` occasionally hits GitHub API rate limits or Camo proxy timeouts (~4s).
-   - Quick fix: Open https://www.star-history.com/#<owner>/<repo> directly in a browser, export the SVG (light + dark), and save them under `docs/assets/star-history-light.svg` and `docs/assets/star-history-dark.svg` for zero-timeout self-hosting.
-   - Alternatively, wrap the section inside `<details><summary>Star History</summary>...</details>` so a slow upstream SVG never blocks above-the-fold rendering.
+   - Best fix: Use Option C (`scripts/make_star_history.py` + `templates/blocks/update-star-history.yml`) for zero-timeout self-hosted dual-theme SVGs.
+   - Alternatively, wrap live embeds inside `<details><summary>Star History</summary>...</details>` so a slow upstream SVG never blocks above-the-fold rendering.
 -->

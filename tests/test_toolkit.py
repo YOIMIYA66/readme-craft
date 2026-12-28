@@ -1,31 +1,42 @@
-"""Comprehensive unit and behavioral tests for readme-craft scripts (stdlib only)."""
+"""Comprehensive unit and behavioral tests for readme-craft scripts & CLI (stdlib only)."""
 
 from __future__ import annotations
 
+import io
 import json
+import struct
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
+sys.path.insert(0, str(REPO_ROOT))
 
 import archify_bridge  # noqa: E402
+import init_readme  # noqa: E402
 import lint_readme  # noqa: E402
 import make_badges  # noqa: E402
 import make_contributors  # noqa: E402
 import make_icon  # noqa: E402
+import make_star_history  # noqa: E402
+from readme_craft import cli as rc_cli  # noqa: E402
 
 
 class TestMakeBadges(unittest.TestCase):
     def test_render_flat_square_with_cjk_and_contrast(self) -> None:
         svg = make_badges.render_badge_svg(label="依赖", message="零依赖 · Stdlib", color="#f7df1e")
         self.assertIn('shape-rendering="crispEdges"', svg)
-        self.assertIn('fill="#1f2328"', svg)  # dark text on bright yellow
+        self.assertIn('fill="#1f2328"', svg)
         self.assertIn("零依赖 · Stdlib", svg)
 
-    def test_icon_base64_embedding_and_dry_run_nonmutation(self) -> None:
+    def test_builtin_icons_and_local_icon_dry_run_nonmutation(self) -> None:
+        self.assertGreaterEqual(len(make_badges.BUILTIN_ICONS), 20)
+        uri = make_badges.load_icon_data_uri("terminal", "#ffffff")
+        self.assertTrue(uri.startswith("data:image/svg+xml;base64,"))
+
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             icon_p = root / "mini.svg"
@@ -42,7 +53,14 @@ class TestMakeBadges(unittest.TestCase):
                                 "icon": "mini.svg",
                                 "icon_color": "#ffffff",
                                 "filename": "tool-ready.svg",
-                            }
+                            },
+                            {
+                                "label": "CLI",
+                                "message": "Fast",
+                                "color": "cyan",
+                                "icon": "builtin:bolt",
+                                "filename": "cli-fast.svg",
+                            },
                         ]
                     }
                 ),
@@ -50,27 +68,61 @@ class TestMakeBadges(unittest.TestCase):
             )
             out_dir = root / "out"
             dry = make_badges.build_from_manifest(manifest, out_dir, dry_run=True)
-            self.assertEqual(len(dry), 1)
+            self.assertEqual(len(dry), 2)
             self.assertFalse(out_dir.exists())
 
             written = make_badges.build_from_manifest(manifest, out_dir, dry_run=False)
-            self.assertEqual(len(written), 1)
+            self.assertEqual(len(written), 2)
             svg_text = (out_dir / "tool-ready.svg").read_text(encoding="utf-8")
             self.assertIn("data:image/svg+xml;base64,", svg_text)
             self.assertNotIn('href="http', svg_text)
 
+    def test_migrate_static_shields_dry_run_and_apply(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            readme = root / "README.md"
+            original = (
+                "# Legacy\n\n"
+                "![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)\n"
+                "![OS](https://img.shields.io/badge/Windows-11%2024H2-0078D4?logo=windows)\n"
+                "![StaticV1](https://img.shields.io/static/v1?label=Zero--Deps&message=Stdlib_Only&color=2ea44f)\n"
+            )
+            readme.write_text(original, encoding="utf-8")
+            out_dir = root / "docs" / "assets" / "badges"
+
+            dry = make_badges.migrate_readme_badges(readme, out_dir=out_dir, dry_run=True)
+            self.assertEqual(len(dry), 3)
+            self.assertFalse(out_dir.exists())
+            self.assertEqual(readme.read_text(encoding="utf-8"), original)
+
+            applied = make_badges.migrate_readme_badges(readme, out_dir=out_dir, dry_run=False)
+            self.assertEqual(len(applied), 3)
+            updated = readme.read_text(encoding="utf-8")
+            self.assertNotIn("img.shields.io", updated)
+            self.assertIn("docs/assets/badges/license-mit.svg", updated)
+            self.assertTrue((out_dir / "license-mit.svg").is_file())
+
 
 class TestMakeIcon(unittest.TestCase):
-    def test_all_presets_and_dual_theme_lockup(self) -> None:
+    def test_all_8_presets_lockup_gallery_and_social_preview(self) -> None:
+        self.assertEqual(len(make_icon.PRESETS), 8)
         for preset in make_icon.PRESETS:
             svg = make_icon.render_icon_svg(preset=preset, palette="cyan", label="Demo", text="DM")
             self.assertIn('viewBox="0 0 128 128"', svg)
             self.assertNotIn("<script", svg.lower())
 
-        light = make_icon.render_lockup_svg(title="Demo", subtitle="Fast CLI", theme="light")
-        dark = make_icon.render_lockup_svg(title="Demo", subtitle="Fast CLI", theme="dark")
+        light = make_icon.render_lockup_svg(title="Demo 工具", subtitle="Fast CLI", theme="light")
+        dark = make_icon.render_lockup_svg(title="Demo 工具", subtitle="Fast CLI", theme="dark")
         self.assertIn("#0f172a", light)
         self.assertIn("#f8fafc", dark)
+
+        gallery = make_icon.render_gallery_html(palette="violet", text="RC", label="Demo")
+        self.assertIn("dotgrid", gallery)
+        self.assertIn("32px", gallery)
+
+        sp = make_icon.render_social_preview_svg(title="readme-craft", subtitle="Zero-timeout kit", pills=["A", "B"])
+        self.assertIn('viewBox="0 0 1280 640"', sp)
+        self.assertIn("readme-craft", sp)
 
 
 class TestMakeContributors(unittest.TestCase):
@@ -79,32 +131,17 @@ class TestMakeContributors(unittest.TestCase):
             root = Path(tmp)
             inp = root / "users.json"
             inp.write_text(
-                json.dumps(
-                    [
-                        {"login": "alice", "role": "creator"},
-                        {"login": "bob", "role": "maintainer"},
-                    ]
-                ),
+                json.dumps([{"login": "alice", "role": "creator"}, {"login": "bob", "role": "maintainer"}]),
                 encoding="utf-8",
             )
             out_svg = root / "maintainers.svg"
             rc = make_contributors.main(
-                [
-                    "--input",
-                    str(inp),
-                    "--mode",
-                    "maintainers",
-                    "--offline-placeholder",
-                    "--out",
-                    str(out_svg),
-                ]
+                ["--input", str(inp), "--mode", "maintainers", "--offline-placeholder", "--out", str(out_svg)]
             )
             self.assertEqual(rc, 0)
             content = out_svg.read_text(encoding="utf-8")
             self.assertIn('data-login="alice"', content)
-            self.assertIn('data-login="bob"', content)
             self.assertIn("data:image/svg+xml;base64,", content)
-
             cached = make_contributors.load_cached_avatars(out_svg)
             self.assertEqual(set(cached.keys()), {"alice", "bob"})
 
@@ -119,6 +156,79 @@ class TestMakeContributors(unittest.TestCase):
             )
             self.assertEqual(rc, 0)
             self.assertFalse(out_svg.exists())
+
+
+class TestMakeStarHistory(unittest.TestCase):
+    def test_offline_dual_theme_hand_drawn_svgs_and_dry_run(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            inp = root / "stars.json"
+            inp.write_text(
+                json.dumps(
+                    {
+                        "repo": "example/demo",
+                        "points": [
+                            {"date": "2026-01-01", "stars": 1},
+                            {"date": "2026-03-15", "stars": 120},
+                            {"date": "2026-06-01", "stars": 480},
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            stem = root / "out" / "star-history"
+            rc_dry = make_star_history.main(["--input", str(inp), "--theme", "both", "--out", str(stem), "--dry-run"])
+            self.assertEqual(rc_dry, 0)
+            self.assertFalse(stem.parent.exists())
+
+            rc = make_star_history.main(["--input", str(inp), "--theme", "both", "--out", str(stem)])
+            self.assertEqual(rc, 0)
+            light_txt = (root / "out" / "star-history-light.svg").read_text(encoding="utf-8")
+            dark_txt = (root / "out" / "star-history-dark.svg").read_text(encoding="utf-8")
+            self.assertIn("example/demo", light_txt)
+            self.assertIn("#ffffff", light_txt)
+            self.assertIn("#0d1117", dark_txt)
+            self.assertNotIn("<script", dark_txt.lower())
+
+
+class TestInitReadmeAndCli(unittest.TestCase):
+    def test_scaffold_detects_metadata_and_respects_dry_run(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "pyproject.toml").write_text(
+                '[project]\nname = "sample-cli"\nrequires-python = ">=3.11"\ndependencies = []\n',
+                encoding="utf-8",
+            )
+            (root / "LICENSE").write_text("Apache License Version 2.0", encoding="utf-8")
+            wf_dir = root / ".github" / "workflows"
+            wf_dir.mkdir(parents=True)
+            (wf_dir / "test.yml").write_text("name: Test\n", encoding="utf-8")
+
+            dry = init_readme.scaffold_repo(root, template="minimal-craft", bilingual=True, with_llms_txt=True, dry_run=True)
+            self.assertEqual(dry["metadata"]["name"], "sample-cli")
+            self.assertEqual(dry["metadata"]["license"], "Apache-2.0")
+            self.assertEqual(dry["metadata"]["ci_workflow"], "test.yml")
+            self.assertFalse((root / "README.md").exists())
+
+            applied = init_readme.scaffold_repo(root, template="minimal-craft", bilingual=True, with_llms_txt=True, dry_run=False)
+            self.assertIn("README.md", applied["written"])
+            self.assertIn("README.zh-CN.md", applied["written"])
+            self.assertIn("llms.txt", applied["written"])
+            self.assertIn("sample-cli", (root / "README.md").read_text(encoding="utf-8"))
+            self.assertTrue((root / "docs" / "assets" / "icon.svg").is_file())
+
+    def test_unified_cli_help_and_version(self) -> None:
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            rc = rc_cli.main(["--version"])
+        self.assertEqual(rc, 0)
+        self.assertIn("readme-craft", buf.getvalue())
+
+        buf2 = io.StringIO()
+        with redirect_stdout(buf2):
+            rc2 = rc_cli.main(["badges", "--list-icons"])
+        self.assertEqual(rc2, 0)
+        self.assertIn("terminal", buf2.getvalue())
 
 
 class TestArchifyBridge(unittest.TestCase):
@@ -182,11 +292,7 @@ class TestLintReadme(unittest.TestCase):
             self.assertIn("sanitize/local-path", codes)
             self.assertIn("svg/external-image", codes)
 
-    def test_dogfood_repo_passes_strict_lint(self) -> None:
-        rc = lint_readme.main([str(REPO_ROOT), "--strict"])
-        self.assertEqual(rc, 0)
-
-    def test_regression_line_numbers_inline_code_and_posix_windows_path(self) -> None:
+    def test_regression_line_numbers_inline_code_hygiene_and_github_annotations(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             svg_evt = root / "evt.svg"
@@ -194,16 +300,19 @@ class TestLintReadme(unittest.TestCase):
                 '<svg xmlns="http://www.w3.org/2000/svg" onload="evil()"><style>@import url(https://fonts.example/a.css);</style></svg>',
                 encoding="utf-8",
             )
+            # Minimal valid PNG header claiming 5000x1000 px
+            huge_png = root / "huge.png"
+            huge_png.write_bytes(b"\x89PNG\r\n\x1a\n" + struct.pack(">I", 13) + b"IHDR" + struct.pack(">II", 5000, 1000) + b"\x00" * 8)
             readme = root / "README.md"
             readme.write_text(
                 "# Title\n"
-                "```bash\n"
-                "echo hello\n"
-                "echo world\n"
+                "```\n"
+                "unlabeled fence\n"
                 "```\n"
                 "Inline example `https://img.shields.io/badge/Ignored-OK-blue` is ignored.\n"
                 "Real static badge: ![Static](https://img.shields.io/badge/Real-Bad-red)\n"
                 "![Evt](evt.svg)\n"
+                "![Huge](huge.png)\n"
                 "Forward slash path: C:/Users/alice/dev/secret.txt\n",
                 encoding="utf-8",
             )
@@ -211,11 +320,16 @@ class TestLintReadme(unittest.TestCase):
             findings.extend(lint_readme.audit_referenced_svgs(svgs, root))
             shields = [f for f in findings if f.code == "badge/static-shields"]
             self.assertEqual(len(shields), 1)
-            self.assertIn("Line 7:", shields[0].message)
+            self.assertEqual(shields[0].line, 6)
             codes = {f.code for f in findings}
+            self.assertIn("code/missing-fence-lang", codes)
+            self.assertIn("media/image-oversized-dims", codes)
             self.assertIn("sanitize/local-path", codes)
             self.assertIn("svg/event-handler", codes)
             self.assertIn("svg/external-import", codes)
+
+            gha_line = lint_readme.format_github_annotation(shields[0])
+            self.assertTrue(gha_line.startswith("::warning file=README.md,line=6,title=badge/static-shields::"))
 
     def test_files_flag_resolves_relative_to_repo_root(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -226,6 +340,10 @@ class TestLintReadme(unittest.TestCase):
             (sub / "README.zh-CN.md").write_text("# 中文\n\n[EN](README.md)\n", encoding="utf-8")
             rc = lint_readme.main([str(root), "--files", "sub/README.md", "sub/README.zh-CN.md", "--strict"])
             self.assertEqual(rc, 0)
+
+    def test_dogfood_repo_passes_strict_lint(self) -> None:
+        rc = lint_readme.main([str(REPO_ROOT), "--strict"])
+        self.assertEqual(rc, 0)
 
 
 if __name__ == "__main__":

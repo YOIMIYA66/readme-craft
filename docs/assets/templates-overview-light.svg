@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 260" width="920" height="260" role="img" aria-label="Overview of the 4 built-in readme-craft templates (Light mode)">
+  <title>4 Built-In Templates — Light</title>
+  <rect width="920" height="260" rx="14" fill="#ffffff" stroke="#d0d7de" stroke-width="1.2"/>
+
+  <!-- Card 1: flagship-visual -->
+  <g transform="translate(18, 18)">
+    <rect width="208" height="224" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+    <rect x="86" y="14" width="36" height="36" rx="9" fill="#0b1120" stroke="#0284c7" stroke-width="1.5"/>
+    <circle cx="104" cy="32" r="7" fill="#22d3ee"/>
+    <rect x="54" y="58" width="100" height="9" rx="4" fill="#1f2328"/>
+    <rect x="34" y="73" width="140" height="5" rx="2.5" fill="#8b949e"/>
+    <rect x="38" y="85" width="30" height="8" rx="1.5" fill="#2ea44f"/>
+    <rect x="72" y="85" width="34" height="8" rx="1.5" fill="#0969da"/>
+    <rect x="110" y="85" width="30" height="8" rx="1.5" fill="#7c3aed"/>
+    <rect x="144" y="85" width="26" height="8" rx="1.5" fill="#0e7490"/>
+    <rect x="20" y="102" width="168" height="46" rx="6" fill="#e0f2fe" stroke="#38bdf8" stroke-width="1"/>
+    <text x="104" y="129" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="10" font-weight="600" fill="#0369a1">Archify Dual-Theme SVG</text>
+    <rect x="20" y="156" width="168" height="18" rx="4" fill="#eaeef2"/>
+    <text x="104" y="196" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#1f2328">flagship-visual</text>
+    <text x="104" y="212" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="10" fill="#59636e">Icon · Badges · Archify · AI Prompt</text>
+  </g>
+
+  <!-- Card 2: expressive-emoji -->
+  <g transform="translate(243, 18)">
+    <rect width="208" height="224" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+    <rect x="52" y="18" width="104" height="12" rx="5" fill="#1f2328"/>
+    <rect x="38" y="38" width="132" height="5" rx="2.5" fill="#8b949e"/>
+    <rect x="20" y="54" width="168" height="36" rx="6" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+    <text x="104" y="76" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" font-weight="600" fill="#b45309">Hero GIF / Demo Banner</text>
+    <rect x="20" y="98" width="52" height="32" rx="5" fill="#ede9fe" stroke="#8b5cf6" stroke-width="0.9"/>
+    <rect x="78" y="98" width="52" height="32" rx="5" fill="#dbeafe" stroke="#3b82f6" stroke-width="0.9"/>
+    <rect x="136" y="98" width="52" height="32" rx="5" fill="#d1fae5" stroke="#10b981" stroke-width="0.9"/>
+    <circle cx="52" cy="154" r="9" fill="#0ea5e9"/><circle cx="76" cy="154" r="9" fill="#8b5cf6"/><circle cx="100" cy="154" r="9" fill="#10b981"/><circle cx="124" cy="154" r="9" fill="#f59e0b"/><circle cx="148" cy="154" r="9" fill="#e11d48"/>
+    <text x="104" y="196" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#1f2328">expressive-emoji</text>
+    <text x="104" y="212" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="10" fill="#59636e">Emoji · GIF Grid · Contributors</text>
+  </g>
+
+  <!-- Card 3: minimal-craft -->
+  <g transform="translate(468, 18)">
+    <rect width="208" height="224" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+    <rect x="20" y="20" width="84" height="12" rx="3" fill="#1f2328"/>
+    <rect x="20" y="39" width="36" height="8" rx="1.5" fill="#2ea44f"/>
+    <rect x="60" y="39" width="32" height="8" rx="1.5" fill="#0969da"/>
+    <rect x="20" y="56" width="164" height="5" rx="2.5" fill="#59636e"/>
+    <rect x="20" y="70" width="168" height="44" rx="6" fill="#0f172a"/>
+    <text x="30" y="89" font-family="Consolas,monospace" font-size="9.5" fill="#38bdf8">$ tool init &amp;&amp; tool run</text>
+    <text x="30" y="104" font-family="Consolas,monospace" font-size="9.5" fill="#34d399">Done in 13ms.</text>
+    <rect x="20" y="124" width="136" height="5" rx="2.5" fill="#8b949e"/>
+    <rect x="20" y="136" width="152" height="5" rx="2.5" fill="#8b949e"/>
+    <rect x="20" y="148" width="110" height="5" rx="2.5" fill="#8b949e"/>
+    <text x="104" y="196" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#1f2328">minimal-craft</text>
+    <text x="104" y="212" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="10" fill="#59636e">Left-Aligned · ~90 Lines · Zero Fluff</text>
+  </g>
+
+  <!-- Card 4: guide-runbook -->
+  <g transform="translate(693, 18)">
+    <rect width="208" height="224" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+    <rect x="20" y="18" width="116" height="10" rx="3" fill="#1f2328"/>
+    <rect x="20" y="36" width="168" height="26" rx="4" fill="#eef2ff" stroke="#6366f1" stroke-width="1"/>
+    <text x="30" y="53" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="9.5" font-weight="600" fill="#4338ca">[!IMPORTANT] Safety Scope</text>
+    <rect x="20" y="70" width="168" height="36" rx="4" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+    <line x1="20" y1="84" x2="188" y2="84" stroke="#d0d7de"/>
+    <line x1="104" y1="70" x2="104" y2="106" stroke="#d0d7de"/>
+    <text x="62" y="80" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="8.5" font-weight="600" fill="#1f2328">Option A</text>
+    <text x="146" y="80" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="8.5" font-weight="600" fill="#1f2328">Option B</text>
+    <rect x="20" y="114" width="168" height="24" rx="4" fill="#eaeef2"/>
+    <text x="30" y="129" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="9.5" fill="#1f2328">1. Preflight  2. Apply  3. Verify</text>
+    <rect x="20" y="145" width="168" height="22" rx="4" fill="#f1f5f9" stroke="#cbd5e1"/>
+    <text x="30" y="160" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="9" fill="#475569">&gt; Collapsible AI Assistant Prompt</text>
+    <text x="104" y="196" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#1f2328">guide-runbook</text>
+    <text x="104" y="212" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="10" fill="#59636e">Matrix · Alerts · Error FAQ</text>
+  </g>
+</svg>

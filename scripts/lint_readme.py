@@ -7,14 +7,17 @@ Checks:
     - Internal #anchor links match real headings (English + CJK GitHub slug rules)
     - Every <picture> pairs prefers-color-scheme: dark with a fallback <img>
     - Flags static img.shields.io/badge/... URLs (prevents Camo timeout regressions)
-    - Flags oversized GIFs (> 5 MB) and SVGs (> 1 MB)
-    - Audits referenced SVGs for GitHub CSP blockers (<script>, external http <image>)
+    - Flags oversized GIFs (> 5 MB), SVGs (> 1 MB), and raster PNG/GIF/JPEG > 4000px
+    - Audits referenced SVGs for GitHub CSP blockers (<script>, on*=, external <image>, @import)
+    - Hygiene: flags > 8 badges in top hero block & unlabeled opening code fences
     - Pre-publish sanitization: flags local user paths and leaked secret token prefixes
   L2 (Bilingual parity):
-    - Cross-links between README.md and README.zh-CN.md (or README_zh.md / README_EN.md)
-    - Warns if major heading counts (## ) diverge significantly
+    - Cross-links between README.md and sibling locales (e.g. README.zh-CN.md)
+    - Warns if major heading counts (## ) or code-block counts diverge significantly
   L3 (Optional --check-links):
     - Paced concurrent external URL reachability probe (HEAD -> GET fallback + retries)
+  Output formats:
+    - `--format text` (default), `--format json` (or `--json`), `--format github` (PR annotations)
 """
 
 from __future__ import annotations
@@ -24,6 +27,7 @@ import concurrent.futures
 import json
 import re
 import socket
+import struct
 import sys
 import threading
 import time
@@ -41,6 +45,7 @@ HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$", re.MULTILINE)
 PICTURE_RE = re.compile(r"<picture\b[^>]*>(.*?)</picture>", re.IGNORECASE | re.DOTALL)
 STATIC_SHIELDS_RE = re.compile(r"https?://img\.shields\.io/(?:badge|static)/[^\s\"')>]+", re.IGNORECASE)
 HTTPS_URL_RE = re.compile(r"https://[^\s\"')<>`]+")
+HERO_BADGE_RE = re.compile(r"(?:badges/|badgen\.net|shields\.io|/badge\.svg)", re.IGNORECASE)
 
 SVG_SCRIPT_RE = re.compile(r"<script\b", re.IGNORECASE)
 SVG_EVENT_HANDLER_RE = re.compile(r"""\bon[a-z]+\s*=\s*["']""", re.IGNORECASE)
@@ -62,7 +67,7 @@ SECRET_PREFIX_RE = re.compile(
 SKIP_LINK_HOSTS = frozenset({"linkedin.com", "www.linkedin.com", "x.com", "twitter.com"})
 HEAD_FALLBACK_STATUSES = frozenset({403, 404, 405, 429, 501})
 TRANSIENT_STATUSES = frozenset({429, 500, 502, 503, 504})
-USER_AGENT = "Mozilla/5.0 (compatible; ReadmeCraftLinter/1.0)"
+USER_AGENT = "Mozilla/5.0 (compatible; ReadmeCraftLinter/1.1)"
 
 
 @dataclass
@@ -71,6 +76,7 @@ class Finding:
     code: str
     file: str
     message: str
+    line: int | None = None
 
 
 def strip_fenced_code(text: str) -> str:
@@ -81,18 +87,62 @@ def strip_inline_code(text: str) -> str:
     return INLINE_CODE_RE.sub("", text)
 
 
+def inspect_image_dimensions(path: Path) -> tuple[int, int] | None:
+    """Parse (width, height) of PNG, GIF, or JPEG headers using pure Python stdlib."""
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return None
+    if len(data) < 24:
+        return None
+
+    # PNG: 8-byte signature + 4-byte length + 'IHDR' + 4-byte width + 4-byte height
+    if data[:8] == b"\x89PNG\r\n\x1a\n" and data[12:16] == b"IHDR":
+        w, h = struct.unpack(">II", data[16:24])
+        return int(w), int(h)
+
+    # GIF87a / GIF89a: 6-byte signature + 2-byte LE width + 2-byte LE height
+    if data[:6] in (b"GIF87a", b"GIF89a"):
+        w, h = struct.unpack("<HH", data[6:10])
+        return int(w), int(h)
+
+    # JPEG: walk SOI (0xFFD8) markers until SOF0..SOF3 (0xFFC0..0xFFC3)
+    if data[:2] == b"\xff\xd8":
+        i = 2
+        n = len(data)
+        while i + 4 <= n:
+            if data[i] != 0xFF:
+                i += 1
+                continue
+            while i < n and data[i] == 0xFF:
+                i += 1
+            if i >= n:
+                break
+            marker = data[i]
+            i += 1
+            if marker in (0xD8, 0xD9, 0x01) or (0xD0 <= marker <= 0xD7):
+                continue
+            if i + 2 > n:
+                break
+            seg_len = struct.unpack(">H", data[i : i + 2])[0]
+            if seg_len < 2 or i + seg_len > n:
+                break
+            if marker in (0xC0, 0xC1, 0xC2, 0xC3) and i + 7 <= n:
+                h, w = struct.unpack(">HH", data[i + 3 : i + 7])
+                return int(w), int(h)
+            i += seg_len
+    return None
+
+
 def github_anchor_slug(heading: str) -> str:
-    # Strip inline HTML tags & markdown link syntax `[text](url)` -> `text`
     clean = re.sub(r"<[^>]+>", "", heading)
     clean = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", clean)
     clean = clean.replace("`", "").strip().lower()
-    # Keep word chars (including Unicode CJK), spaces, and hyphens
     out_chars: list[str] = []
     for ch in clean:
         if ch.isalnum() or ch in (" ", "-", "_"):
             out_chars.append(ch)
-    slug = "".join(out_chars).strip().replace(" ", "-")
-    return slug
+    return "".join(out_chars).strip().replace(" ", "-")
 
 
 def collect_anchors(md_text: str) -> set[str]:
@@ -106,14 +156,12 @@ def collect_anchors(md_text: str) -> set[str]:
         idx = counts.get(base, 0)
         counts[base] = idx + 1
         anchors.add(base if idx == 0 else f"{base}-{idx}")
-    # Also honor explicit HTML id="..." or name="..." anchors
     for m in re.finditer(r'\b(?:id|name)\s*=\s*["\']([^"\']+)["\']', stripped, re.IGNORECASE):
         anchors.add(m.group(1).strip().lower())
     return anchors
 
 
 def extract_refs(md_text: str) -> tuple[list[str], list[str]]:
-    """Return (local_targets, anchor_only_targets) from prose outside code fences."""
     prose = strip_inline_code(strip_fenced_code(md_text))
     local_targets: list[str] = []
     anchors: list[str] = []
@@ -145,13 +193,42 @@ def extract_refs(md_text: str) -> tuple[list[str], list[str]]:
     return local_targets, anchors
 
 
+def find_unlabeled_fences(md_text: str) -> list[int]:
+    """Return 1-based line numbers of opening code fences missing a language tag."""
+    unlabeled: list[int] = []
+    in_fence = False
+    fence_char = ""
+    fence_len = 0
+    for idx, line in enumerate(md_text.splitlines(), start=1):
+        stripped = line.lstrip()
+        m = re.match(r"^(`{3,}|~{3,})(.*)$", stripped)
+        if not m:
+            continue
+        marker, info = m.group(1), m.group(2).strip()
+        if not in_fence:
+            in_fence = True
+            fence_char = marker[0]
+            fence_len = len(marker)
+            if not info:
+                unlabeled.append(idx)
+        else:
+            if marker[0] == fence_char and len(marker) >= fence_len and not info:
+                in_fence = False
+                fence_char = ""
+                fence_len = 0
+    return unlabeled
+
+
 def audit_single_readme(
     readme_path: Path,
     repo_root: Path,
     *,
     max_gif_mb: float = 5.0,
     max_svg_kb: float = 1024.0,
+    max_image_px: int = 4000,
+    max_hero_badges: int = 8,
     allow_static_shields: bool = False,
+    check_hygiene: bool = True,
 ) -> tuple[list[Finding], set[Path], set[str]]:
     findings: list[Finding] = []
     referenced_svgs: set[Path] = set()
@@ -164,6 +241,7 @@ def audit_single_readme(
 
     # 1. Local file references & internal anchors
     local_targets, anchor_targets = extract_refs(text)
+    checked_raster: set[Path] = set()
     for raw_target in local_targets:
         file_part, _, frag = raw_target.partition("#")
         file_part = file_part.split("?", 1)[0].strip()
@@ -204,6 +282,18 @@ def audit_single_readme(
                             "media/svg-oversized",
                             rel_name,
                             f"{file_part} is {size_bytes / 1024:.1f} KB (> {max_svg_kb:.0f} KB).",
+                        )
+                    )
+            if suffix in (".png", ".gif", ".jpg", ".jpeg") and resolved not in checked_raster:
+                checked_raster.add(resolved)
+                dims = inspect_image_dimensions(resolved)
+                if dims and (dims[0] > max_image_px or dims[1] > max_image_px):
+                    findings.append(
+                        Finding(
+                            "warn",
+                            "media/image-oversized-dims",
+                            rel_name,
+                            f"{file_part} is {dims[0]}x{dims[1]} px (> {max_image_px}px); resize before committing.",
                         )
                     )
             if frag and suffix == ".md":
@@ -258,23 +348,48 @@ def audit_single_readme(
                         rel_name,
                         f"Line {line_no}: static shields.io badge ({sm.group(0)[:60]}...) risks GitHub Camo timeouts; "
                         "self-host via scripts/make_badges.py.",
+                        line=line_no,
                     )
                 )
 
-    # 4. Pre-publish sanitization (scan full file including code blocks, but skip explicit placeholder examples)
+    # 4. Markdown hygiene checks (hero badge cap & labeled code fences)
+    if check_hygiene:
+        top_lines = prose.splitlines()[:40]
+        hero_badges = sum(len(HERO_BADGE_RE.findall(strip_inline_code(ln))) for ln in top_lines)
+        if hero_badges > max_hero_badges:
+            findings.append(
+                Finding(
+                    "warn",
+                    "badge/hero-too-many",
+                    rel_name,
+                    f"Found {hero_badges} hero badges in top 40 lines (recommended <= {max_hero_badges} on one clean row).",
+                    line=1,
+                )
+            )
+        for fence_line in find_unlabeled_fences(text):
+            findings.append(
+                Finding(
+                    "warn",
+                    "code/missing-fence-lang",
+                    rel_name,
+                    f"Line {fence_line}: opening code fence has no language tag (add e.g. bash, text, python, json).",
+                    line=fence_line,
+                )
+            )
+
+    # 5. Pre-publish sanitization
     for line_no, line in enumerate(text.splitlines(), start=1):
         if "readme-craft:allow-path" in line:
             continue
         if LOCAL_PATH_RE.search(line):
             findings.append(
-                Finding("error", "sanitize/local-path", rel_name, f"Line {line_no}: possible local machine user path detected.")
+                Finding("error", "sanitize/local-path", rel_name, f"Line {line_no}: possible local machine user path detected.", line=line_no)
             )
         if SECRET_PREFIX_RE.search(line):
             findings.append(
-                Finding("error", "sanitize/secret-prefix", rel_name, f"Line {line_no}: possible credential/API token prefix detected.")
+                Finding("error", "sanitize/secret-prefix", rel_name, f"Line {line_no}: possible credential/API token prefix detected.", line=line_no)
             )
 
-    # Collect external URLs for optional L3 link check
     for url in HTTPS_URL_RE.findall(prose):
         cleaned = url.rstrip(".,;:)]}")
         if "<" not in cleaned and ">" not in cleaned:
@@ -310,12 +425,14 @@ def audit_bilingual_parity(readmes: list[Path], repo_root: Path) -> list[Finding
         return []
     findings: list[Finding] = []
     h2_counts: dict[str, int] = {}
+    fence_counts: dict[str, int] = {}
     texts: dict[str, str] = {}
     for p in readmes:
         rel = p.relative_to(repo_root).as_posix()
         txt = p.read_text(encoding="utf-8")
         texts[rel] = txt
         h2_counts[rel] = len(re.findall(r"^##\s+", strip_fenced_code(txt), re.MULTILINE))
+        fence_counts[rel] = len(FENCED_CODE_RE.findall(txt))
 
     names = sorted(texts)
     primary = "README.md" if "README.md" in texts else names[0]
@@ -340,6 +457,16 @@ def audit_bilingual_parity(readmes: list[Path], repo_root: Path) -> list[Finding
                     "i18n/heading-drift",
                     other,
                     f"Section count (##) differs by {diff} ({primary}={h2_counts[primary]}, {other}={h2_counts[other]}).",
+                )
+            )
+        f_diff = abs(fence_counts[primary] - fence_counts[other])
+        if f_diff > 2:
+            findings.append(
+                Finding(
+                    "warn",
+                    "i18n/codeblock-drift",
+                    other,
+                    f"Code block count differs by {f_diff} ({primary}={fence_counts[primary]}, {other}={fence_counts[other]}).",
                 )
             )
     return findings
@@ -409,12 +536,20 @@ def check_external_links(urls: set[str], *, timeout: float = 10.0) -> list[Findi
 def discover_readmes(repo_root: Path, explicit: list[Path] | None = None) -> list[Path]:
     if explicit:
         return [(p if p.is_absolute() else repo_root / p).resolve() for p in explicit]
-    candidates = [
-        p
-        for p in sorted(repo_root.glob("README*.md"))
-        if p.is_file()
-    ]
-    return candidates
+    return [p for p in sorted(repo_root.glob("README*.md")) if p.is_file()]
+
+
+def _escape_gha(msg: str) -> str:
+    return msg.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+
+def format_github_annotation(f: Finding) -> str:
+    cmd = "error" if f.level == "error" else "warning"
+    loc = f"file={f.file}"
+    if f.line is not None:
+        loc += f",line={f.line}"
+    loc += f",title={f.code}"
+    return f"::{cmd} {loc}::{_escape_gha(f.message)}"
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -425,15 +560,18 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--files", nargs="*", type=Path, help="Explicit README files to lint instead of root README*.md.")
     parser.add_argument("--strict", action="store_true", help="Treat warnings as errors (non-zero exit).")
     parser.add_argument("--allow-static-shields", action="store_true", help="Disable static img.shields.io timeout warnings.")
+    parser.add_argument("--no-hygiene", action="store_true", help="Skip hero badge count & unlabeled code-fence checks.")
     parser.add_argument("--max-gif-mb", type=float, default=5.0, help="Warn if referenced GIF exceeds this size (MB).")
     parser.add_argument("--max-svg-kb", type=float, default=1024.0, help="Warn if referenced SVG exceeds this size (KB).")
     parser.add_argument("--check-links", action="store_true", help="Also probe external HTTPS URLs online (L3).")
-    parser.add_argument("--json", action="store_true", help="Emit JSON report.")
+    parser.add_argument("--format", choices=("text", "json", "github"), default="text", help="Output format.")
+    parser.add_argument("--json", action="store_true", help="Alias for --format json.")
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
+    out_fmt = "json" if args.json else args.format
     repo_root = args.repo_root.resolve()
     readmes = discover_readmes(repo_root, args.files)
     if not readmes:
@@ -451,6 +589,7 @@ def main(argv: list[str] | None = None) -> int:
             max_gif_mb=args.max_gif_mb,
             max_svg_kb=args.max_svg_kb,
             allow_static_shields=args.allow_static_shields,
+            check_hygiene=not args.no_hygiene,
         )
         all_findings.extend(f_list)
         all_svgs.update(svgs)
@@ -465,7 +604,7 @@ def main(argv: list[str] | None = None) -> int:
     warns = [f for f in all_findings if f.level == "warn"]
     failed = bool(errors) or (args.strict and bool(warns))
 
-    if args.json:
+    if out_fmt == "json":
         print(
             json.dumps(
                 {
@@ -479,6 +618,13 @@ def main(argv: list[str] | None = None) -> int:
                 indent=2,
                 ensure_ascii=False,
             )
+        )
+    elif out_fmt == "github":
+        for f in all_findings:
+            print(format_github_annotation(f))
+        print(
+            f"readme-craft lint: checked {len(readmes)} README(s), {len(all_svgs)} SVG(s) -> "
+            f"{len(errors)} error(s), {len(warns)} warning(s)."
         )
     else:
         print(

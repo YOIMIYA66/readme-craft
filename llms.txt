@@ -1,23 +1,23 @@
 # readme-craft
 
-> High-conversion, timeout-free GitHub README engineering kit: 4 bilingual templates, optional OSS blocks, a cross-CLI Agent Skill bound to upstream `archify`, and 5 zero-dependency Python 3 SVG/lint scripts.
+> High-conversion, timeout-free GitHub README engineering kit: 4 bilingual templates, 11 optional OSS blocks, a cross-CLI Agent Skill, a Composite GitHub Action (`action.yml`), and 7 zero-dependency Python 3 SVG/scaffold/lint scripts.
 
 ## Core Skill & Playbooks
 - [SKILL.md](SKILL.md): End-to-end 6-step Agent Skill for authoring and auditing GitHub READMEs.
 - [docs/WORKFLOW.md](docs/WORKFLOW.md): 6-step README engineering SOP and template decision table.
 - [docs/SVG_PLAYBOOK.md](docs/SVG_PLAYBOOK.md): GitHub Camo/CSP rules, Archify dual-theme SVGs, 4-way responsive `<picture>`, VHS GIF vs MP4 guide, and self-hosted avatar walls.
 - [docs/BADGE_STRATEGY.md](docs/BADGE_STRATEGY.md): 3-tier timeout-free badge policy (self-hosted SVGs, native CI badges, `flat.badgen.net`).
+- [docs/UPSTREAM_ECOSYSTEM.md](docs/UPSTREAM_ECOSYSTEM.md): Delegation guide and clean-room attribution (`archify`, `ip-as-logo-skill`, `generate-icons`, `logo-generator-skill`, `clawd-on-desk`, `star-history`, `simple-icons`, `lucide`, `vhs`).
 
-## Templates (EN & ZH)
-- `templates/flagship-visual/`: Centered icon, self-hosted badges, hero GIF, Archify dual-theme diagram, comparison table, AI prompt.
-- `templates/expressive-emoji/`: Friendly Emoji anchors, multi-GIF preview table, community & contributors wall.
-- `templates/minimal-craft/`: Concise ~90-line left-aligned layout (`uv` / `claude-code` / `codex` style).
-- `templates/guide-runbook/`: Option comparison, safety alerts, troubleshooting flow, collapsible AI assistant prompt.
-- `templates/blocks/`: Optional modules (`star-history.md`, `contributors-maintainers.md`, `ai-install-prompts.md`, `llms-txt.md`, `gif-showcase-grid.md`, `community-qr-cards.md`, `trust-and-license-split.md`, `demo.tape`, `badges.example.json`, `update-contributors.yml`).
+## Templates & Blocks
+- `templates/flagship-visual/`, `templates/expressive-emoji/`, `templates/minimal-craft/`, `templates/guide-runbook/` (EN & ZH).
+- `templates/blocks/`: `star-history.md`, `update-star-history.yml`, `contributors-maintainers.md`, `update-contributors.yml`, `ai-install-prompts.md`, `llms-txt.md`, `gif-showcase-grid.md`, `community-qr-cards.md`, `trust-and-license-split.md`, `demo.tape`, `badges.example.json`.
 
-## Zero-Dependency Python 3.10+ Scripts
-- `scripts/make_badges.py`: Offline crisp `flat-square`/`flat`/`pill` SVG badge generator (single or JSON manifest).
-- `scripts/make_icon.py`: 128x128 geometric Squircle vector icon & dual-theme Hero lockup generator.
-- `scripts/make_contributors.py`: Self-hosted `maintainers.svg` / `contributors.svg` generator with base64 `<clipPath>` avatars and incremental cache.
-- `scripts/archify_bridge.py`: Upstream `archify export-svg --theme both [--animate-flow]` wrapper with Camo/CSP audit and `<picture>` snippet emitter.
-- `scripts/lint_readme.py`: Strict L1/L2/L3 README linter (links, anchors, `<picture>` pairing, static `shields.io` regression, Camo CSP, GIF/SVG budgets, bilingual parity, local-path & secret sanitization).
+## Zero-Dependency Python 3.10+ CLI & Scripts (`readme-craft` / `action.yml`)
+- `scripts/init_readme.py` (`readme-craft init`): Auto-detect repo metadata and scaffold README, icon, and Tier-1 badges.
+- `scripts/make_badges.py` (`readme-craft badges`): Offline crisp SVG badges, 20 built-in icons, and `--migrate <README.md>` for static `shields.io` URLs.
+- `scripts/make_icon.py` (`readme-craft icon`): 8 geometric Squircle presets, dual-theme lockups, 32px Light/Dark `--gallery-html`, and 1280x640 `--social-preview`.
+- `scripts/make_contributors.py` (`readme-craft contributors`): Self-hosted `maintainers.svg` / `contributors.svg` with base64 `<clipPath>` avatars and incremental cache.
+- `scripts/make_star_history.py` (`readme-craft star-history`): Self-hosted hand-drawn dual-theme Star History SVGs.
+- `scripts/archify_bridge.py` (`readme-craft archify`): Upstream `archify export-svg --theme both [--animate-flow]` wrapper with Camo/CSP audit.
+- `scripts/lint_readme.py` (`readme-craft lint` / `action.yml`): Strict L1/L2/L3 linter with `--format github` PR annotations, raster image header dimension checks, hygiene checks, bilingual parity, and sanitization.

@@ -1,0 +1,71 @@
+name: "readme-craft Lint"
+description: "Audit GitHub READMEs for broken links, Camo/badge timeouts, dual-theme <picture> parity, media hygiene, and pre-publish sanitization."
+author: "YOIMIYA66"
+branding:
+  icon: "book-open"
+  color: "blue"
+
+inputs:
+  path:
+    description: "Repository directory to audit"
+    required: false
+    default: "."
+  strict:
+    description: "Treat warnings as errors (true/false)"
+    required: false
+    default: "true"
+  allow-static-shields:
+    description: "Disable static img.shields.io timeout warnings (true/false)"
+    required: false
+    default: "false"
+  check-links:
+    description: "Also probe external HTTPS URLs online (true/false)"
+    required: false
+    default: "false"
+  format:
+    description: "Output format: github, text, or json"
+    required: false
+    default: "github"
+  max-gif-mb:
+    description: "Warn if a referenced GIF exceeds this size in MB"
+    required: false
+    default: "5.0"
+  max-svg-kb:
+    description: "Warn if a referenced SVG exceeds this size in KB"
+    required: false
+    default: "1024"
+  python-version:
+    description: "Python version to use"
+    required: false
+    default: "3.12"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Run readme-craft linter
+      shell: bash
+      env:
+        RC_PATH: ${{ inputs.path }}
+        RC_STRICT: ${{ inputs.strict }}
+        RC_ALLOW_SHIELDS: ${{ inputs.allow-static-shields }}
+        RC_CHECK_LINKS: ${{ inputs.check-links }}
+        RC_FORMAT: ${{ inputs.format }}
+        RC_MAX_GIF_MB: ${{ inputs.max-gif-mb }}
+        RC_MAX_SVG_KB: ${{ inputs.max-svg-kb }}
+      run: |
+        args=("$RC_PATH" "--format" "$RC_FORMAT" "--max-gif-mb" "$RC_MAX_GIF_MB" "--max-svg-kb" "$RC_MAX_SVG_KB")
+        if [ "$RC_STRICT" = "true" ]; then
+          args+=("--strict")
+        fi
+        if [ "$RC_ALLOW_SHIELDS" = "true" ]; then
+          args+=("--allow-static-shields")
+        fi
+        if [ "$RC_CHECK_LINKS" = "true" ]; then
+          args+=("--check-links")
+        fi
+        python "${{ github.action_path }}/scripts/lint_readme.py" "${args[@]}"

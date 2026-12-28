@@ -1,0 +1,72 @@
+"""Unified CLI entry point (`readme-craft <subcommand> ...`) delegating to standalone scripts."""
+
+from __future__ import annotations
+
+import importlib.util
+import sys
+from pathlib import Path
+
+from . import __version__
+
+SUBCOMMANDS: dict[str, tuple[str, str]] = {
+    "init": ("init_readme.py", "Scaffold a README, icon, and self-hosted badges for a repository"),
+    "badges": ("make_badges.py", "Generate offline SVG badges or migrate static shields.io links"),
+    "icon": ("make_icon.py", "Generate 128x128 icons, dual-theme lockups, 32px gallery, and Social Preview"),
+    "contributors": ("make_contributors.py", "Build self-hosted Maintainers & Contributors avatar wall SVGs"),
+    "star-history": ("make_star_history.py", "Generate self-hosted hand-drawn dual-theme Star History SVGs"),
+    "archify": ("archify_bridge.py", "Export Camo-safe dual-theme Archify SVGs and <picture> snippets"),
+    "lint": ("lint_readme.py", "Run strict README integrity, Camo safety, badge, and sanitization checks"),
+}
+
+
+def _find_scripts_dir() -> Path:
+    here = Path(__file__).resolve().parent
+    for cand in (here.parent / "scripts", here / "scripts"):
+        if cand.is_dir():
+            return cand
+    raise FileNotFoundError("Could not locate readme-craft 'scripts/' directory.")
+
+
+def _load_script_main(script_name: str):
+    scripts_dir = _find_scripts_dir()
+    script_path = scripts_dir / script_name
+    if str(scripts_dir) not in sys.path:
+        sys.path.insert(0, str(scripts_dir))
+    spec = importlib.util.spec_from_file_location(f"_readme_craft_{script_path.stem}", script_path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"Unable to load script: {script_path}")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.main
+
+
+def _print_help() -> None:
+    print(f"readme-craft {__version__} — Zero-dependency GitHub README engineering CLI\n")
+    print("Usage: readme-craft <command> [args...]\n")
+    print("Commands:")
+    for cmd, (_, desc) in SUBCOMMANDS.items():
+        print(f"  {cmd:<14} {desc}")
+    print("\nRun `readme-craft <command> --help` for command-specific options.")
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
+    if not args or args[0] in ("-h", "--help"):
+        _print_help()
+        return 0
+    if args[0] in ("-V", "--version"):
+        print(f"readme-craft {__version__}")
+        return 0
+
+    cmd, rest = args[0], args[1:]
+    if cmd not in SUBCOMMANDS:
+        print(f"Error: Unknown command {cmd!r}. Run `readme-craft --help`.", file=sys.stderr)
+        return 2
+
+    script_name, _ = SUBCOMMANDS[cmd]
+    entry = _load_script_main(script_name)
+    return int(entry(rest))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

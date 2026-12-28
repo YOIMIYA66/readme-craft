@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "readme-craft"
+version = "1.1.0"
+description = "High-conversion, timeout-free GitHub README kit — Archify dual-theme SVGs, 4 bilingual templates, cross-CLI Agent Skill & zero-dependency Python 3 generators."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = []
+keywords = ["readme", "github", "svg", "badges", "archify", "agent-skill", "documentation"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Documentation",
+]
+
+[project.urls]
+Homepage = "https://github.com/YOIMIYA66/readme-craft"
+Repository = "https://github.com/YOIMIYA66/readme-craft"
+Issues = "https://github.com/YOIMIYA66/readme-craft/issues"
+
+[project.scripts]
+readme-craft = "readme_craft.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["readme_craft*"]

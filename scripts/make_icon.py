@@ -362,17 +362,18 @@ def _glyph_markup(preset: str, p: dict[str, str], *, surface: str = "dark", text
         node_bg = p["card0"]
         return f"""
   <g{flt}>
-    <g fill="none" stroke="{acc}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M40 44 H74 C82 44 86 48 86 56 V62"/>
-      <path d="M40 84 H62 C70 84 74 80 74 72 V64"/>
-      <path d="M52 64 H90" stroke="{sec}" stroke-opacity="0.9"/>
+    <g fill="none" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M43 91 H52 A8 8 0 0 0 60 83 V72 A8 8 0 0 1 68 64 H83" stroke="{acc}" stroke-opacity="0.72"/>
+      <path d="M43 37 H52 A8 8 0 0 1 60 45 V56 A8 8 0 0 0 68 64 H83" stroke="{acc}"/>
+      <path d="M68 64 H83" stroke="{sec}"/>
     </g>
-    <rect x="26" y="34" width="22" height="20" rx="6" fill="{acc}"/>
-    <rect x="26" y="74" width="22" height="20" rx="6" fill="{node_bg}" stroke="{p['accent0']}" stroke-width="2.8"/>
-    <rect x="78" y="54" width="24" height="20" rx="6" fill="{sec}"/>
-    <circle cx="37" cy="44" r="3" fill="{p['checkInk']}"/>
-    <circle cx="90" cy="64" r="3.2" fill="{p['checkInk']}"/>
-    <circle cx="64" cy="64" r="4" fill="{p['soft']}"/>
+    <circle cx="68" cy="64" r="4.2" fill="{node_bg}" stroke="{sec}" stroke-width="2.6"/>
+    <rect x="22" y="26" width="22" height="22" rx="6.5" fill="{acc}"/>
+    <rect x="22" y="80" width="22" height="22" rx="6.5" fill="{node_bg}" stroke="{p['accent0']}" stroke-width="3"/>
+    <rect x="82" y="52" width="24" height="24" rx="7" fill="{sec}"/>
+    <circle cx="33" cy="37" r="3.2" fill="{p['checkInk']}"/>
+    <circle cx="33" cy="91" r="3.2" fill="{p['accent0']}"/>
+    <path d="M91.5 59 L97 64 L91.5 69" fill="none" stroke="{p['checkInk']}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
   </g>"""
 
     if preset == "shield":
@@ -451,8 +452,8 @@ def _glyph_markup(preset: str, p: dict[str, str], *, surface: str = "dark", text
     <ellipse cx="64" cy="64" rx="40" ry="18" transform="rotate(-32 64 64)" fill="none" stroke="{acc}" stroke-width="3.8"/>
     <ellipse cx="64" cy="64" rx="40" ry="18" transform="rotate(32 64 64)" fill="none" stroke="{sec}" stroke-opacity="0.8" stroke-width="2.8"/>
     <circle cx="64" cy="64" r="11" fill="{acc}"/>
-    <circle cx="94" cy="45" r="5" fill="{sec}"/>
-    <circle cx="34" cy="83" r="4.5" fill="{p['accent0']}"/>
+    <circle cx="97.9" cy="42.8" r="5" fill="{sec}"/>
+    <circle cx="30.1" cy="85.2" r="4.5" fill="{p['accent0']}"/>
   </g>"""
 
     raise ValueError(f"Unsupported preset: {preset!r}")

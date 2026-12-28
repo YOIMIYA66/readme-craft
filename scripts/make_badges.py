@@ -82,7 +82,7 @@ BUILTIN_ICONS: dict[str, str] = {
 }
 
 STATIC_SHIELDS_URL_RE = re.compile(
-    r"https?://img\.shields\.io/(?:badge|static/v1)[^\s\"')>]+",
+    r"https?://img\.shields\.io/(?:badge|static/v1)(?:[^\s\"'<>()]|\([^\s\"'<>()]*\))+",
     re.IGNORECASE,
 )
 

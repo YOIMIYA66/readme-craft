@@ -84,7 +84,7 @@ class TestMakeBadges(unittest.TestCase):
             original = (
                 "# Legacy\n\n"
                 "![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)\n"
-                "![OS](https://img.shields.io/badge/Windows-11%2024H2-0078D4?logo=windows)\n"
+                '<img src="https://img.shields.io/badge/Account_Ban_Risk-Zero_(Official_Hooks)-38BDF8?style=flat-square" />\n'
                 "![StaticV1](https://img.shields.io/static/v1?label=Zero--Deps&message=Stdlib_Only&color=2ea44f)\n"
             )
             readme.write_text(original, encoding="utf-8")

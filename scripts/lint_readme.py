@@ -43,7 +43,10 @@ EXTERNAL_SCHEME_RE = re.compile(r"^(?:[a-z][a-z0-9+.-]*:|//)", re.IGNORECASE)
 FENCED_CODE_RE = re.compile(r"(^|\n)(`{3,}|~{3,})[^\n]*\n.*?\n\2[ \t]*(?=\n|$)", re.DOTALL)
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$", re.MULTILINE)
 PICTURE_RE = re.compile(r"<picture\b[^>]*>(.*?)</picture>", re.IGNORECASE | re.DOTALL)
-STATIC_SHIELDS_RE = re.compile(r"https?://img\.shields\.io/(?:badge|static)/[^\s\"')>]+", re.IGNORECASE)
+STATIC_SHIELDS_RE = re.compile(
+    r"https?://img\.shields\.io/(?:badge|static)/(?:[^\s\"'<>()]|\([^\s\"'<>()]*\))+",
+    re.IGNORECASE,
+)
 HTTPS_URL_RE = re.compile(r"https://[^\s\"')<>`]+")
 HERO_BADGE_RE = re.compile(r"(?:badges/|badgen\.net|shields\.io|/badge\.svg)", re.IGNORECASE)
 

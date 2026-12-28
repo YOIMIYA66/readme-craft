@@ -43,11 +43,14 @@ STATIC_SHIELDS_RE = re.compile(r"https?://img\.shields\.io/(?:badge|static)/[^\s
 HTTPS_URL_RE = re.compile(r"https://[^\s\"')<>`]+")
 
 SVG_SCRIPT_RE = re.compile(r"<script\b", re.IGNORECASE)
+SVG_EVENT_HANDLER_RE = re.compile(r"""\bon[a-z]+\s*=\s*["']""", re.IGNORECASE)
 SVG_EXT_IMG_RE = re.compile(r'<(?:image|use)\b[^>]*\b(?:xlink:)?href\s*=\s*["\']https?://', re.IGNORECASE)
+SVG_EXT_IMPORT_RE = re.compile(r'@import\s+url\(\s*["\']?https?://', re.IGNORECASE)
 SVG_FOREIGN_OBJ_RE = re.compile(r"<foreignObject\b", re.IGNORECASE)
+INLINE_CODE_RE = re.compile(r"`[^`\n]+`")
 
 LOCAL_PATH_RE = re.compile(
-    r"(?:(?<![A-Za-z0-9_])[A-Za-z]:\\(?:Users|Documents and Settings)\\[^\s\"'`<>]+|"
+    r"(?:(?<![A-Za-z0-9_])[A-Za-z]:[/\\](?:Users|Documents and Settings)[/\\][^\s\"'`<>]+|"
     r"(?<![A-Za-z0-9_])/(?:Users|home)/(?!user\b|username\b|<)[A-Za-z0-9._-]+/[^\s\"'`<>]+)",
     re.IGNORECASE,
 )
@@ -71,7 +74,11 @@ class Finding:
 
 
 def strip_fenced_code(text: str) -> str:
-    return FENCED_CODE_RE.sub("\n", text)
+    return FENCED_CODE_RE.sub(lambda m: "\n" * m.group(0).count("\n"), text)
+
+
+def strip_inline_code(text: str) -> str:
+    return INLINE_CODE_RE.sub("", text)
 
 
 def github_anchor_slug(heading: str) -> str:
@@ -107,7 +114,7 @@ def collect_anchors(md_text: str) -> set[str]:
 
 def extract_refs(md_text: str) -> tuple[list[str], list[str]]:
     """Return (local_targets, anchor_only_targets) from prose outside code fences."""
-    prose = strip_fenced_code(md_text)
+    prose = strip_inline_code(strip_fenced_code(md_text))
     local_targets: list[str] = []
     anchors: list[str] = []
 
@@ -243,7 +250,7 @@ def audit_single_readme(
         for line_no, line in enumerate(prose.splitlines(), start=1):
             if "readme-craft:allow-shields" in line:
                 continue
-            for sm in STATIC_SHIELDS_RE.finditer(line):
+            for sm in STATIC_SHIELDS_RE.finditer(strip_inline_code(line)):
                 findings.append(
                     Finding(
                         "warn",
@@ -283,10 +290,14 @@ def audit_referenced_svgs(svgs: set[Path], repo_root: Path) -> list[Finding]:
         text = svg_p.read_text(encoding="utf-8", errors="ignore")
         if SVG_SCRIPT_RE.search(text):
             findings.append(Finding("error", "svg/script", rel, "SVG contains <script> (blocked by GitHub Camo)."))
+        if SVG_EVENT_HANDLER_RE.search(text):
+            findings.append(Finding("error", "svg/event-handler", rel, "SVG contains inline on*= event handler (stripped by GitHub sanitizer)."))
         if SVG_EXT_IMG_RE.search(text):
             findings.append(
                 Finding("error", "svg/external-image", rel, "SVG contains external http(s) <image>/<use> (blocked by GitHub CSP; inline as base64).")
             )
+        if SVG_EXT_IMPORT_RE.search(text):
+            findings.append(Finding("warn", "svg/external-import", rel, "SVG contains external @import CSS URL (blocked inside <img> SVGs)."))
         if SVG_FOREIGN_OBJ_RE.search(text):
             findings.append(Finding("warn", "svg/foreign-object", rel, "SVG contains <foreignObject> (inconsistent rendering on GitHub Camo)."))
         if LOCAL_PATH_RE.search(text):
@@ -308,14 +319,16 @@ def audit_bilingual_parity(readmes: list[Path], repo_root: Path) -> list[Finding
 
     names = sorted(texts)
     primary = "README.md" if "README.md" in texts else names[0]
+    primary_name = Path(primary).name
     for other in names:
         if other == primary:
             continue
-        if other not in texts[primary]:
+        other_name = Path(other).name
+        if other not in texts[primary] and other_name not in texts[primary]:
             findings.append(
                 Finding("warn", "i18n/missing-backlink", primary, f"{primary} does not link to sibling {other}.")
             )
-        if primary not in texts[other]:
+        if primary not in texts[other] and primary_name not in texts[other]:
             findings.append(
                 Finding("warn", "i18n/missing-backlink", other, f"{other} does not link back to {primary}.")
             )
@@ -395,7 +408,7 @@ def check_external_links(urls: set[str], *, timeout: float = 10.0) -> list[Findi
 
 def discover_readmes(repo_root: Path, explicit: list[Path] | None = None) -> list[Path]:
     if explicit:
-        return [p.resolve() for p in explicit]
+        return [(p if p.is_absolute() else repo_root / p).resolve() for p in explicit]
     candidates = [
         p
         for p in sorted(repo_root.glob("README*.md"))

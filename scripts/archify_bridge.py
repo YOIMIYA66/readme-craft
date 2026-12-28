@@ -205,14 +205,21 @@ def main(argv: list[str] | None = None) -> int:
     mob_light = f"{args.mobile_stem.as_posix().removesuffix('.svg')}-light.svg" if args.mobile_stem else None
     mob_dark = f"{args.mobile_stem.as_posix().removesuffix('.svg')}-dark.svg" if args.mobile_stem else None
 
-    snippet = render_picture_snippet(
-        light_path=light_rel,
-        dark_path=dark_rel,
-        alt=args.alt,
-        mobile_light_path=mob_light,
-        mobile_dark_path=mob_dark,
-        caption=args.caption,
-    )
+    if args.theme == "both":
+        snippet = render_picture_snippet(
+            light_path=light_rel,
+            dark_path=dark_rel,
+            alt=args.alt,
+            mobile_light_path=mob_light,
+            mobile_dark_path=mob_dark,
+            caption=args.caption,
+        )
+    else:
+        single_rel = light_rel if args.theme == "light" else dark_rel
+        esc_alt = saxutils.escape(args.alt, {'"': "&quot;"})
+        snippet = f'<p align="center">\n  <img src="{single_rel}" alt="{esc_alt}" width="100%" />\n</p>'
+        if args.caption:
+            snippet += f"\n<p align=\"center\"><sub>{saxutils.escape(args.caption)}</sub></p>"
 
     if args.dry_run:
         planned = (
@@ -258,7 +265,7 @@ def main(argv: list[str] | None = None) -> int:
         preset=args.preset,
         repo_root=args.repo_root,
     )
-    proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
     if proc.returncode != 0:
         if proc.stdout:
             print(proc.stdout, file=sys.stderr)
@@ -278,7 +285,8 @@ def main(argv: list[str] | None = None) -> int:
         if isinstance(entry, dict) and entry.get("path"):
             exported_paths.append(Path(entry["path"]))
     if not exported_paths:
-        for p in (Path(light_rel), Path(dark_rel)):
+        candidates = (Path(light_rel), Path(dark_rel), Path(f"{stem_posix}.svg"))
+        for p in candidates:
             if p.is_file():
                 exported_paths.append(p)
 

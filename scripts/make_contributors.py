@@ -113,6 +113,8 @@ def fetch_github_contributors(
             ["gh", "api", f"repos/{repo}/contributors?per_page={min(limit, 100)}"],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             check=False,
         )
         if proc.returncode == 0 and proc.stdout.strip():
@@ -313,7 +315,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     src.add_argument("--repo", help="GitHub repository in 'owner/name' form.")
     src.add_argument("--input", type=Path, help="Offline JSON file listing users ({login, role?, avatar_url?, avatar_path?}).")
     parser.add_argument("--mode", choices=("grid", "maintainers"), default="grid", help="Layout mode.")
-    parser.add_argument("--columns", type=int, default=10, help="Avatars per row (default 10 for grid, 3 for maintainers).")
+    parser.add_argument("--columns", type=int, default=None, help="Avatars per row (default 10 for grid, 3 for maintainers).")
     parser.add_argument("--limit", type=int, default=60, help="Max contributors to fetch from GitHub.")
     parser.add_argument("--include-bots", action="store_true", help="Do not filter [bot] accounts.")
     parser.add_argument("--exclude", default="", help="Comma-separated logins to exclude.")
@@ -329,7 +331,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
-    columns = 3 if (args.mode == "maintainers" and args.columns == 10) else args.columns
+    columns = args.columns if args.columns is not None else (3 if args.mode == "maintainers" else 10)
     avatar_size = 96 if args.mode == "maintainers" else 70
 
     if args.input:
@@ -370,11 +372,12 @@ def main(argv: list[str] | None = None) -> int:
             light_p.parent.mkdir(parents=True, exist_ok=True)
             light_p.write_text(light_svg, encoding="utf-8", newline="\n")
             dark_p.write_text(dark_svg, encoding="utf-8", newline="\n")
+        esc_title = saxutils.escape(args.title, {'"': "&quot;"})
         print(
             "<picture>\n"
             f'  <source media="(prefers-color-scheme: dark)" srcset="{dark_p.as_posix()}" />\n'
             f'  <source media="(prefers-color-scheme: light)" srcset="{light_p.as_posix()}" />\n'
-            f'  <img src="{light_p.as_posix()}" alt="{saxutils.escape(args.title)}" width="100%" />\n'
+            f'  <img src="{light_p.as_posix()}" alt="{esc_title}" width="100%" />\n'
             "</picture>"
         )
     else:
@@ -385,7 +388,8 @@ def main(argv: list[str] | None = None) -> int:
             args.out.parent.mkdir(parents=True, exist_ok=True)
             args.out.write_text(svg, encoding="utf-8", newline="\n")
         width_hint = 660 if args.mode == "maintainers" else 900
-        print(f'<img src="{args.out.as_posix()}" width="{width_hint}" alt="{saxutils.escape(args.title)}" />')
+        esc_title = saxutils.escape(args.title, {'"': "&quot;"})
+        print(f'<img src="{args.out.as_posix()}" width="{width_hint}" alt="{esc_title}" />')
     return 0
 
 

@@ -255,7 +255,10 @@ def format_snippet(
     posix_path = rel_path.replace("\\", "/")
     if fmt == "html":
         img = f'<img src="{posix_path}" alt="{saxutils.escape(alt, {chr(34): "&quot;"})}" height="20" />'
-        return f'<a href="{href}">{img}</a>' if href else img
+        if href:
+            esc_href = saxutils.escape(href, {'"': "&quot;"})
+            return f'<a href="{esc_href}">{img}</a>'
+        return img
     img_md = f"![{alt}]({posix_path})"
     return f"[{img_md}]({href})" if href else img_md
 
@@ -347,7 +350,7 @@ def main(argv: list[str] | None = None) -> int:
             default_style=args.style,
             dry_run=args.dry_run,
         )
-        prefix = args.rel_prefix.rstrip("/")
+        prefix = args.rel_prefix.replace("\\", "/").rstrip("/")
         for item in results:
             rel = f"{prefix}/{item['filename']}" if prefix else item["filename"]
             if args.emit != "none":

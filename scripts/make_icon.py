@@ -127,8 +127,9 @@ def _glyph_markup(preset: str, p: dict[str, str], text: str = "RC") -> str:
   <circle cx="38" cy="90" r="3" fill="{p['soft']}" fill-opacity="0.75"/>"""
 
     if preset == "monogram":
-        label = saxutils.escape((text or "RC").strip()[:3].upper())
-        font_size = 46 if len(label) <= 2 else 36
+        raw_label = (text or "RC").strip()[:3].upper()
+        font_size = 46 if len(raw_label) <= 2 else 36
+        label = saxutils.escape(raw_label)
         return f"""
   <rect x="24" y="24" width="80" height="80" rx="18" fill="none" stroke="url(#accentGrad)" stroke-width="2.4" stroke-opacity="0.55"/>
   <text x="64" y="79" text-anchor="middle" font-family="Segoe UI,Inter,Helvetica,Arial,sans-serif"
@@ -196,7 +197,10 @@ def render_lockup_svg(
     sub_fg = "#475569" if theme == "light" else "#94a3b8"
     glyph = _glyph_markup(preset, p, text=text)
 
-    width = max(460, 148 + max(len(title) * 20, len(subtitle) * 9) + 32)
+    def _visual_units(s: str) -> int:
+        return sum(2 if ord(ch) > 0x2E7F else 1 for ch in s)
+
+    width = max(460, 148 + max(_visual_units(title) * 20, _visual_units(subtitle) * 9) + 32)
     height = 108
     esc_title = saxutils.escape(title)
     esc_sub = saxutils.escape(subtitle)
@@ -267,12 +271,15 @@ def main(argv: list[str] | None = None) -> int:
     if not args.dry_run:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(icon_svg, encoding="utf-8", newline="\n")
-    print(f'<img src="{args.out.as_posix()}" alt="{saxutils.escape(args.label)}" width="80" height="80" />')
+    esc_label = saxutils.escape(args.label, {'"': "&quot;"})
+    print(f'<img src="{args.out.as_posix()}" alt="{esc_label}" width="80" height="80" />')
 
     if args.lockup_stem:
         title = args.title or args.label
-        light_path = Path(f"{args.lockup_stem.as_posix()}-light.svg")
-        dark_path = Path(f"{args.lockup_stem.as_posix()}-dark.svg")
+        esc_title = saxutils.escape(title, {'"': "&quot;"})
+        stem = args.lockup_stem.as_posix().removesuffix(".svg")
+        light_path = Path(f"{stem}-light.svg")
+        dark_path = Path(f"{stem}-dark.svg")
         light_svg = render_lockup_svg(
             title=title, subtitle=args.subtitle, preset=args.preset, palette=args.palette, theme="light", text=args.text
         )
@@ -287,7 +294,7 @@ def main(argv: list[str] | None = None) -> int:
             "<picture>\n"
             f'  <source media="(prefers-color-scheme: dark)" srcset="{dark_path.as_posix()}" />\n'
             f'  <source media="(prefers-color-scheme: light)" srcset="{light_path.as_posix()}" />\n'
-            f'  <img src="{light_path.as_posix()}" alt="{saxutils.escape(title)}" width="420" />\n'
+            f'  <img src="{light_path.as_posix()}" alt="{esc_title}" width="420" />\n'
             "</picture>"
         )
     return 0

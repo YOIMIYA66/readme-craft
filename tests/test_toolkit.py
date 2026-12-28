@@ -186,6 +186,47 @@ class TestLintReadme(unittest.TestCase):
         rc = lint_readme.main([str(REPO_ROOT), "--strict"])
         self.assertEqual(rc, 0)
 
+    def test_regression_line_numbers_inline_code_and_posix_windows_path(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            svg_evt = root / "evt.svg"
+            svg_evt.write_text(
+                '<svg xmlns="http://www.w3.org/2000/svg" onload="evil()"><style>@import url(https://fonts.example/a.css);</style></svg>',
+                encoding="utf-8",
+            )
+            readme = root / "README.md"
+            readme.write_text(
+                "# Title\n"
+                "```bash\n"
+                "echo hello\n"
+                "echo world\n"
+                "```\n"
+                "Inline example `https://img.shields.io/badge/Ignored-OK-blue` is ignored.\n"
+                "Real static badge: ![Static](https://img.shields.io/badge/Real-Bad-red)\n"
+                "![Evt](evt.svg)\n"
+                "Forward slash path: C:/Users/alice/dev/secret.txt\n",
+                encoding="utf-8",
+            )
+            findings, svgs, _ = lint_readme.audit_single_readme(readme, root)
+            findings.extend(lint_readme.audit_referenced_svgs(svgs, root))
+            shields = [f for f in findings if f.code == "badge/static-shields"]
+            self.assertEqual(len(shields), 1)
+            self.assertIn("Line 7:", shields[0].message)
+            codes = {f.code for f in findings}
+            self.assertIn("sanitize/local-path", codes)
+            self.assertIn("svg/event-handler", codes)
+            self.assertIn("svg/external-import", codes)
+
+    def test_files_flag_resolves_relative_to_repo_root(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sub = root / "sub"
+            sub.mkdir()
+            (sub / "README.md").write_text("# En\n\n[ZH](README.zh-CN.md)\n", encoding="utf-8")
+            (sub / "README.zh-CN.md").write_text("# 中文\n\n[EN](README.md)\n", encoding="utf-8")
+            rc = lint_readme.main([str(root), "--files", "sub/README.md", "sub/README.zh-CN.md", "--strict"])
+            self.assertEqual(rc, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

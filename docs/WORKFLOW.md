@@ -100,7 +100,7 @@ The automated gate enforces:
 - **Static `img.shields.io` Regression Guard**: Flags any `img.shields.io` URL used for static metadata (or un-allowlisted live badges) so timeout regressions cannot slip back in.
 - **Media Size Budgets**: Enforces hard size ceilings on committed SVGs and GIFs (catching multi-MB accidental commits or bloated unresized avatars).
 - **GitHub Camo & CSP Safety**: Scans committed SVGs for forbidden patterns: external `<image href="https://...">`, `<script>` tags, inline `on*` event handlers, and external `@import` CSS rules.
-- **Pre-Publish Sanitization**: Rejects local filesystem paths, personal email addresses, internal hostnames, and token-like strings.
+- **Pre-Publish Sanitization**: Rejects local machine user paths and leaked credential/API token prefixes across READMEs and referenced SVGs.
 
 ### Step 6: Visual Spot-Check & Release
 

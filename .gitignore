@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# Archify scratch / delivery artifacts (commit only exported SVGs under docs/assets/)
+.archify/
+*.delivery.json
+*.delivery-pending.json
+.archify-delivery-lock.json
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

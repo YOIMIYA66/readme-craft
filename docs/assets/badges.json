@@ -1,0 +1,50 @@
+{
+  "badges": [
+    {
+      "label": "License",
+      "message": "MIT",
+      "color": "#2ea44f",
+      "filename": "license-mit.svg",
+      "alt": "MIT License",
+      "href": "LICENSE"
+    },
+    {
+      "label": "Python",
+      "message": "3.10+",
+      "color": "#3776ab",
+      "filename": "python-3-10.svg",
+      "alt": "Python 3.10+"
+    },
+    {
+      "label": "Dependencies",
+      "message": "Zero (Stdlib)",
+      "color": "#4f46e5",
+      "filename": "dependencies-zero-stdlib.svg",
+      "alt": "Zero Dependencies (Stdlib Only)"
+    },
+    {
+      "label": "Templates",
+      "message": "4 Styles · EN/ZH",
+      "color": "#0e7490",
+      "filename": "templates-4-styles.svg",
+      "alt": "4 Bilingual Templates",
+      "href": "#4-built-in-templates"
+    },
+    {
+      "label": "Diagrams",
+      "message": "Archify Upstream",
+      "color": "#7c3aed",
+      "filename": "diagrams-archify.svg",
+      "alt": "Archify Upstream Diagrams",
+      "href": "docs/SVG_PLAYBOOK.md"
+    },
+    {
+      "label": "Agent Skill",
+      "message": "Cross-CLI",
+      "color": "#059669",
+      "filename": "agent-skill-cross-cli.svg",
+      "alt": "Cross-CLI Agent Skill",
+      "href": "SKILL.md"
+    }
+  ]
+}

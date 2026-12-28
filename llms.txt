@@ -1,0 +1,23 @@
+# readme-craft
+
+> High-conversion, timeout-free GitHub README engineering kit: 4 bilingual templates, optional OSS blocks, a cross-CLI Agent Skill bound to upstream `archify`, and 5 zero-dependency Python 3 SVG/lint scripts.
+
+## Core Skill & Playbooks
+- [SKILL.md](SKILL.md): End-to-end 6-step Agent Skill for authoring and auditing GitHub READMEs.
+- [docs/WORKFLOW.md](docs/WORKFLOW.md): 6-step README engineering SOP and template decision table.
+- [docs/SVG_PLAYBOOK.md](docs/SVG_PLAYBOOK.md): GitHub Camo/CSP rules, Archify dual-theme SVGs, 4-way responsive `<picture>`, VHS GIF vs MP4 guide, and self-hosted avatar walls.
+- [docs/BADGE_STRATEGY.md](docs/BADGE_STRATEGY.md): 3-tier timeout-free badge policy (self-hosted SVGs, native CI badges, `flat.badgen.net`).
+
+## Templates (EN & ZH)
+- `templates/flagship-visual/`: Centered icon, self-hosted badges, hero GIF, Archify dual-theme diagram, comparison table, AI prompt.
+- `templates/expressive-emoji/`: Friendly Emoji anchors, multi-GIF preview table, community & contributors wall.
+- `templates/minimal-craft/`: Concise ~90-line left-aligned layout (`uv` / `claude-code` / `codex` style).
+- `templates/guide-runbook/`: Option comparison, safety alerts, troubleshooting flow, collapsible AI assistant prompt.
+- `templates/blocks/`: Optional modules (`star-history.md`, `contributors-maintainers.md`, `ai-install-prompts.md`, `llms-txt.md`, `gif-showcase-grid.md`, `community-qr-cards.md`, `trust-and-license-split.md`, `demo.tape`, `badges.example.json`, `update-contributors.yml`).
+
+## Zero-Dependency Python 3.10+ Scripts
+- `scripts/make_badges.py`: Offline crisp `flat-square`/`flat`/`pill` SVG badge generator (single or JSON manifest).
+- `scripts/make_icon.py`: 128x128 geometric Squircle vector icon & dual-theme Hero lockup generator.
+- `scripts/make_contributors.py`: Self-hosted `maintainers.svg` / `contributors.svg` generator with base64 `<clipPath>` avatars and incremental cache.
+- `scripts/archify_bridge.py`: Upstream `archify export-svg --theme both [--animate-flow]` wrapper with Camo/CSP audit and `<picture>` snippet emitter.
+- `scripts/lint_readme.py`: Strict L1/L2/L3 README linter (links, anchors, `<picture>` pairing, static `shields.io` regression, Camo CSP, GIF/SVG budgets, bilingual parity, local-path & secret sanitization).

@@ -1,0 +1,53 @@
+{
+  "badges": [
+    {
+      "label": "License",
+      "message": "MIT",
+      "color": "blue",
+      "style": "flat-square",
+      "filename": "license-mit.svg",
+      "alt": "License: MIT",
+      "href": "LICENSE"
+    },
+    {
+      "label": "Platform",
+      "message": "macOS | Linux | Windows",
+      "color": "slate",
+      "style": "flat-square",
+      "filename": "platform-cross-platform.svg",
+      "alt": "Platform: macOS, Linux, Windows"
+    },
+    {
+      "label": "Python",
+      "message": "3.10+",
+      "color": "sky",
+      "style": "flat-square",
+      "filename": "python-3.10-plus.svg",
+      "alt": "Python 3.10+"
+    },
+    {
+      "label": "Node.js",
+      "message": "20 LTS+",
+      "color": "emerald",
+      "style": "flat-square",
+      "filename": "node-20-plus.svg",
+      "alt": "Node.js 20 LTS+"
+    },
+    {
+      "label": "Dependencies",
+      "message": "Zero",
+      "color": "brightgreen",
+      "style": "flat-square",
+      "filename": "dependencies-zero.svg",
+      "alt": "Zero runtime dependencies"
+    },
+    {
+      "label": "Agent Skill",
+      "message": "Ready",
+      "color": "violet",
+      "style": "flat-square",
+      "filename": "skill-ready.svg",
+      "alt": "Agent Skill Ready"
+    }
+  ]
+}

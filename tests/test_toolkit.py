@@ -104,12 +104,17 @@ class TestMakeBadges(unittest.TestCase):
 
 
 class TestMakeIcon(unittest.TestCase):
-    def test_all_8_presets_lockup_gallery_and_social_preview(self) -> None:
-        self.assertEqual(len(make_icon.PRESETS), 8)
+    def test_all_9_presets_light_dark_surfaces_gallery_and_social_preview(self) -> None:
+        self.assertEqual(len(make_icon.PRESETS), 9)
         for preset in make_icon.PRESETS:
-            svg = make_icon.render_icon_svg(preset=preset, palette="cyan", label="Demo", text="DM")
-            self.assertIn('viewBox="0 0 128 128"', svg)
-            self.assertNotIn("<script", svg.lower())
+            for surface in ("light", "dark"):
+                svg = make_icon.render_icon_svg(preset=preset, palette="cyan", surface=surface, label="Demo", text="DM")
+                self.assertIn('viewBox="0 0 128 128"', svg)
+                self.assertNotIn("<script", svg.lower())
+        light_icon = make_icon.render_icon_svg(preset="readme", palette="cyan", surface="light")
+        dark_icon = make_icon.render_icon_svg(preset="readme", palette="cyan", surface="dark")
+        self.assertIn('id="l_bgGrad"', light_icon)
+        self.assertIn('id="d_bgGrad"', dark_icon)
 
         light = make_icon.render_lockup_svg(title="Demo 工具", subtitle="Fast CLI", theme="light")
         dark = make_icon.render_lockup_svg(title="Demo 工具", subtitle="Fast CLI", theme="dark")
@@ -117,12 +122,13 @@ class TestMakeIcon(unittest.TestCase):
         self.assertIn("#f8fafc", dark)
 
         gallery = make_icon.render_gallery_html(palette="violet", text="RC", label="Demo")
+        self.assertIn("readme", gallery)
         self.assertIn("dotgrid", gallery)
         self.assertIn("32px", gallery)
 
-        sp = make_icon.render_social_preview_svg(title="readme-craft", subtitle="Zero-timeout kit", pills=["A", "B"])
+        sp = make_icon.render_social_preview_svg(title="readme-craft", subtitle="Zero-timeout kit", pills=["A", "B"], surface="light")
         self.assertIn('viewBox="0 0 1280 640"', sp)
-        self.assertIn("readme-craft", sp)
+        self.assertIn("#F8FAFC", sp)
 
 
 class TestMakeContributors(unittest.TestCase):

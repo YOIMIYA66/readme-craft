@@ -2,32 +2,47 @@
   <title>readme-craft</title>
   <defs>
     <linearGradient id="sp_bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#131C31"/>
-      <stop offset="55%" stop-color="#0B1120"/>
-      <stop offset="100%" stop-color="#060913"/>
+      <stop offset="0%" stop-color="#152036"/>
+      <stop offset="55%" stop-color="#0C1322"/>
+      <stop offset="100%" stop-color="#070B14"/>
+    </linearGradient>
+    <linearGradient id="sp_cardGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E2D47"/>
+      <stop offset="100%" stop-color="#131D31"/>
     </linearGradient>
     <linearGradient id="sp_rimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.6"/>
-      <stop offset="100%" stop-color="#1E293B" stop-opacity="0.9"/>
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#1E293B" stop-opacity="0.85"/>
     </linearGradient>
     <linearGradient id="sp_accentGrad" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#22D3EE"/>
       <stop offset="100%" stop-color="#0284C7"/>
     </linearGradient>
-    <radialGradient id="sp_glowTop" cx="28%" cy="22%" r="60%">
-      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.22"/>
+    <linearGradient id="sp_secGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#0EA5E9"/>
+    </linearGradient>
+    <radialGradient id="sp_glowTop" cx="24%" cy="18%" r="58%">
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.18"/>
       <stop offset="100%" stop-color="#22D3EE" stop-opacity="0"/>
     </radialGradient>
+    <radialGradient id="sp_glowBot" cx="82%" cy="84%" r="54%">
+      <stop offset="0%" stop-color="#6366F1" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#6366F1" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="sp_elev" x="-16%" y="-16%" width="132%" height="136%">
+      <feDropShadow dx="0" dy="2.5" stdDeviation="3" flood-color="#000000" flood-opacity="0.38"/>
+    </filter>
   </defs>
   <defs>
     <radialGradient id="sp_bgGlow" cx="78%" cy="28%" r="55%">
-      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.22"/>
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.20"/>
       <stop offset="100%" stop-color="#22D3EE" stop-opacity="0"/>
     </radialGradient>
   </defs>
-  <rect width="1280" height="640" fill="#060913"/>
+  <rect width="1280" height="640" fill="#070B14"/>
   <rect width="1280" height="640" fill="url(#sp_bgGlow)"/>
-  <g stroke="#ffffff" stroke-opacity="0.04" stroke-width="1">
+  <g stroke="#FFFFFF" stroke-opacity="0.04" stroke-width="1">
     <line x1="80" y1="0" x2="80" y2="640"/>
     <line x1="160" y1="0" x2="160" y2="640"/>
     <line x1="240" y1="0" x2="240" y2="640"/>
@@ -51,30 +66,47 @@
     <line x1="0" y1="480" x2="1280" y2="480"/>
     <line x1="0" y1="560" x2="1280" y2="560"/>
   </g>
-  <rect x="44" y="44" width="1192" height="552" rx="32" fill="#0B1120" fill-opacity="0.72" stroke="#38BDF8" stroke-opacity="0.28" stroke-width="1.5"/>
-  <g transform="translate(96, 126) scale(1.18)">
-    <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#sp_bgGrad)" stroke="url(#sp_rimGrad)" stroke-width="2"/>
+  <rect x="44" y="44" width="1192" height="552" rx="32" fill="#0C1322" fill-opacity="0.82" stroke="#38BDF8" stroke-opacity="0.32" stroke-width="1.5"/>
+  <g transform="translate(96, 122) scale(1.22)">
+    <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#sp_bgGrad)"/>
     <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#sp_glowTop)"/>
-  <g fill="none" stroke="url(#sp_accentGrad)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M40 44 H74 C82 44 86 48 86 56 V62"/>
-    <path d="M40 84 H62 C70 84 74 80 74 72 V64"/>
-    <path d="M52 64 H90" stroke="#7DD3FC" stroke-opacity="0.85"/>
+    <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#sp_glowBot)"/>
+    <rect x="4.75" y="4.75" width="118.5" height="118.5" rx="27.25" fill="none" stroke="url(#sp_rimGrad)" stroke-width="1.8"/>
+  <g filter="url(#sp_elev)">
+    <!-- Main editorial document sheet with folded top-right dog-ear -->
+    <path d="M27 19 H71 L91 39 V99 C91 104 87 108 82 108 H36 C31 108 27 104 27 99 Z"
+          fill="url(#sp_cardGrad)" stroke="#38BDF8" stroke-opacity="0.48" stroke-width="2" stroke-linejoin="round"/>
+    <!-- Folded corner triangle -->
+    <path d="M71 19 V33 C71 36.3 73.7 39 77 39 H91 Z" fill="#2B446E"/>
+    <path d="M71 19 L91 39" stroke="#38BDF8" stroke-opacity="0.48" stroke-width="1.5"/>
+
+    <!-- Editorial H1 accent bar -->
+    <rect x="37" y="30" width="25" height="6.2" rx="3.1" fill="url(#sp_accentGrad)"/>
+    <!-- Visual Hero / Diagram preview panel (clean asymmetric editorial layout, zero face pareidolia) -->
+    <rect x="37" y="42" width="44" height="24" rx="6" fill="url(#sp_accentGrad)" fill-opacity="0.20" stroke="url(#sp_accentGrad)" stroke-opacity="0.52" stroke-width="1.4"/>
+    <rect x="43" y="48" width="14" height="12" rx="3" fill="url(#sp_accentGrad)" fill-opacity="0.9"/>
+    <rect x="61" y="48.5" width="14" height="4.2" rx="2.1" fill="url(#sp_secGrad)" fill-opacity="0.92"/>
+    <rect x="61" y="55.2" width="10" height="4.2" rx="2.1" fill="url(#sp_accentGrad)" fill-opacity="0.55"/>
+
+    <!-- Crisp typographic body bars -->
+    <rect x="37" y="74" width="38" height="4.8" rx="2.4" fill="#F8FAFC" fill-opacity="0.34"/>
+    <rect x="37" y="84" width="27" height="4.8" rx="2.4" fill="#F8FAFC" fill-opacity="0.34"/>
+    <rect x="37" y="94" width="19" height="4.8" rx="2.4" fill="#F8FAFC" fill-opacity="0.34"/>
+
+    <!-- Luminous craft & lint verification seal (lower-right anchor, unmistakable at 32px) -->
+    <circle cx="88" cy="88" r="21.5" fill="#0C1322"/>
+    <circle cx="88" cy="88" r="18" fill="url(#sp_secGrad)"/>
+    <path d="M80 88.5 L85.5 94 L97 82" fill="none" stroke="#07131E" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
-  <rect x="26" y="34" width="22" height="20" rx="6" fill="url(#sp_accentGrad)"/>
-  <rect x="26" y="74" width="22" height="20" rx="6" fill="#1E293B" stroke="#22D3EE" stroke-width="2.8"/>
-  <rect x="78" y="54" width="24" height="20" rx="6" fill="url(#sp_accentGrad)"/>
-  <circle cx="37" cy="44" r="3" fill="#0B1120"/>
-  <circle cx="90" cy="64" r="3.2" fill="#0B1120"/>
-  <circle cx="64" cy="64" r="4" fill="#7DD3FC"/>
   </g>
-  <text x="96" y="366" font-family="Segoe UI,Inter,Helvetica,Arial,sans-serif" font-size="76" font-weight="800" letter-spacing="-1.5" fill="#f8fafc">readme-craft</text>
-  <text x="96" y="424" font-family="Segoe UI,Inter,Helvetica,Arial,sans-serif" font-size="27" font-weight="400" fill="#94a3b8">High-conversion, timeout-free GitHub README kit &amp; cross-CLI Agent Skill</text>
-  <rect x="96" y="478" width="289" height="42" rx="21" fill="#131C31" stroke="#38BDF8" stroke-opacity="0.45" stroke-width="1.5"/>
-  <text x="240" y="505" text-anchor="middle" font-family="Segoe UI,Inter,Helvetica,Arial,sans-serif" font-size="18" font-weight="600" fill="#7DD3FC">Archify Dual-Theme SVGs</text>
-  <rect x="403" y="478" width="245" height="42" rx="21" fill="#131C31" stroke="#38BDF8" stroke-opacity="0.45" stroke-width="1.5"/>
-  <text x="525" y="505" text-anchor="middle" font-family="Segoe UI,Inter,Helvetica,Arial,sans-serif" font-size="18" font-weight="600" fill="#7DD3FC">Zero-Timeout Badges</text>
-  <rect x="666" y="478" width="267" height="42" rx="21" fill="#131C31" stroke="#38BDF8" stroke-opacity="0.45" stroke-width="1.5"/>
-  <text x="799" y="505" text-anchor="middle" font-family="Segoe UI,Inter,Helvetica,Arial,sans-serif" font-size="18" font-weight="600" fill="#7DD3FC">4 Bilingual Templates</text>
-  <rect x="951" y="478" width="179" height="42" rx="21" fill="#131C31" stroke="#38BDF8" stroke-opacity="0.45" stroke-width="1.5"/>
-  <text x="1040" y="505" text-anchor="middle" font-family="Segoe UI,Inter,Helvetica,Arial,sans-serif" font-size="18" font-weight="600" fill="#7DD3FC">GitHub Action</text>
+  <text x="96" y="366" font-family="Segoe UI,Inter,Helvetica,Arial,sans-serif" font-size="76" font-weight="800" letter-spacing="-1.5" fill="#F8FAFC">readme-craft</text>
+  <text x="96" y="424" font-family="Segoe UI,Inter,Helvetica,Arial,sans-serif" font-size="27" font-weight="400" fill="#94A3B8">High-conversion, timeout-free GitHub README kit &amp; cross-CLI Agent Skill</text>
+  <rect x="96" y="478" width="289" height="42" rx="21" fill="#152036" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="1.5"/>
+  <text x="240" y="505" text-anchor="middle" font-family="Segoe UI,Inter,Helvetica,Arial,sans-serif" font-size="18" font-weight="600" fill="#BAE6FD">Archify Dual-Theme SVGs</text>
+  <rect x="403" y="478" width="245" height="42" rx="21" fill="#152036" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="1.5"/>
+  <text x="525" y="505" text-anchor="middle" font-family="Segoe UI,Inter,Helvetica,Arial,sans-serif" font-size="18" font-weight="600" fill="#BAE6FD">Zero-Timeout Badges</text>
+  <rect x="666" y="478" width="267" height="42" rx="21" fill="#152036" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="1.5"/>
+  <text x="799" y="505" text-anchor="middle" font-family="Segoe UI,Inter,Helvetica,Arial,sans-serif" font-size="18" font-weight="600" fill="#BAE6FD">4 Bilingual Templates</text>
+  <rect x="951" y="478" width="179" height="42" rx="21" fill="#152036" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="1.5"/>
+  <text x="1040" y="505" text-anchor="middle" font-family="Segoe UI,Inter,Helvetica,Arial,sans-serif" font-size="18" font-weight="600" fill="#BAE6FD">GitHub Action</text>
 </svg>

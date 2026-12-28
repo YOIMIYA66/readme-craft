@@ -1,35 +1,68 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="readme-craft">
   <title>readme-craft</title>
   <defs>
-    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#131C31"/>
-      <stop offset="55%" stop-color="#0B1120"/>
-      <stop offset="100%" stop-color="#060913"/>
+    <linearGradient id="d_bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#152036"/>
+      <stop offset="55%" stop-color="#0C1322"/>
+      <stop offset="100%" stop-color="#070B14"/>
     </linearGradient>
-    <linearGradient id="rimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.6"/>
-      <stop offset="100%" stop-color="#1E293B" stop-opacity="0.9"/>
+    <linearGradient id="d_cardGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E2D47"/>
+      <stop offset="100%" stop-color="#131D31"/>
     </linearGradient>
-    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+    <linearGradient id="d_rimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#1E293B" stop-opacity="0.85"/>
+    </linearGradient>
+    <linearGradient id="d_accentGrad" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#22D3EE"/>
       <stop offset="100%" stop-color="#0284C7"/>
     </linearGradient>
-    <radialGradient id="glowTop" cx="28%" cy="22%" r="60%">
-      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.22"/>
+    <linearGradient id="d_secGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#0EA5E9"/>
+    </linearGradient>
+    <radialGradient id="d_glowTop" cx="24%" cy="18%" r="58%">
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.18"/>
       <stop offset="100%" stop-color="#22D3EE" stop-opacity="0"/>
     </radialGradient>
+    <radialGradient id="d_glowBot" cx="82%" cy="84%" r="54%">
+      <stop offset="0%" stop-color="#6366F1" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#6366F1" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="d_elev" x="-16%" y="-16%" width="132%" height="136%">
+      <feDropShadow dx="0" dy="2.5" stdDeviation="3" flood-color="#000000" flood-opacity="0.38"/>
+    </filter>
   </defs>
-  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#bgGrad)" stroke="url(#rimGrad)" stroke-width="2"/>
-  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#glowTop)"/>
-  <g fill="none" stroke="url(#accentGrad)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M40 44 H74 C82 44 86 48 86 56 V62"/>
-    <path d="M40 84 H62 C70 84 74 80 74 72 V64"/>
-    <path d="M52 64 H90" stroke="#7DD3FC" stroke-opacity="0.85"/>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#d_bgGrad)"/>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#d_glowTop)"/>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#d_glowBot)"/>
+  <rect x="4.75" y="4.75" width="118.5" height="118.5" rx="27.25" fill="none" stroke="url(#d_rimGrad)" stroke-width="1.8"/>
+  <rect x="6.5" y="6.5" width="115" height="115" rx="25.5" fill="none" stroke="#E2E8F0" stroke-opacity="0.10" stroke-width="1"/>
+  <g filter="url(#d_elev)">
+    <!-- Main editorial document sheet with folded top-right dog-ear -->
+    <path d="M27 19 H71 L91 39 V99 C91 104 87 108 82 108 H36 C31 108 27 104 27 99 Z"
+          fill="url(#d_cardGrad)" stroke="#38BDF8" stroke-opacity="0.48" stroke-width="2" stroke-linejoin="round"/>
+    <!-- Folded corner triangle -->
+    <path d="M71 19 V33 C71 36.3 73.7 39 77 39 H91 Z" fill="#2B446E"/>
+    <path d="M71 19 L91 39" stroke="#38BDF8" stroke-opacity="0.48" stroke-width="1.5"/>
+
+    <!-- Editorial H1 accent bar -->
+    <rect x="37" y="30" width="25" height="6.2" rx="3.1" fill="url(#d_accentGrad)"/>
+    <!-- Visual Hero / Diagram preview panel (clean asymmetric editorial layout, zero face pareidolia) -->
+    <rect x="37" y="42" width="44" height="24" rx="6" fill="url(#d_accentGrad)" fill-opacity="0.20" stroke="url(#d_accentGrad)" stroke-opacity="0.52" stroke-width="1.4"/>
+    <rect x="43" y="48" width="14" height="12" rx="3" fill="url(#d_accentGrad)" fill-opacity="0.9"/>
+    <rect x="61" y="48.5" width="14" height="4.2" rx="2.1" fill="url(#d_secGrad)" fill-opacity="0.92"/>
+    <rect x="61" y="55.2" width="10" height="4.2" rx="2.1" fill="url(#d_accentGrad)" fill-opacity="0.55"/>
+
+    <!-- Crisp typographic body bars -->
+    <rect x="37" y="74" width="38" height="4.8" rx="2.4" fill="#F8FAFC" fill-opacity="0.34"/>
+    <rect x="37" y="84" width="27" height="4.8" rx="2.4" fill="#F8FAFC" fill-opacity="0.34"/>
+    <rect x="37" y="94" width="19" height="4.8" rx="2.4" fill="#F8FAFC" fill-opacity="0.34"/>
+
+    <!-- Luminous craft & lint verification seal (lower-right anchor, unmistakable at 32px) -->
+    <circle cx="88" cy="88" r="21.5" fill="#0C1322"/>
+    <circle cx="88" cy="88" r="18" fill="url(#d_secGrad)"/>
+    <path d="M80 88.5 L85.5 94 L97 82" fill="none" stroke="#07131E" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
-  <rect x="26" y="34" width="22" height="20" rx="6" fill="url(#accentGrad)"/>
-  <rect x="26" y="74" width="22" height="20" rx="6" fill="#1E293B" stroke="#22D3EE" stroke-width="2.8"/>
-  <rect x="78" y="54" width="24" height="20" rx="6" fill="url(#accentGrad)"/>
-  <circle cx="37" cy="44" r="3" fill="#0B1120"/>
-  <circle cx="90" cy="64" r="3.2" fill="#0B1120"/>
-  <circle cx="64" cy="64" r="4" fill="#7DD3FC"/>
 </svg>

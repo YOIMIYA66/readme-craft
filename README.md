@@ -1,6 +1,10 @@
 <div align="center">
 
-<img src="docs/assets/icon.svg" alt="readme-craft logo" width="80" height="80" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/icon-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/icon-light.svg" />
+  <img src="docs/assets/icon-light.svg" alt="readme-craft logo" width="84" height="84" />
+</picture>
 
 # readme-craft
 
@@ -101,9 +105,9 @@ readme-craft init --target . --template flagship-visual --bilingual --dry-run
 # 2. One-command migration: convert legacy img.shields.io/badge/... URLs in README.md to local SVGs
 readme-craft badges --migrate README.md --out-dir docs/assets/badges --dry-run
 
-# 3. Generate a 128x128 logo, 32px Light/Dark comparison gallery & 1280x640 Social Preview
-readme-craft icon --preset flow --palette cyan --label "MyTool" \
-  --gallery-html .tmp/gallery.html --social-preview docs/assets/social-preview.svg
+# 3. Generate a dual-theme (Light + Dark) 128x128 logo, 32px comparison gallery & Social Preview
+readme-craft icon --preset readme --palette cyan --surface both --label "MyTool" \
+  --out docs/assets/icon --gallery-html .tmp/gallery.html --social-preview docs/assets/social-preview.svg
 
 # 4. Export Camo-safe dual-theme animated-flow SVGs from Archify & emit <picture>
 readme-craft archify workflow .archify/flow.json docs/assets/workflow --theme both --animate-flow
@@ -178,7 +182,7 @@ We avoid reinventing specialized tools—delegate directly to these upstreams wh
 | :--- | :--- | :--- |
 | `init` / `scripts/init_readme.py` | `--target`, `--template`, `--bilingual`, `--icon-preset`, `--palette`, `--with-llms-txt`, `--force`, `--dry-run` | Auto-detect repo metadata & scaffold README, icon, and Tier-1 badges |
 | `badges` / `scripts/make_badges.py` | `--manifest`, `--migrate <README>`, `--list-icons`, `--label`, `--message`, `--color`, `--style`, `--icon`, `--emit`, `--dry-run` | Offline crisp SVG badges, 20 built-in icons & one-command `shields.io` migration |
-| `icon` / `scripts/make_icon.py` | `--preset` (8 styles), `--palette` (6 themes), `--lockup-stem`, `--gallery-html`, `--social-preview`, `--pills`, `--dry-run` | 128×128 Squircle logos, dual-theme lockups, 32px Light/Dark gallery & 1280×640 Social Preview |
+| `icon` / `scripts/make_icon.py` | `--preset` (9 styles), `--palette` (6 themes), `--surface {dark,light,both}`, `--lockup-stem`, `--gallery-html`, `--social-preview`, `--dry-run` | Light & Dark 128×128 Squircle logos, dual-theme lockups, 32px gallery & 1280×640 Social Preview |
 | `contributors` / `scripts/make_contributors.py` | `--repo` / `--input`, `--mode {grid,maintainers}`, `--columns`, `--limit`, `--theme {universal,light,dark,both}`, `--refresh`, `--dry-run` | Self-hosted circular base64 avatar walls with incremental cache reuse |
 | `star-history` / `scripts/make_star_history.py` | `--repo` / `--input`, `--theme {both,light,dark}`, `--accent`, `--max-samples`, `--out`, `--dry-run` | Zero-timeout self-hosted hand-drawn dual-theme Star History SVGs |
 | `archify` / `scripts/archify_bridge.py` | `<type> <spec> <out_stem>`, `--theme {both,light,dark}`, `--animate-flow`, `--mobile-stem`, `--alt`, `--caption`, `--dry-run`, `--json` | Upstream `archify export-svg` wrapper + Camo/CSP audit + `<picture>` emitter |

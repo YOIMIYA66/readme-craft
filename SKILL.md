@@ -59,10 +59,10 @@ Read `<skill-dir>/docs/UPSTREAM_ECOSYSTEM.md`, `<skill-dir>/docs/BADGE_STRATEGY.
 2. **Logos & Icons (route by need — do not reinvent specialized upstreams):**
    - **Expressive Mascot or luminous 2.5D App Icon PNG** (image-model available): delegate to upstream `s1dashu/ip-as-logo-skill`.
    - **Full custom UI icon pack matching repo CSS tokens**: delegate to upstream `sergiobanhos/generate-icons`.
-   - **Instant offline geometric vector icon, Hero lockup, 32px comparison gallery, or 1280×640 Social Preview**:
+   - **Instant offline dual-surface (Light + Dark) geometric vector icon, Hero lockup, 32px comparison gallery, or 1280×640 Social Preview**:
      ```bash
-     python <skill-dir>/scripts/make_icon.py --preset flow --palette cyan --label "<Project>" \
-       --out docs/assets/icon.svg --gallery-html .tmp/icon-gallery.html --social-preview docs/assets/social-preview.svg
+     python <skill-dir>/scripts/make_icon.py --preset readme --palette cyan --surface both --label "<Project>" \
+       --out docs/assets/icon --gallery-html .tmp/icon-gallery.html --social-preview docs/assets/social-preview.svg
      ```
 3. **Badges (3-tier timeout-free policy & one-command migration):**
    - **Migrate legacy static `img.shields.io/badge/...` links** in an existing README automatically:

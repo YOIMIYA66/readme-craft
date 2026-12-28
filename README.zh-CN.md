@@ -1,6 +1,10 @@
 <div align="center">
 
-<img src="docs/assets/icon.svg" alt="readme-craft logo" width="80" height="80" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/icon-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/icon-light.svg" />
+  <img src="docs/assets/icon-light.svg" alt="readme-craft logo" width="84" height="84" />
+</picture>
 
 # readme-craft
 
@@ -101,9 +105,9 @@ readme-craft init --target . --template flagship-visual --bilingual --dry-run
 # 2. 老仓库一键迁移：把 README.md 中所有静态 img.shields.io/badge/... 无损转为本地 SVG
 readme-craft badges --migrate README.md --out-dir docs/assets/badges --dry-run
 
-# 3. 生成 128x128 矢量 Logo、32px 亮暗对比画廊 HTML 与 1280x640 GitHub 社交封面图
-readme-craft icon --preset flow --palette cyan --label "MyTool" \
-  --gallery-html .tmp/gallery.html --social-preview docs/assets/social-preview.svg
+# 3. 生成亮/暗双背景 128x128 矢量 Logo、32px 对比画廊 HTML 与 1280x640 GitHub 社交封面图
+readme-craft icon --preset readme --palette cyan --surface both --label "MyTool" \
+  --out docs/assets/icon --gallery-html .tmp/gallery.html --social-preview docs/assets/social-preview.svg
 
 # 4. 调用上游 Archify 导出亮暗双主题动效 SVG、校验 Camo 安全并输出 <picture>
 readme-craft archify workflow .archify/flow.json docs/assets/workflow --theme both --animate-flow
@@ -178,7 +182,7 @@ git clone https://github.com/YOIMIYA66/readme-craft.git ~/.gemini/config/skills/
 | :--- | :--- | :--- |
 | `init` / `scripts/init_readme.py` | `--target`, `--template`, `--bilingual`, `--icon-preset`, `--palette`, `--with-llms-txt`, `--force`, `--dry-run` | 自动探测仓库元数据，一键初始化模板、Logo 与本地徽章 |
 | `badges` / `scripts/make_badges.py` | `--manifest`, `--migrate <README>`, `--list-icons`, `--label`, `--message`, `--color`, `--style`, `--icon`, `--emit`, `--dry-run` | 离线 crisp SVG 徽章、20 枚内置图标与 `shields.io` 一键迁移 |
-| `icon` / `scripts/make_icon.py` | `--preset`（8 款）, `--palette`（6 套）, `--lockup-stem`, `--gallery-html`, `--social-preview`, `--pills`, `--dry-run` | 128×128 矢量 Logo、亮暗横幅、32px 对比画廊与 1280×640 社交封面图 |
+| `icon` / `scripts/make_icon.py` | `--preset`（9 款）, `--palette`（6 套）, `--surface {dark,light,both}`, `--lockup-stem`, `--gallery-html`, `--social-preview`, `--dry-run` | 亮/暗双背景 128×128 矢量 Logo、亮暗横幅、32px 对比画廊与 1280×640 社交封面图 |
 | `contributors` / `scripts/make_contributors.py` | `--repo` / `--input`, `--mode {grid,maintainers}`, `--columns`, `--limit`, `--theme {universal,light,dark,both}`, `--refresh`, `--dry-run` | 自托管圆形 Base64 头像墙（支持增量缓存与 `[bot]` 自动过滤） |
 | `star-history` / `scripts/make_star_history.py` | `--repo` / `--input`, `--theme {both,light,dark}`, `--accent`, `--max-samples`, `--out`, `--dry-run` | 零超时自托管手绘风亮暗双主题 Star History SVG |
 | `archify` / `scripts/archify_bridge.py` | `<type> <spec> <out_stem>`, `--theme {both,light,dark}`, `--animate-flow`, `--mobile-stem`, `--alt`, `--caption`, `--dry-run`, `--json` | 桥接上游 `archify export-svg`，自动审计 Camo 安全并输出 `<picture>` |

@@ -8,8 +8,8 @@ All notable changes to `readme-craft` are documented in this file.
 - **Shields.io migration & 20 built-in icons (`scripts/make_badges.py`)**:
   - `--migrate <README.md>` parses static `img.shields.io/badge/...` & `/static/v1` URLs, generates local crisp `flat-square` SVGs, and rewrites links in place (supports `--dry-run`).
   - 20 clean-room built-in 24×24 geometric dev icons (`--list-icons`, `--icon terminal|shield|...`).
-- **Upgraded icon & Social Preview suite (`scripts/make_icon.py`)**:
-  - Added 3 new geometric presets (`dotgrid`, `prism`, `orbit`) for 8 total presets.
+- **Upgraded dual-surface icon & Social Preview suite (`scripts/make_icon.py`)**:
+  - Added 4 new presets (`readme`, `dotgrid`, `prism`, `orbit`) for 9 total presets, plus paired Light/Dark surface palettes (`--surface dark|light|both`, `--palette cyan|emerald|amber|violet|rose`) with surface-scoped SVG IDs.
   - Added `--gallery-html` (self-contained Light + Dark 128px/64px/32px silhouette comparison sheet).
   - Added `--social-preview` (1280×640 GitHub Social Preview banner SVG).
 - **Self-hosted hand-drawn Star History generator (`scripts/make_star_history.py`)**:

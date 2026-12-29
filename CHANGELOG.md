@@ -2,6 +2,14 @@
 
 All notable changes to `readme-craft` are documented in this file.
 
+## [1.5.1] - 2026-12-29
+
+### Changed
+- **PyPI Distribution Name (`readme-craft-kit`)**: Published the PyPI package under `readme-craft-kit` (`pip install readme-craft-kit`) to avoid PyPI's similarity collision with an unrelated `readmecraft` package, while keeping the installed CLI entrypoint (`readme-craft`) and Python module (`readme_craft`) unchanged.
+
+### Fixed
+- **Cross-Platform Path Resolution (`scripts/lint_readme.py`)**: Resolved `repo_root` and inspected paths consistently in `audit_single_readme()`, `audit_referenced_svgs()`, and `audit_bilingual_parity()`, fixing `Path.relative_to()` failures on Windows 8.3 short paths (`RUNNER~1`) and macOS `/var -> /private/var` temp symlinks.
+
 ## [1.5.0] - 2026-12-29
 
 ### Added

@@ -123,11 +123,11 @@
 
 ## 开箱即用的零依赖 CLI 与 GitHub Action
 
-全部脚本仅依赖 **Python 3.10+ 标准库**（`dependencies = []`）。支持免克隆直接从 GitHub 安装独立 Wheel（`pip install git+https://github.com/YOIMIYA66/readme-craft.git`）、单文件直跑，或 4 行接入 GitHub Actions：
+全部脚本仅依赖 **Python 3.10+ 标准库**（`dependencies = []`）。支持直接通过 PyPI 安装独立 Wheel（`pip install readme-craft-kit`，安装后直接运行 `readme-craft` 命令）、单文件直跑，或 4 行接入 GitHub Actions：
 
 ```bash
 # 0. 安装独立零依赖 CLI 并体检本机可选工具链
-pip install git+https://github.com/YOIMIYA66/readme-craft.git
+pip install readme-craft-kit
 readme-craft doctor
 
 # 1. 给本地或任意远程 GitHub 仓库打 0-100 分体检，并安全自动修复机械问题

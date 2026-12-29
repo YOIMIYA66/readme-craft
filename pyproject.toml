@@ -3,8 +3,8 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "readme-craft"
-version = "1.5.0"
+name = "readme-craft-kit"
+version = "1.5.1"
 description = "High-conversion, timeout-free GitHub README kit — 15 zero-dependency commands (score, fix, lint, scan, init, sync, badges, icon, banner, gif, contributors, star-history, archify, doctor, mcp), 7 bilingual templates, interactive Studio, stdio MCP server, and Archify dual-theme SVGs."
 readme = "README.md"
 license = { text = "MIT" }

@@ -123,11 +123,11 @@ Every template ships in both **English (`README.md`)** and **Simplified Chinese 
 
 ## Turnkey Zero-Dependency CLI & GitHub Action
 
-All scripts require only **Python 3.10+ standard library** (`dependencies = []`). Install directly from GitHub as a standalone wheel (`pip install git+https://github.com/YOIMIYA66/readme-craft.git`), run scripts locally, or add our Composite GitHub Action in 4 lines.
+All scripts require only **Python 3.10+ standard library** (`dependencies = []`). Install from PyPI (`pip install readme-craft-kit`, exposes the `readme-craft` CLI), run scripts locally, or add our Composite GitHub Action in 4 lines.
 
 ```bash
 # 0. Install standalone zero-dependency CLI & check optional local toolchains
-pip install git+https://github.com/YOIMIYA66/readme-craft.git
+pip install readme-craft-kit
 readme-craft doctor
 
 # 1. Score any local or remote GitHub README (0-100 across 6 dimensions) & safely auto-fix

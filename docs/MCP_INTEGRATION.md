@@ -9,8 +9,8 @@ Connect **`readme-craft mcp`** (zero-dependency Python 3.10+ stdio JSON-RPC 2.0 
 Install the zero-dependency CLI (requires only Python 3.10+ stdlib):
 
 ```bash
-# From PyPI (once published) or directly from GitHub:
-pip install git+https://github.com/YOIMIYA66/readme-craft.git
+# From PyPI (installs the `readme-craft` CLI command):
+pip install readme-craft-kit
 
 # Smoke-test the MCP tool catalog (exits 0 with 6 JSON tool definitions):
 readme-craft mcp --list-tools

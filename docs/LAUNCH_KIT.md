@@ -43,7 +43,7 @@ archify
 
 1. **Register Pending Publisher on PyPI:**
    - Open [PyPI Publishing Settings](https://pypi.org/manage/account/publishing/) -> **Add a new pending publisher**:
-     - **PyPI Project Name:** `readme-craft`
+     - **PyPI Project Name:** `readme-craft-kit` *(installs the `readme-craft` CLI command)*
      - **Owner:** `YOIMIYA66`
      - **Repository name:** `readme-craft`
      - **Workflow name:** `release.yml`
@@ -54,10 +54,10 @@ archify
 3. **Tag, Release & Verify Clean Install:**
    - Ensure `pyproject.toml` and `readme_craft/__init__.py` match the release tag, then push the tag:
      ```bash
-     git tag v1.5.0
-     git push origin v1.5.0
+     git tag v1.5.1
+     git push origin v1.5.1
      ```
-   - Watch the `Release` workflow (`build-and-verify` clean-venv wheel smoke test -> `publish-pypi`) and confirm `pip install readme-craft && readme-craft --version` works outside the repo.
+   - Watch the `Release` workflow (`build-and-verify` clean-venv wheel smoke test -> `publish-pypi`) and confirm `pip install readme-craft-kit && readme-craft --version` works outside the repo.
 
 ---
 
@@ -119,7 +119,7 @@ readme-craft is a pure Python 3.10+ stdlib-only toolkit (dependencies = []) dist
 4. A zero-dependency stdio MCP server (`readme-craft mcp`) and cross-CLI Agent Skill (`SKILL.md`).
 
 Try scoring any public repo without modifying anything:
-  pip install git+https://github.com/YOIMIYA66/readme-craft.git
+  pip install readme-craft-kit
   readme-craft score .
   readme-craft fix . --dry-run
 
@@ -152,7 +152,7 @@ I got tired of debugging broken `shields.io` badges behind GitHub Camo, SVG CSP 
 
 ### Quick try
 ```bash
-pip install git+https://github.com/YOIMIYA66/readme-craft.git
+pip install readme-craft-kit
 readme-craft score .
 readme-craft lint . --strict
 ```
@@ -194,7 +194,7 @@ https://github.com/YOIMIYA66/readme-craft
 
 ### 试用命令
 ```bash
-pip install git+https://github.com/YOIMIYA66/readme-craft.git
+pip install readme-craft-kit
 readme-craft score .
 readme-craft fix . --dry-run
 ```

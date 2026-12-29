@@ -53,7 +53,7 @@ class TestMCPProtocol(unittest.TestCase):
         res = resp_supported["result"]
         self.assertEqual(res["protocolVersion"], "2025-03-26")
         self.assertEqual(res["capabilities"], {"tools": {}})
-        self.assertEqual(res["serverInfo"], {"name": "readme-craft", "version": "1.5.0"})
+        self.assertEqual(res["serverInfo"], {"name": "readme-craft", "version": "1.5.1"})
 
         resp_fallback = self.server.handle_message(
             {
@@ -150,7 +150,7 @@ class TestMCPTools(unittest.TestCase):
     def test_scan_repo_on_this_repository(self) -> None:
         resp, data = _call_tool(self.server, "scan_repo", {"path": str(REPO_ROOT), "probe_cli": False})
         self.assertFalse(resp["result"]["isError"])
-        self.assertEqual(data["name"], "readme-craft")
+        self.assertEqual(data["name"], "readme-craft-kit")
         self.assertEqual(data["license"], "MIT")
         self.assertTrue(data["zero_deps"])
         self.assertIn("README.md", data["existing_readmes"])
@@ -413,7 +413,7 @@ class TestMCPStreamAndCLI(unittest.TestCase):
             check=False,
         )
         self.assertEqual(proc_ver.returncode, 0)
-        self.assertEqual(proc_ver.stdout.strip(), "readme-craft 1.5.0")
+        self.assertEqual(proc_ver.stdout.strip(), "readme-craft 1.5.1")
 
     def test_real_stdio_subprocess_roundtrip(self) -> None:
         stdin_payload = (

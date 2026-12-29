@@ -11,10 +11,17 @@ permissions:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
+        os: [ubuntu-latest]
         python-version: ["3.10", "3.11", "3.12", "3.13"]
+        include:
+          - os: windows-latest
+            python-version: "3.12"
+          - os: macos-latest
+            python-version: "3.12"
     steps:
       - uses: actions/checkout@v4
 
@@ -31,14 +38,49 @@ jobs:
           python -m readme_craft.cli --version
           python -m readme_craft.cli badges --list-icons
 
+  wheel-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build and install wheel into isolated venv
+        shell: bash
+        run: |
+          python -m venv "$RUNNER_TEMP/wheel-venv"
+          "$RUNNER_TEMP/wheel-venv/bin/python" -m pip install --upgrade pip "setuptools>=68"
+          "$RUNNER_TEMP/wheel-venv/bin/python" -m pip install --no-build-isolation --no-deps "$GITHUB_WORKSPACE"
+
+      - name: Verify non-editable wheel install outside repo checkout
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          "$RUNNER_TEMP/wheel-venv/bin/readme-craft" --version
+          "$RUNNER_TEMP/wheel-venv/bin/readme-craft" init --target "$RUNNER_TEMP/smoke" --template flagship-visual --bilingual --dry-run
+          "$RUNNER_TEMP/wheel-venv/bin/readme-craft" lint "$GITHUB_WORKSPACE" --strict
+          "$RUNNER_TEMP/wheel-venv/bin/readme-craft" score "$GITHUB_WORKSPACE" --min-score 95
+          "$RUNNER_TEMP/wheel-venv/bin/readme-craft" fix "$GITHUB_WORKSPACE" --dry-run
+
   dogfood-action:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Dogfood Composite GitHub Action
+      - name: Dogfood Composite GitHub Action (sync-check)
         uses: ./
         with:
           path: "."
+          mode: "sync-check"
           strict: "true"
           format: "github"
+
+      - name: Dogfood Composite GitHub Action (score)
+        uses: ./
+        with:
+          path: "."
+          mode: "score"
+          min-score: "95"

@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 454" width="1120" height="454" role="img" aria-label="改造前 · 典型开源 README vs 改造后 · 经 readme-craft 工程化">
+  <defs>
+    <linearGradient id="rc-cover-grad-dark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e1b4b"/>
+    </linearGradient>
+    <linearGradient id="rc-accent-dark" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#06b6d4"/>
+      <stop offset="100%" stop-color="#6366f1"/>
+    </linearGradient>
+  </defs>
+
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Helvetica, Arial, sans-serif">
+    <!-- Outer canvas -->
+    <rect x="1" y="1" width="1118" height="452" rx="16" fill="#0d1117" stroke="#30363d" stroke-width="1.5"/>
+
+    <!-- LEFT CARD: BEFORE -->
+    <rect x="22" y="22" width="486" height="374" rx="12" fill="#161b22" stroke="#7f1d1d" stroke-width="1.5"/>
+    <circle cx="42" cy="46" r="5" fill="#f87171"/>
+    <text x="55" y="50" font-size="13" font-weight="700" fill="#f0f6fc">改造前 · 典型开源 README</text>
+    <rect x="374" y="33" width="118" height="24" rx="12" fill="#2d1519" stroke="#7f1d1d" stroke-width="1"/>
+    <text x="433" y="49" text-anchor="middle" font-size="11.5" font-weight="700" fill="#f87171">54 / 100 · D</text>
+
+    <!-- Simulated broken README preview -->
+    <rect x="38" y="68" width="454" height="270" rx="8" fill="#12171f" stroke="#30363d" stroke-width="1"/>
+
+    <!-- Heavy mismatched dark-box icon sticker + plain H1 -->
+    <rect x="54" y="84" width="42" height="42" rx="10" fill="#090d16" stroke="#334155" stroke-width="1.5"/>
+    <circle cx="75" cy="105" r="11" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="3 2"/>
+    <text x="108" y="102" font-size="16" font-weight="700" fill="#f0f6fc">acme-cli</text>
+    <text x="108" y="119" font-size="11" fill="#6e7681">死黑贴纸图标 · 纯文本长墙</text>
+
+    <!-- Broken shields row -->
+    <rect x="54" y="138" width="136" height="21" rx="4" fill="#2d1519" stroke="#7f1d1d" stroke-width="1" stroke-dasharray="3 2"/>
+    <text x="122" y="152" text-anchor="middle" font-size="10.5" font-weight="600" fill="#f87171">✕ shields.io 超时...</text>
+    <rect x="198" y="138" width="96" height="21" rx="4" fill="#2d1519" stroke="#7f1d1d" stroke-width="1" stroke-dasharray="3 2"/>
+    <text x="246" y="152" text-anchor="middle" font-size="10.5" font-weight="600" fill="#f87171">✕ Camo 502</text>
+    <rect x="302" y="138" width="124" height="21" rx="4" fill="#2b2112" stroke="#78350f" stroke-width="1"/>
+    <text x="364" y="152" text-anchor="middle" font-size="10.5" font-weight="600" fill="#fbbf24">⚠ 虚假零依赖</text>
+
+    <!-- Harsh white-box diagram clash -->
+    <rect x="54" y="170" width="422" height="72" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <rect x="74" y="186" width="84" height="24" rx="4" fill="#f1f5f9" stroke="#64748b" stroke-width="1"/>
+    <text x="116" y="202" text-anchor="middle" font-size="10.5" fill="#1e293b">Input</text>
+    <line x1="158" y1="198" x2="210" y2="198" stroke="#64748b" stroke-width="1.5"/>
+    <rect x="210" y="186" width="92" height="24" rx="4" fill="#f1f5f9" stroke="#64748b" stroke-width="1"/>
+    <text x="256" y="202" text-anchor="middle" font-size="10.5" fill="#1e293b">Process</text>
+    <line x1="302" y1="198" x2="354" y2="198" stroke="#64748b" stroke-width="1.5"/>
+    <rect x="354" y="186" width="92" height="24" rx="4" fill="#f1f5f9" stroke="#64748b" stroke-width="1"/>
+    <text x="400" y="202" text-anchor="middle" font-size="10.5" fill="#1e293b">Output</text>
+    <text x="265" y="232" text-anchor="middle" font-size="10.5" font-weight="600" fill="#b91c1c">白底 Mermaid 架构图（暗色模式刺眼）</text>
+
+    <!-- Bloated GIF + path leak rows -->
+    <rect x="54" y="253" width="422" height="32" rx="6" fill="#2b2112" stroke="#78350f" stroke-width="1"/>
+    <text x="68" y="273" font-size="11" font-weight="600" fill="#fbbf24">⚠ raw-demo.gif · 14.8 MB（超过 10 MB 限额）</text>
+
+    <rect x="54" y="294" width="422" height="32" rx="6" fill="#2d1519" stroke="#7f1d1d" stroke-width="1"/>
+    <text x="68" y="314" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="600" fill="#f87171">✕ 泄露本机路径：C:\&lt;user&gt;\dev\token.env</text>
+
+    <!-- Left diagnostic chips -->
+    <rect x="43" y="354" width="104" height="24" rx="12" fill="#2d1519" stroke="#7f1d1d" stroke-width="1"/><text x="95" y="370" text-anchor="middle" font-size="11" font-weight="600" fill="#f87171">徽章超时</text>
+    <rect x="155" y="354" width="104" height="24" rx="12" fill="#2d1519" stroke="#7f1d1d" stroke-width="1"/><text x="207" y="370" text-anchor="middle" font-size="11" font-weight="600" fill="#f87171">暗色失效</text>
+    <rect x="267" y="354" width="104" height="24" rx="12" fill="#2d1519" stroke="#7f1d1d" stroke-width="1"/><text x="319" y="370" text-anchor="middle" font-size="11" font-weight="600" fill="#f87171">GIF 爆体积</text>
+    <rect x="379" y="354" width="104" height="24" rx="12" fill="#2d1519" stroke="#7f1d1d" stroke-width="1"/><text x="431" y="370" text-anchor="middle" font-size="11" font-weight="600" fill="#f87171">敏感泄露</text>
+
+    <!-- CENTER TRANSITION -->
+    <rect x="520" y="160" width="80" height="26" rx="13" fill="#0d2821" stroke="#065f46" stroke-width="1.2"/>
+    <text x="560" y="177" text-anchor="middle" font-size="12" font-weight="700" fill="#34d399">+44 分</text>
+    <circle cx="560" cy="218" r="22" fill="#0c2231" stroke="#075985" stroke-width="1.5"/>
+    <path d="M551 218 L569 218 M563 211 L570 218 L563 225" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="560" y="258" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10" font-weight="600" fill="#8b949e">score + fix</text>
+
+    <!-- RIGHT CARD: AFTER -->
+    <rect x="612" y="22" width="486" height="374" rx="12" fill="#161b22" stroke="#065f46" stroke-width="1.5"/>
+    <circle cx="632" cy="46" r="5" fill="#34d399"/>
+    <text x="645" y="50" font-size="13" font-weight="700" fill="#f0f6fc">改造后 · 经 readme-craft 工程化</text>
+    <rect x="964" y="33" width="118" height="24" rx="12" fill="#0d2821" stroke="#065f46" stroke-width="1"/>
+    <text x="1023" y="49" text-anchor="middle" font-size="11.5" font-weight="700" fill="#34d399">98 / 100 · S</text>
+
+    <!-- Simulated flagship README preview -->
+    <rect x="628" y="68" width="454" height="270" rx="8" fill="#11161f" stroke="#30363d" stroke-width="1"/>
+
+    <!-- Sleek Cover Banner + Frameless Brand Mark -->
+    <rect x="644" y="82" width="422" height="72" rx="8" fill="url(#rc-cover-grad-dark)" stroke="#1e293b" stroke-width="1"/>
+    <!-- Frameless 3-primitive geometric mark -->
+    <g transform="translate(662, 97)">
+      <path d="M4 21 L20 5 L36 21" fill="none" stroke="#06b6d4" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M10 31 L20 21 L30 31" fill="none" stroke="#6366f1" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="20" cy="36" r="2.6" fill="#10b981"/>
+    </g>
+    <text x="716" y="114" font-size="18" font-weight="800" fill="#f8fafc">acme-cli</text>
+    <text x="716" y="135" font-size="11" fill="#94a3b8">零依赖 · 双主题自托管 · 严格 CI 门禁</text>
+    <rect x="980" y="96" width="72" height="20" rx="10" fill="#0c2231" stroke="#075985" stroke-width="1"/>
+    <text x="1016" y="110" text-anchor="middle" font-size="10" font-weight="700" fill="#38bdf8">3.6 KB SVG</text>
+
+    <!-- Instant Offline flat-square badges -->
+    <rect x="644" y="164" width="66" height="20" rx="3" fill="#0d2821" stroke="#065f46" stroke-width="1"/>
+    <text x="677" y="178" text-anchor="middle" font-size="10.5" font-weight="700" fill="#34d399">✓ MIT</text>
+    <rect x="718" y="164" width="84" height="20" rx="3" fill="#0c2231" stroke="#075985" stroke-width="1"/>
+    <text x="760" y="178" text-anchor="middle" font-size="10.5" font-weight="700" fill="#38bdf8">Py 3.10+</text>
+    <rect x="810" y="164" width="90" height="20" rx="3" fill="#211533" stroke="#c084fc" stroke-opacity="0.4" stroke-width="1"/>
+    <text x="855" y="178" text-anchor="middle" font-size="10.5" font-weight="700" fill="#c084fc">零依赖</text>
+    <rect x="908" y="164" width="110" height="20" rx="3" fill="#0d2821" stroke="#065f46" stroke-width="1"/>
+    <text x="963" y="178" text-anchor="middle" font-size="10.5" font-weight="700" fill="#34d399">★ 评分 98·S</text>
+
+    <!-- Adaptive Archify dual-theme flow -->
+    <rect x="644" y="194" width="422" height="76" rx="8" fill="#0f141c" stroke="#30363d" stroke-width="1"/>
+    <rect x="662" y="208" width="106" height="28" rx="6" fill="#0c2231" stroke="#075985" stroke-width="1.2"/>
+    <text x="715" y="226" text-anchor="middle" font-size="11" font-weight="700" fill="#38bdf8">1. Scan Facts</text>
+    <path d="M772 222 L796 222 M791 218 L796 222 L791 226" fill="none" stroke="url(#rc-accent-dark)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="800" y="208" width="112" height="28" rx="6" fill="#211533" stroke="#c084fc" stroke-opacity="0.5" stroke-width="1.2"/>
+    <text x="856" y="226" text-anchor="middle" font-size="11" font-weight="700" fill="#c084fc">2. Brand + SVG</text>
+    <path d="M916 222 L940 222 M935 218 L940 222 L935 226" fill="none" stroke="url(#rc-accent-dark)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="944" y="208" width="104" height="28" rx="6" fill="#0d2821" stroke="#065f46" stroke-width="1.2"/>
+    <text x="996" y="226" text-anchor="middle" font-size="11" font-weight="700" fill="#34d399">3. Score + CI</text>
+    <text x="855" y="258" text-anchor="middle" font-size="10.5" font-weight="600" fill="#8b949e">Archify 双主题 &lt;picture&gt; 流程图（自动适配明暗）</text>
+
+    <!-- Verified stage & agent strip -->
+    <rect x="644" y="280" width="422" height="44" rx="6" fill="#0d2821" stroke="#065f46" stroke-width="1"/>
+    <text x="660" y="306" font-size="11" font-weight="600" fill="#34d399">✓ 15 KB Studio 舞台动图 · llms.txt · sync-check 绿灯</text>
+
+    <!-- Right verified chips -->
+    <rect x="633" y="354" width="104" height="24" rx="12" fill="#0d2821" stroke="#065f46" stroke-width="1"/><text x="685" y="370" text-anchor="middle" font-size="11" font-weight="600" fill="#34d399">0 超时徽章</text>
+    <rect x="745" y="354" width="104" height="24" rx="12" fill="#0d2821" stroke="#065f46" stroke-width="1"/><text x="797" y="370" text-anchor="middle" font-size="11" font-weight="600" fill="#34d399">明暗双主题</text>
+    <rect x="857" y="354" width="104" height="24" rx="12" fill="#0d2821" stroke="#065f46" stroke-width="1"/><text x="909" y="370" text-anchor="middle" font-size="11" font-weight="600" fill="#34d399">15 KB 舞台</text>
+    <rect x="969" y="354" width="104" height="24" rx="12" fill="#0d2821" stroke="#065f46" stroke-width="1"/><text x="1021" y="370" text-anchor="middle" font-size="11" font-weight="600" fill="#34d399">脱敏全绿</text>
+
+    <!-- Bottom bar -->
+    <line x1="22" y1="412" x2="1098" y2="412" stroke="#30363d" stroke-width="1"/>
+    <text x="30" y="436" font-size="12" fill="#8b949e">实测对比：单条命令即可自动体检并修复机械缺陷</text>
+    <rect x="748" y="420" width="348" height="24" rx="6" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+    <text x="922" y="436" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="600" fill="#38bdf8">$ readme-craft score . &amp;&amp; readme-craft fix .</text>
+  </g>
+</svg>

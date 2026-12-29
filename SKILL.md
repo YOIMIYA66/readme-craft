@@ -1,9 +1,9 @@
 ---
 name: readme-craft
-description: "Author, overhaul, or audit GitHub READMEs (README.md / README.zh-CN.md) using 7 proven templates (flagship-visual, ai-product-showcase, cli-launchpad, expressive-emoji, minimal-craft, portal-minimal, guide-runbook), 12 zero-dependency CLI tools (scan, init, badges, icon, banner, gif, contributors, star-history, archify, sync, doctor, lint), frameless Brand Marks + 1280x640 PNG Social Previews, <10 KB dual-theme Cover Banners, upstream Archify SVG/Story diagrams, Studio Narrative Stages & WebP/GIF/MP4 demos, marker-driven sync, and strict CI linting."
+description: "Author, overhaul, score, auto-fix, or audit GitHub READMEs (README.md / README.zh-CN.md) using 7 proven templates (flagship-visual, ai-product-showcase, cli-launchpad, expressive-emoji, minimal-craft, portal-minimal, guide-runbook), 14 zero-dependency CLI tools (score, fix, scan, init, badges, icon, banner, gif, contributors, star-history, archify, sync, doctor, lint), frameless Brand Marks + 1280x640 PNG Social Previews, <10 KB dual-theme Cover Banners, upstream Archify SVG/Story diagrams, Studio Narrative Stages & WebP/GIF/MP4 demos, marker-driven sync, and strict CI linting."
 license: MIT
 metadata:
-  version: "1.3.0"
+  version: "1.4.0"
   upstream: "archify, ip-as-logo-skill, generate-icons"
 ---
 
@@ -11,8 +11,8 @@ metadata:
 
 Build high-conversion, Camo-safe, Agent-Native GitHub `README.md` (and bilingual `README.zh-CN.md`) documentation using repo-evidenced facts, frameless Brand Marks & `< 10 KB` Cover Banners, upstream Archify dual-theme diagrams, Studio Narrative Stages, marker-driven syncing, and strict CI quality gates.
 
-Resolve `<skill-dir>` to the directory containing this loaded `SKILL.md` (which holds `scripts/`, `templates/`, and `docs/`). All 12 tools run via `readme-craft <cmd>` or `python <skill-dir>/scripts/<script>.py`:
-`scan` · `doctor` · `init` · `badges` · `icon` · `banner` · `gif` · `contributors` · `star-history` · `archify` · `sync` · `lint`.
+Resolve `<skill-dir>` to the directory containing this loaded `SKILL.md` (which holds `scripts/`, `templates/`, and `docs/`). All 14 tools run via `readme-craft <cmd>` or `python <skill-dir>/scripts/<script>.py`:
+`score` · `fix` · `scan` · `doctor` · `init` · `badges` · `icon` · `banner` · `gif` · `contributors` · `star-history` · `archify` · `sync` · `lint`.
 
 ## 1. Scan real repository facts & local toolchain first
 
@@ -114,7 +114,10 @@ Read `<skill-dir>/docs/BRAND_AND_LOGO_GUIDE.md`, `<skill-dir>/docs/UPSTREAM_ECOS
 ```bash
 python <skill-dir>/scripts/lint_readme.py <repo-root> --strict
 python <skill-dir>/scripts/sync_readme.py <repo-root> --check
+python <skill-dir>/scripts/score_readme.py <repo-root> --min-score 90
 python <skill-dir>/scripts/archify_bridge.py check-freshness <repo-root> --strict
+# Safe mechanical auto-fix (preview first):
+python <skill-dir>/scripts/fix_readme.py <repo-root> --dry-run
 # Optional PR annotations or online L3 link probe:
 python <skill-dir>/scripts/lint_readme.py <repo-root> --strict --format github
 python <skill-dir>/scripts/lint_readme.py <repo-root> --strict --check-links

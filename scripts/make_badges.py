@@ -269,6 +269,20 @@ def parse_static_shields_url(url: str) -> dict[str, str] | None:
     }
 
 
+def _replace_non_code_spans(line: str, replacer) -> str:
+    """Apply `replacer(segment)` only to non-inline-code, non-HTML-comment segments of a single line."""
+    # Split out inline code spans (`...`) and inline HTML comments (<!-- ... -->)
+    token_re = re.compile(r"(`+[^`]*`+|<!--.*?-->)")
+    parts = token_re.split(line)
+    out: list[str] = []
+    for idx, part in enumerate(parts):
+        if idx % 2 == 1:
+            out.append(part)
+        else:
+            out.append(replacer(part))
+    return "".join(out)
+
+
 def migrate_readme_badges(
     readme_path: Path,
     *,
@@ -277,21 +291,43 @@ def migrate_readme_badges(
     default_style: str = "flat-square",
     dry_run: bool = False,
 ) -> list[dict[str, Any]]:
-    """Replace static `img.shields.io` badge URLs in `readme_path` with self-hosted SVGs."""
+    """Replace static `img.shields.io` badge URLs in `readme_path` with self-hosted SVGs.
+
+    Skips fenced code blocks, inline code spans, HTML comments, `readme-craft:allow-shields`
+    lines, and `<!-- readme-craft-disable ... -->` suppressed scopes.
+    """
     original = readme_path.read_text(encoding="utf-8")
-    updated = original
     prefix = rel_prefix.replace("\\", "/").rstrip("/")
     migrated: list[dict[str, Any]] = []
     seen_urls: dict[str, str] = {}
     used_filenames: set[str] = set()
 
-    for match in STATIC_SHIELDS_URL_RE.finditer(original):
+    # Track fenced code blocks, multiline HTML comments, and inline suppressions
+    fence_re = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
+    disable_next_re = re.compile(r"<!--\s*readme-craft-disable-next-line\b([^>]*)-->", re.IGNORECASE)
+    disable_re = re.compile(r"<!--\s*readme-craft-disable\b(?!-next-line)([^>]*)-->", re.IGNORECASE)
+    enable_re = re.compile(r"<!--\s*readme-craft-enable\b([^>]*)-->", re.IGNORECASE)
+
+    def _suppresses_shields(raw_codes: str) -> bool:
+        tokens = [t.strip().lower() for t in re.split(r"[\s,]+", raw_codes.strip()) if t.strip()]
+        if not tokens:
+            return True
+        return any(t in ("*", "all", "badge/static-shields", "static-shields") for t in tokens)
+
+    in_fence = False
+    fence_char = ""
+    fence_len = 0
+    in_html_comment = False
+    file_disabled = False
+    disable_next = False
+
+    def _convert_match(match: re.Match[str]) -> str:
         raw_url = match.group(0)
         if raw_url in seen_urls:
-            continue
+            return seen_urls[raw_url]
         spec = parse_static_shields_url(raw_url)
         if not spec:
-            continue
+            return raw_url
 
         base_slug = slugify(f"{spec['label']}-{spec['message']}" if spec["label"] else spec["message"])[:64]
         filename = f"{base_slug}.svg"
@@ -315,7 +351,6 @@ def migrate_readme_badges(
 
         rel_target = f"{prefix}/{filename}" if prefix else filename
         seen_urls[raw_url] = rel_target
-        updated = updated.replace(raw_url, rel_target)
         migrated.append(
             {
                 "from": raw_url,
@@ -325,7 +360,72 @@ def migrate_readme_badges(
                 "message": spec["message"],
             }
         )
+        return rel_target
 
+    out_lines: list[str] = []
+    for raw_line in original.splitlines(keepends=True):
+        line_body = raw_line.rstrip("\r\n")
+        eol = raw_line[len(line_body) :]
+
+        fm = fence_re.match(line_body)
+        if fm:
+            marker, info = fm.group(1), fm.group(2).strip()
+            if not in_fence:
+                in_fence = True
+                fence_char = marker[0]
+                fence_len = len(marker)
+            elif marker[0] == fence_char and len(marker) >= fence_len and not info:
+                in_fence = False
+                fence_char = ""
+                fence_len = 0
+            out_lines.append(raw_line)
+            continue
+
+        if in_fence:
+            out_lines.append(raw_line)
+            continue
+
+        # Handle multiline HTML comment state
+        if in_html_comment:
+            if "-->" in line_body:
+                in_html_comment = False
+            out_lines.append(raw_line)
+            continue
+
+        # Check suppression directives (outside inline code)
+        no_inline = re.sub(r"`+[^`]*`+", "", line_body)
+        if disable_next_re.search(no_inline):
+            if any(_suppresses_shields(m.group(1)) for m in disable_next_re.finditer(no_inline)):
+                disable_next = True
+            out_lines.append(raw_line)
+            continue
+        if disable_re.search(no_inline):
+            if any(_suppresses_shields(m.group(1)) for m in disable_re.finditer(no_inline)):
+                file_disabled = True
+            out_lines.append(raw_line)
+            continue
+        if enable_re.search(no_inline):
+            if any(_suppresses_shields(m.group(1)) for m in enable_re.finditer(no_inline)):
+                file_disabled = False
+            out_lines.append(raw_line)
+            continue
+
+        line_suppressed = file_disabled or disable_next or ("readme-craft:allow-shields" in no_inline)
+        disable_next = False
+
+        if "<!--" in no_inline and "-->" not in no_inline.split("<!--", 1)[1]:
+            in_html_comment = True
+            out_lines.append(raw_line)
+            continue
+
+        if line_suppressed or "img.shields.io/" not in line_body.lower():
+            out_lines.append(raw_line)
+            continue
+
+        new_body = _replace_non_code_spans(line_body, lambda seg: STATIC_SHIELDS_URL_RE.sub(_convert_match, seg))
+        out_lines.append(new_body + eol)
+
+    updated = "".join(out_lines)
     if migrated and not dry_run and updated != original:
         readme_path.write_text(updated, encoding="utf-8", newline="\n")
     return migrated

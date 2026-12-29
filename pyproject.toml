@@ -4,13 +4,26 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "readme-craft"
-version = "1.3.0"
-description = "High-conversion, timeout-free GitHub README kit — Archify dual-theme SVGs & Stories, 7 bilingual templates, Brand Kit & Cover Banners, Studio Stage & GIF/WebP/MP4 optimizer, scan/sync/doctor & cross-CLI zero-dependency Python 3 CLI."
+version = "1.4.0"
+description = "High-conversion, timeout-free GitHub README kit — 14 zero-dependency commands (score, fix, lint, scan, init, sync, badges, icon, banner, gif, contributors, star-history, archify, doctor), 7 bilingual templates, Brand Kit & Cover Banners, and Archify dual-theme SVGs."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
 dependencies = []
-keywords = ["readme", "github", "svg", "badges", "archify", "agent-skill", "documentation"]
+keywords = [
+  "readme",
+  "github",
+  "svg",
+  "badges",
+  "archify",
+  "agent-skill",
+  "documentation",
+  "linter",
+  "markdown",
+  "github-actions",
+  "cli",
+  "readme-score",
+]
 classifiers = [
   "Development Status :: 4 - Beta",
   "Intended Audience :: Developers",
@@ -31,5 +44,18 @@ Issues = "https://github.com/YOIMIYA66/readme-craft/issues"
 [project.scripts]
 readme-craft = "readme_craft.cli:main"
 
-[tool.setuptools.packages.find]
-include = ["readme_craft*"]
+[tool.setuptools]
+packages = [
+  "readme_craft",
+  "readme_craft._scripts",
+  "readme_craft._templates",
+]
+
+[tool.setuptools.package-dir]
+readme_craft = "readme_craft"
+"readme_craft._scripts" = "scripts"
+"readme_craft._templates" = "templates"
+
+[tool.setuptools.package-data]
+"readme_craft._scripts" = ["*.py"]
+"readme_craft._templates" = ["**/*"]

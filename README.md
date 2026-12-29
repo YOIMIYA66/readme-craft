@@ -10,12 +10,13 @@
 
 <p>
   <a href="https://github.com/YOIMIYA66/readme-craft/actions/workflows/ci.yml"><img src="https://github.com/YOIMIYA66/readme-craft/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" height="20" /></a>
-  <a href="LICENSE"><img src="docs/assets/badges/license-mit.svg" alt="MIT License" height="20" /></a>
-  <img src="docs/assets/badges/python-3-10.svg" alt="Python 3.10+" height="20" />
-  <img src="docs/assets/badges/dependencies-zero-stdlib.svg" alt="Zero Dependencies (Stdlib Only)" height="20" />
-  <a href="#7-built-in-templates"><img src="docs/assets/badges/templates-7-styles.svg" alt="7 Bilingual Templates" height="20" /></a>
-  <a href="docs/SVG_PLAYBOOK.md"><img src="docs/assets/badges/diagrams-archify.svg" alt="Archify Upstream Diagrams" height="20" /></a>
-  <a href="SKILL.md"><img src="docs/assets/badges/agent-skill-cross-cli.svg" alt="Cross-CLI Agent Skill" height="20" /></a>
+  <!-- readme-craft:badges:start -->
+<a href="LICENSE"><img src="docs/assets/badges/license-mit.svg" alt="MIT License" height="20" /></a>
+<img src="docs/assets/badges/python-3-10.svg" alt="Python 3.10+" height="20" />
+<img src="docs/assets/badges/dependencies-zero-stdlib.svg" alt="Zero Dependencies (Stdlib Only)" height="20" />
+<a href="docs/README_PATTERNS_CORPUS.md"><img src="docs/assets/badges/templates-7-styles.svg" alt="7 Bilingual Templates" height="20" /></a>
+<a href="SKILL.md"><img src="docs/assets/badges/agent-skill-cross-cli.svg" alt="Cross-CLI Agent Skill" height="20" /></a>
+  <!-- readme-craft:badges:end -->
 </p>
 
 **English** · [简体中文](README.zh-CN.md) · [Brand & Logo Guide](docs/BRAND_AND_LOGO_GUIDE.md) · [Workflow](docs/WORKFLOW.md) · [Demo & GIF Playbook](docs/DEMO_GIF_PLAYBOOK.md) · [70-Repo Corpus](docs/README_PATTERNS_CORPUS.md) · [SVG Playbook](docs/SVG_PLAYBOOK.md) · [Agent Skill](SKILL.md)
@@ -48,10 +49,19 @@
 
 Most README template repos stop at plain Markdown placeholders. Real-world open-source READMEs fail in predictable ways: `img.shields.io` badges time out behind GitHub's `camo.githubusercontent.com` proxy, dark-box app icons clash on white docs, diagrams blind dark-mode visitors or rot away from source code, raw demo GIFs bloat past 10 MB, external `<image>` tags inside SVGs are silently blocked by GitHub CSP, and bilingual docs drift out of sync.
 
-`readme-craft` distills empirical patterns from **70 real-world repositories**—spanning Global Big-Tech & DevTools (`Linear`, `Vercel`, `Supabase`, `Stripe`, `Anthropic`, `OpenAI`, `Astral`, `Biome`, `Playwright`), Chinese Big-Tech (`Tencent/WeKnora`, `PaddleOCR`, `Qwen3`, `DeepSeek-R1`, `deer-flow`, `Rspack`), late-2026 breakouts (`Kettu`, `open-ui`, `Arke`, `FreeHand`), and non-AI systems/TUI/self-hosted leaders (`photocraft`, `Argus`, `tailremote`, `immich`, `bat`, `yazi`, `glance`)—into **1 cross-CLI Agent Skill**, **1 Composite GitHub Action**, and **12 zero-dependency Python 3 commands** (see [docs/README_PATTERNS_CORPUS.md](docs/README_PATTERNS_CORPUS.md)).
+`readme-craft` distills empirical patterns from **70 real-world repositories**—spanning Global Big-Tech & DevTools (`Linear`, `Vercel`, `Supabase`, `Stripe`, `Anthropic`, `OpenAI`, `Astral`, `Biome`, `Playwright`), Chinese Big-Tech (`Tencent/WeKnora`, `PaddleOCR`, `Qwen3`, `DeepSeek-R1`, `deer-flow`, `Rspack`), late-2026 breakouts (`Kettu`, `open-ui`, `Arke`, `FreeHand`), and non-AI systems/TUI/self-hosted leaders (`photocraft`, `Argus`, `tailremote`, `immich`, `bat`, `yazi`, `glance`)—into **1 cross-CLI Agent Skill**, **1 Composite GitHub Action**, and **14 zero-dependency Python 3 commands** (see [docs/README_PATTERNS_CORPUS.md](docs/README_PATTERNS_CORPUS.md)).
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/before-after-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/before-after-light.svg" />
+    <img src="docs/assets/before-after-light.svg" alt="Before and After README transformation: from 54/100 Grade D to 98/100 Grade S with readme-craft score and fix" width="100%" />
+  </picture>
+</p>
 
 | Pain Point | Typical README Template | `readme-craft` |
 | :--- | :--- | :--- |
+| **No objective score or safe auto-fix** | Subjective guesswork; linters complain without helping fix | **`score` (0–100 across 6 dimensions) + `fix`**: grade local or remote `owner/repo` READMEs, export dual-theme Score Card SVGs & PR Markdown cards, and safely auto-fix mechanical issues with Before→After score delta |
 | **Hallucinated install commands & badges** | Hardcoded guesses or fabricated "Zero Dependencies" claims | **Ground-truth `scan` + marker `sync` + `doctor`**: reads manifests/Docker/CI to extract real install channels, refreshes `<!-- readme-craft:*:start/end -->` blocks (including EN+CJK TOC) in place, and checks local toolchains |
 | **Heavy dark-box stickers & broken OG cards** | 2.5D glowing app tiles on white docs or SVG-only social previews GitHub rejects | **Big-Tech Brand Kit + Banner Engine (`make_icon.py` & `make_banner.py`)**: frameless 2–4 primitive Brand Marks (`16px` B&W silhouette QA), `1200×300` dual-theme Cover Banners, `462×62` animated install pills, `270×94` sponsor cards, AI+SVG fusion (GPT Image / Nano Banana 3) & `1280×640` PNG Social Preview export |
 | **Badge Camo timeouts** | Hardcoded `img.shields.io/badge/...` links that spin or break | **3-tier policy + `--migrate`**: convert legacy `shields.io` links to offline `flat-square` SVGs (`make_badges.py`) + 20 built-in icons + native CI badge + `flat.badgen.net` |
@@ -113,33 +123,38 @@ Every template ships in both **English (`README.md`)** and **Simplified Chinese 
 
 ## Turnkey Zero-Dependency CLI & GitHub Action
 
-All scripts require only **Python 3.10+ standard library** (`dependencies = []`). Run scripts directly, install locally as the unified `readme-craft` CLI (`pip install -e .`), or add our Composite GitHub Action in 4 lines.
+All scripts require only **Python 3.10+ standard library** (`dependencies = []`). Install directly from GitHub as a standalone wheel (`pip install git+https://github.com/YOIMIYA66/readme-craft.git`), run scripts locally, or add our Composite GitHub Action in 4 lines.
 
 ```bash
-# 0. Install unified CLI & check optional local toolchains (zero third-party deps)
-pip install -e .
+# 0. Install standalone zero-dependency CLI & check optional local toolchains
+pip install git+https://github.com/YOIMIYA66/readme-craft.git
 readme-craft doctor
 
-# 1. Extract ground-truth repo facts & scaffold any of 7 bilingual templates
+# 1. Score any local or remote GitHub README (0-100 across 6 dimensions) & safely auto-fix
+readme-craft score .
+readme-craft score owner/repo --svg-out docs/assets/readme-score --badge-out docs/assets/badges/readme-score.svg
+readme-craft fix . --dry-run
+
+# 2. Extract ground-truth repo facts & scaffold any of 7 bilingual templates
 readme-craft scan . --json
 readme-craft init --target . --template portal-minimal --bilingual --dry-run
 
-# 2. Generate a frameless Big-Tech Brand Kit (16px silhouette QA + 1280x640 PNG Social Preview)
+# 3. Generate a frameless Big-Tech Brand Kit (16px silhouette QA + 1280x640 PNG Social Preview)
 readme-craft icon --preset readme --palette cyan --icon-mode brand-mark --kit-dir docs/assets/brand-kit --rasterize-png
 readme-craft icon --backend nano-banana --ai-style luminous-2.5d --subject "origami crane" --surface both --out docs/assets/icon --dry-run
 
-# 3. Generate 1200x300 dual-theme Cover Banners, 462x62 animated Install Pills & 270x94 Sponsor Cards
+# 4. Generate 1200x300 dual-theme Cover Banners, 462x62 animated Install Pills & 270x94 Sponsor Cards
 readme-craft banner --mode cover --style editorial-glass --palette cyan --preset readme --theme both \
   --title "MyTool" --subtitle "Fast, zero-dep developer toolkit" --pills "MIT,CLI,Dual-Theme" --out docs/assets/cover
 readme-craft banner --mode install-pill --theme both --command "pip install my-tool" --out docs/assets/install-pill
 readme-craft banner --mode sponsor-card --theme both --placeholder --out docs/assets/sponsor-slot
 
-# 4. Migrate legacy static img.shields.io links & build animated WebP / GIF / Studio Stage demos
+# 5. Migrate legacy static img.shields.io links & build animated WebP / GIF / Studio Stage demos
 readme-craft badges --migrate README.md --out-dir docs/assets/badges --dry-run
 readme-craft gif --stage-spec templates/demos/studio-hero-stage.json --stage-svg docs/assets/demo-dark.svg
 readme-craft gif --input recording.mp4 --out docs/assets/demo.webp --format webp --profile hero --dry-run
 
-# 5. Deep Archify bridge, non-code Contributors (.all-contributorsrc), Star History, Marker Sync & Strict Lint
+# 6. Deep Archify bridge, non-code Contributors (.all-contributorsrc), Star History, Marker Sync & Strict Lint
 readme-craft archify workflow .archify/workflow-en.json docs/assets/workflow --template flagship-visual --animate-flow
 readme-craft contributors --repo <owner>/<repo> --merge-extra .all-contributorsrc --show-types --out docs/assets/contributors.svg
 readme-craft sync . --check
@@ -152,7 +167,7 @@ readme-craft lint . --strict --format github
 - uses: actions/checkout@v4
 - uses: YOIMIYA66/readme-craft@v1
   with:
-    mode: "sync-check"
+    mode: "sync-check"   # lint | sync-check | score (writes Markdown scorecard to Step Summary)
     strict: "true"
     format: "github"
 ```
@@ -202,10 +217,12 @@ We avoid reinventing specialized tools—delegate directly to these upstreams wh
 ## CLI Reference (Collapsible)
 
 <details>
-<summary><strong>All 12 scripts & CLI subcommands</strong></summary>
+<summary><strong>All 14 scripts & CLI subcommands</strong></summary>
 
 | Subcommand / Script | Key Flags | Purpose |
 | :--- | :--- | :--- |
+| `score` / `scripts/score_readme.py` | `[path \| owner/repo]`, `--format {text,json,markdown}`, `--svg-out`, `--badge-out`, `--min-score` | Score local or remote GitHub READMEs (0–100 across 6 dimensions), export dual-theme Score Cards & CI gates |
+| `fix` / `scripts/fix_readme.py` | `[repo_root]`, `--only {shields,motion,sync,llms}`, `--with-llms-txt`, `--dry-run`, `--json` | Safely auto-fix mechanical README defects and print Before→After score delta |
 | `scan` / `scripts/scan_repo.py` | `[target]`, `--out`, `--json`, `--probe-cli` | Extract ground-truth repo metadata, CLI entrypoints & real install channels |
 | `init` / `scripts/init_readme.py` | `--target`, `--template` (7 styles), `--bilingual`, `--interactive`, `--with-llms-txt`, `--dry-run` | Scaffold README, dual-theme icons & truthful Tier-1 badges from real repo facts |
 | `badges` / `scripts/make_badges.py` | `--manifest`, `--migrate <README>`, `--list-icons`, `--label`, `--message`, `--color`, `--dry-run` | Offline crisp SVG badges, 20 built-in icons & one-command `shields.io` migration |
@@ -228,9 +245,10 @@ We avoid reinventing specialized tools—delegate directly to these upstreams wh
 ```bash
 python -m unittest discover -s tests -v
 python scripts/lint_readme.py . --strict
+python scripts/score_readme.py . --min-score 95
 ```
 
-See [CHANGELOG.md](CHANGELOG.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
+See [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
 ## License
 

@@ -110,7 +110,7 @@ SECRET_PREFIX_RE = re.compile(
 SKIP_LINK_HOSTS = frozenset({"linkedin.com", "www.linkedin.com", "x.com", "twitter.com"})
 HEAD_FALLBACK_STATUSES = frozenset({403, 404, 405, 429, 501})
 TRANSIENT_STATUSES = frozenset({429, 500, 502, 503, 504})
-USER_AGENT = "Mozilla/5.0 (compatible; ReadmeCraftLinter/1.3)"
+USER_AGENT = "Mozilla/5.0 (compatible; ReadmeCraftLinter/1.4)"
 
 
 @dataclass

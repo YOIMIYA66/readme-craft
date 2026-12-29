@@ -370,7 +370,7 @@ class TestInitReadmeAndCli(unittest.TestCase):
         with redirect_stdout(buf):
             rc = rc_cli.main(["--version"])
         self.assertEqual(rc, 0)
-        self.assertIn("1.3.0", buf.getvalue())
+        self.assertIn("1.4.0", buf.getvalue())
 
         expected_subcommands = {
             "scan",
@@ -383,6 +383,8 @@ class TestInitReadmeAndCli(unittest.TestCase):
             "star-history",
             "archify",
             "sync",
+            "score",
+            "fix",
             "doctor",
             "lint",
         }
@@ -392,7 +394,7 @@ class TestInitReadmeAndCli(unittest.TestCase):
             rc_help = rc_cli.main(["--help"])
         self.assertEqual(rc_help, 0)
         help_text = buf_help.getvalue()
-        self.assertIn("1.3.0", help_text)
+        self.assertIn("1.4.0", help_text)
         for sub in expected_subcommands:
             self.assertIn(sub, help_text)
 
@@ -407,6 +409,19 @@ class TestInitReadmeAndCli(unittest.TestCase):
             rc3 = rc_cli.main(["gif", "--list-profiles"])
         self.assertEqual(rc3, 0)
         self.assertIn("studio-dark", buf3.getvalue())
+
+        # Regression: unified CLI must load @dataclass scripts (lint/score/fix) cleanly via sys.modules
+        buf4 = io.StringIO()
+        with redirect_stdout(buf4):
+            rc4 = rc_cli.main(["lint", str(REPO_ROOT), "--strict"])
+        self.assertEqual(rc4, 0)
+        self.assertIn("0 error(s), 0 warning(s)", buf4.getvalue())
+
+        buf5 = io.StringIO()
+        with redirect_stdout(buf5):
+            rc5 = rc_cli.main(["score", str(REPO_ROOT), "--min-score", "95", "--no-color"])
+        self.assertEqual(rc5, 0)
+        self.assertIn("Total Score:", buf5.getvalue())
 
 
 class TestMakeGif(unittest.TestCase):

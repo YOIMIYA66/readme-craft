@@ -2,7 +2,7 @@
 
 A repository's `README.md` is its landing page, onboarding runbook, and trust contract rolled into one document. High-conversion open-source READMEs are engineered—not improvised—around how developers and AI agents scan repositories in under 30 seconds.
 
-This playbook defines the anatomy of high-star GitHub READMEs, how to pick among the **7 templates**, and the 6-step end-to-end engineering workflow powered by `readme-craft`'s **12 CLI commands**.
+This playbook defines the anatomy of high-star GitHub READMEs, how to pick among the **7 templates**, and the 6-step end-to-end engineering workflow powered by `readme-craft`'s **14 CLI commands**.
 
 ---
 

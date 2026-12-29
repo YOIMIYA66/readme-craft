@@ -19,6 +19,8 @@ SUBCOMMANDS: dict[str, tuple[str, str]] = {
     "star-history": ("make_star_history.py", "Generate self-hosted hand-drawn dual-theme Star History SVGs"),
     "archify": ("archify_bridge.py", "Export Archify SVGs/Stories/GIFs, query 107 brands, draft from code, check freshness"),
     "sync": ("sync_readme.py", "Refresh marker-delimited README sections (TOC, badges, install, walls) in place"),
+    "score": ("score_readme.py", "Score a local or GitHub README (0-100 across 6 dimensions) & export Score Card SVGs"),
+    "fix": ("fix_readme.py", "Safely auto-fix mechanical README issues (shields migration, motion guards, markers, llms.txt)"),
     "lint": ("lint_readme.py", "Run strict README integrity, Camo safety, badge, freshness, and media checks"),
     "doctor": ("doctor.py", "Check optional local toolchains (git, gh, ffmpeg, archify, Chromium/PNG) & API key presence"),
 }
@@ -26,8 +28,8 @@ SUBCOMMANDS: dict[str, tuple[str, str]] = {
 
 def _find_scripts_dir() -> Path:
     here = Path(__file__).resolve().parent
-    for cand in (here.parent / "scripts", here / "scripts"):
-        if cand.is_dir():
+    for cand in (here / "_scripts", here.parent / "scripts", here / "scripts"):
+        if cand.is_dir() and (cand / "lint_readme.py").is_file():
             return cand
     raise FileNotFoundError("Could not locate readme-craft 'scripts/' directory.")
 
@@ -37,10 +39,12 @@ def _load_script_main(script_name: str):
     script_path = scripts_dir / script_name
     if str(scripts_dir) not in sys.path:
         sys.path.insert(0, str(scripts_dir))
-    spec = importlib.util.spec_from_file_location(f"_readme_craft_{script_path.stem}", script_path)
+    mod_name = f"_readme_craft_{script_path.stem}"
+    spec = importlib.util.spec_from_file_location(mod_name, script_path)
     if spec is None or spec.loader is None:
         raise ImportError(f"Unable to load script: {script_path}")
     mod = importlib.util.module_from_spec(spec)
+    sys.modules[mod_name] = mod
     spec.loader.exec_module(mod)
     return mod.main
 

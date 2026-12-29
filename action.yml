@@ -1,5 +1,5 @@
 name: "readme-craft Lint"
-description: "Lint GitHub READMEs for broken links, badge timeouts, dual-theme parity, media budgets, and sanitization."
+description: "Lint, sync-check, or score GitHub READMEs for broken links, timeouts, dual-theme parity, and sanitization."
 author: "YOIMIYA66"
 branding:
   icon: "book-open"
@@ -11,9 +11,13 @@ inputs:
     required: false
     default: "."
   mode:
-    description: "Action mode: 'lint' (default) or 'sync-check' (runs lint plus sync_readme.py --check)"
+    description: "Action mode: 'lint' (default), 'sync-check' (lint + sync --check), or 'score' (0-100 report card)"
     required: false
     default: "lint"
+  min-score:
+    description: "Optional minimum score (0-100) required when mode is 'score' (empty disables threshold gate)"
+    required: false
+    default: ""
   strict:
     description: "Treat warnings as errors (true/false)"
     required: false
@@ -27,7 +31,7 @@ inputs:
     required: false
     default: "false"
   format:
-    description: "Output format: github, text, or json"
+    description: "Output format for lint mode: github, text, or json (score mode emits Markdown)"
     required: false
     default: "github"
   max-gif-mb:
@@ -59,11 +63,13 @@ runs:
       with:
         python-version: ${{ inputs.python-version }}
 
-    - name: Run readme-craft linter
+    - name: Run readme-craft
       shell: bash
       env:
+        RC_ACTION_PATH: ${{ github.action_path }}
         RC_PATH: ${{ inputs.path }}
         RC_MODE: ${{ inputs.mode }}
+        RC_MIN_SCORE: ${{ inputs.min-score }}
         RC_STRICT: ${{ inputs.strict }}
         RC_ALLOW_SHIELDS: ${{ inputs.allow-static-shields }}
         RC_CHECK_LINKS: ${{ inputs.check-links }}
@@ -73,9 +79,24 @@ runs:
         RC_MAX_TOTAL_MEDIA_MB: ${{ inputs.max-total-media-mb }}
         RC_NO_FRESHNESS: ${{ inputs.no-archify-freshness }}
       run: |
-        if [ "$RC_MODE" != "lint" ] && [ "$RC_MODE" != "sync-check" ]; then
-          echo "::error::Unsupported readme-craft action mode '$RC_MODE' (expected 'lint' or 'sync-check')."
+        if [ "$RC_MODE" != "lint" ] && [ "$RC_MODE" != "sync-check" ] && [ "$RC_MODE" != "score" ]; then
+          echo "::error::Unsupported readme-craft action mode '$RC_MODE' (expected 'lint', 'sync-check', or 'score')."
           exit 2
+        fi
+        if [ "$RC_MODE" = "score" ]; then
+          score_args=("$RC_PATH" "--format" "markdown")
+          if [ -n "$RC_MIN_SCORE" ]; then
+            score_args+=("--min-score" "$RC_MIN_SCORE")
+          fi
+          set +e
+          summary="$(python "$RC_ACTION_PATH/scripts/score_readme.py" "${score_args[@]}")"
+          rc=$?
+          set -e
+          printf '%s\n' "$summary"
+          if [ -n "$summary" ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            printf '%s\n' "$summary" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit "$rc"
         fi
         args=("$RC_PATH" "--format" "$RC_FORMAT")
         if [ -n "$RC_MAX_GIF_MB" ]; then
@@ -99,7 +120,7 @@ runs:
         if [ "$RC_NO_FRESHNESS" = "true" ]; then
           args+=("--no-archify-freshness")
         fi
-        python "${{ github.action_path }}/scripts/lint_readme.py" "${args[@]}"
+        python "$RC_ACTION_PATH/scripts/lint_readme.py" "${args[@]}"
         if [ "$RC_MODE" = "sync-check" ]; then
-          python "${{ github.action_path }}/scripts/sync_readme.py" "$RC_PATH" --check
+          python "$RC_ACTION_PATH/scripts/sync_readme.py" "$RC_PATH" --check
         fi

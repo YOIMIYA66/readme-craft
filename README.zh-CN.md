@@ -10,12 +10,13 @@
 
 <p>
   <a href="https://github.com/YOIMIYA66/readme-craft/actions/workflows/ci.yml"><img src="https://github.com/YOIMIYA66/readme-craft/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" height="20" /></a>
-  <a href="LICENSE"><img src="docs/assets/badges/license-mit.svg" alt="MIT License" height="20" /></a>
-  <img src="docs/assets/badges/python-3-10.svg" alt="Python 3.10+" height="20" />
-  <img src="docs/assets/badges/dependencies-zero-stdlib.svg" alt="零第三方依赖" height="20" />
-  <a href="#内置-7-套双语模板"><img src="docs/assets/badges/templates-7-styles.svg" alt="7 套双语模板" height="20" /></a>
-  <a href="docs/SVG_PLAYBOOK.md"><img src="docs/assets/badges/diagrams-archify.svg" alt="Archify 上游流程图" height="20" /></a>
-  <a href="SKILL.md"><img src="docs/assets/badges/agent-skill-cross-cli.svg" alt="跨 CLI Agent Skill" height="20" /></a>
+  <!-- readme-craft:badges:start -->
+<a href="LICENSE"><img src="docs/assets/badges/license-mit.svg" alt="MIT License" height="20" /></a>
+<img src="docs/assets/badges/python-3-10.svg" alt="Python 3.10+" height="20" />
+<img src="docs/assets/badges/dependencies-zero-stdlib.svg" alt="Zero Dependencies (Stdlib Only)" height="20" />
+<a href="docs/README_PATTERNS_CORPUS.md"><img src="docs/assets/badges/templates-7-styles.svg" alt="7 Bilingual Templates" height="20" /></a>
+<a href="SKILL.md"><img src="docs/assets/badges/agent-skill-cross-cli.svg" alt="Cross-CLI Agent Skill" height="20" /></a>
+  <!-- readme-craft:badges:end -->
 </p>
 
 [English](README.md) · **简体中文** · [品牌与 Logo 指南](docs/BRAND_AND_LOGO_GUIDE.md) · [工作流指南](docs/WORKFLOW.md) · [动图与 GIF 手册](docs/DEMO_GIF_PLAYBOOK.md) · [70 仓库模式库](docs/README_PATTERNS_CORPUS.md) · [SVG 手册](docs/SVG_PLAYBOOK.md) · [Agent Skill](SKILL.md)
@@ -48,10 +49,19 @@
 
 市面上大多数 README 模板库只停留在简陋的静态占位符。真实开源项目的 README 往往会在同一批工程细节上翻车：`img.shields.io` 徽章经过 GitHub `camo.githubusercontent.com` 代理频频超时裂图；暗色 2.5D 方框图标贴在白色文档上格格不入；架构图在深色模式下刺眼发白且很快与源码脱节；演示 GIF 素颜裸录动辄超过 10 MB；SVG 里的外链 `<image>` 被 GitHub CSP 静默拦截；中英文 README 更新几轮后彻底漂移。
 
-`readme-craft` 横向实测拆解了 **70 个真实开源旗舰与爆款仓库**——覆盖海外大厂与顶级 DevTools（`Linear`、`Vercel`、`Supabase`、`Stripe`、`Anthropic`、`OpenAI`、`Astral`、`Biome`、`Playwright`）、国内大厂旗舰（`Tencent/WeKnora`、`PaddleOCR`、`Qwen3`、`DeepSeek-R1`、`deer-flow`、`Rspack`）、2026 近期黑马（`Kettu`、`open-ui`、`Arke`、`FreeHand`）与非 AI 系统/TUI/自托管标杆（`photocraft`、`Argus`、`tailremote`、`immich`、`bat`、`yazi`、`glance`）——沉淀为 **1 个跨 CLI Agent Skill**、**1 个 4 行接入的 Composite GitHub Action** 与 **12 个零依赖 Python 3 子命令**（详见 [docs/README_PATTERNS_CORPUS.md](docs/README_PATTERNS_CORPUS.md)）。
+`readme-craft` 横向实测拆解了 **70 个真实开源旗舰与爆款仓库**——覆盖海外大厂与顶级 DevTools（`Linear`、`Vercel`、`Supabase`、`Stripe`、`Anthropic`、`OpenAI`、`Astral`、`Biome`、`Playwright`）、国内大厂旗舰（`Tencent/WeKnora`、`PaddleOCR`、`Qwen3`、`DeepSeek-R1`、`deer-flow`、`Rspack`）、2026 近期黑马（`Kettu`、`open-ui`、`Arke`、`FreeHand`）与非 AI 系统/TUI/自托管标杆（`photocraft`、`Argus`、`tailremote`、`immich`、`bat`、`yazi`、`glance`）——沉淀为 **1 个跨 CLI Agent Skill**、**1 个 4 行接入的 Composite GitHub Action** 与 **14 个零依赖 Python 3 子命令**（详见 [docs/README_PATTERNS_CORPUS.md](docs/README_PATTERNS_CORPUS.md)）。
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/before-after-zh-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/before-after-zh-light.svg" />
+    <img src="docs/assets/before-after-zh-light.svg" alt="README 改造前后实测对比：通过 readme-craft score 与 fix 从 54/100 D 级提升至 98/100 S 级" width="100%" />
+  </picture>
+</p>
 
 | 常见痛点 | 传统 README 模板 | `readme-craft` 方案 |
 | :--- | :--- | :--- |
+| **缺乏量化评分与自动修复** | 全凭主观感觉，传统 linter 只报错不帮改 | **6 维度 0–100 体检 `score` + 安全自动修复 `fix`**：支持本地或远程 `owner/repo` 免克隆打分、导出双主题评分卡 SVG 与 PR 评论报告，一键修复机械缺陷并输出前后涨分对比 |
 | **安装命令与徽章靠猜** | 手写占位符甚至编造虚假“零依赖”宣称 | **零幻觉 `scan` + 锚点 `sync` + `doctor`**：直接解析清单/Docker/CI 提取真实分发渠道，按 `<!-- readme-craft:*:start/end -->` 原位刷新目录与徽章，一键体检本机工具链 |
 | **重黑框贴纸 & 社交图拒收 SVG** | 白色文档贴 2.5D 发光方框，或生成 GitHub 不支持上传的 SVG 社交图 | **大厂级品牌套件 + 封面引擎（`make_icon.py` & `make_banner.py`）**：无框 2–4 原语极简 Brand Mark（`16px` 黑白剪影验收）、`1200×300` 双语双主题封面图、`462×62` 动画安装条、`270×94` 赞助卡、GPT Image / Nano Banana 3 融合与 **`1280×640` PNG 社交封面直出** |
 | **徽章经 Camo 加载超时** | 硬编码 `img.shields.io/badge/...` 外链 | **三层策略 + 一键 `--migrate`**：老仓库静态 `shields.io` 一键离线本地化（`make_badges.py`）+ 20 枚内置几何图标 + GitHub 原生 CI + `flat.badgen.net` |
@@ -113,33 +123,38 @@
 
 ## 开箱即用的零依赖 CLI 与 GitHub Action
 
-全部脚本仅依赖 **Python 3.10+ 标准库**（`dependencies = []`）。既可单文件拷走直跑，也可 `pip install -e .` 启用统一 `readme-craft` 命令，或 4 行接入 GitHub Actions：
+全部脚本仅依赖 **Python 3.10+ 标准库**（`dependencies = []`）。支持免克隆直接从 GitHub 安装独立 Wheel（`pip install git+https://github.com/YOIMIYA66/readme-craft.git`）、单文件直跑，或 4 行接入 GitHub Actions：
 
 ```bash
-# 0. 安装统一 CLI 并体检本机可选工具链（零第三方依赖）
-pip install -e .
+# 0. 安装独立零依赖 CLI 并体检本机可选工具链
+pip install git+https://github.com/YOIMIYA66/readme-craft.git
 readme-craft doctor
 
-# 1. 零幻觉扫仓提取真实元数据，一键生成 7 套双语模板之一
+# 1. 给本地或任意远程 GitHub 仓库打 0-100 分体检，并安全自动修复机械问题
+readme-craft score .
+readme-craft score owner/repo --svg-out docs/assets/readme-score --badge-out docs/assets/badges/readme-score.svg
+readme-craft fix . --dry-run
+
+# 2. 零幻觉扫仓提取真实元数据，一键生成 7 套双语模板之一
 readme-craft scan . --json
 readme-craft init --target . --template portal-minimal --bilingual --dry-run
 
-# 2. 生成大厂级无框极简品牌套件（16px 剪影验收 + 1280x640 PNG 社交封面）
+# 3. 生成大厂级无框极简品牌套件（16px 剪影验收 + 1280x640 PNG 社交封面）
 readme-craft icon --preset readme --palette cyan --icon-mode brand-mark --kit-dir docs/assets/brand-kit --rasterize-png
 readme-craft icon --backend nano-banana --ai-style luminous-2.5d --subject "origami crane" --surface both --out docs/assets/icon --dry-run
 
-# 3. 生成 1200x300 双主题封面图、462x62 动画安装条与 270x94 统一赞助卡片
+# 4. 生成 1200x300 双主题封面图、462x62 动画安装条与 270x94 统一赞助卡片
 readme-craft banner --mode cover --style editorial-glass --palette cyan --preset readme --theme both \
   --lang zh --title "MyTool" --subtitle "极速、零依赖开发者工具箱" --pills "MIT,CLI,双主题" --out docs/assets/cover
 readme-craft banner --mode install-pill --theme both --command "pip install my-tool" --out docs/assets/install-pill
 readme-craft banner --mode sponsor-card --theme both --placeholder --lang zh --out docs/assets/sponsor-slot
 
-# 4. 迁移旧版 shields.io 徽章，生成动图 WebP / GIF / Studio 舞台演示
+# 5. 迁移旧版 shields.io 徽章，生成动图 WebP / GIF / Studio 舞台演示
 readme-craft badges --migrate README.md --out-dir docs/assets/badges --dry-run
 readme-craft gif --stage-spec templates/demos/studio-hero-stage.json --stage-svg docs/assets/demo-dark.svg
 readme-craft gif --input recording.mp4 --out docs/assets/demo.webp --format webp --profile hero --dry-run
 
-# 5. Archify 桥接、非代码贡献者墙（.all-contributorsrc）、Star 曲线、锚点同步与严格体检
+# 6. Archify 桥接、非代码贡献者墙（.all-contributorsrc）、Star 曲线、锚点同步与严格体检
 readme-craft archify workflow .archify/workflow-zh.json docs/assets/workflow-zh --template flagship-visual --animate-flow
 readme-craft contributors --repo <owner>/<repo> --merge-extra .all-contributorsrc --show-types --out docs/assets/contributors.svg
 readme-craft sync . --check
@@ -152,7 +167,7 @@ readme-craft lint . --strict --format github
 - uses: actions/checkout@v4
 - uses: YOIMIYA66/readme-craft@v1
   with:
-    mode: "sync-check"
+    mode: "sync-check"   # lint | sync-check | score（自动向 Step Summary 写入评分卡）
     strict: "true"
     format: "github"
 ```
@@ -202,10 +217,12 @@ git clone https://github.com/YOIMIYA66/readme-craft.git ~/.gemini/config/skills/
 ## 命令速查（按需展开）
 
 <details>
-<summary><strong>全部 12 个脚本与统一 CLI 子命令一览</strong></summary>
+<summary><strong>全部 14 个脚本与统一 CLI 子命令一览</strong></summary>
 
 | 子命令 / 脚本 | 常用参数 | 用途 |
 | :--- | :--- | :--- |
+| `score` / `scripts/score_readme.py` | `[path \| owner/repo]`, `--format {text,json,markdown}`, `--svg-out`, `--badge-out`, `--min-score` | 本地或远程 GitHub README 6 维度 0–100 体检打分、双主题评分卡 SVG 与 CI 门禁 |
+| `fix` / `scripts/fix_readme.py` | `[repo_root]`, `--only {shields,motion,sync,llms}`, `--with-llms-txt`, `--dry-run`, `--json` | 安全自动修复机械缺陷并输出修复前后分数增量 |
 | `scan` / `scripts/scan_repo.py` | `[target]`, `--out`, `--json`, `--probe-cli` | 零幻觉扫仓提取元数据、CLI 入口与真实分发安装渠道 |
 | `init` / `scripts/init_readme.py` | `--target`, `--template`（7 款）, `--bilingual`, `--interactive`, `--with-llms-txt`, `--dry-run` | 基于真实扫仓结果一键初始化模板、双主题图标与本地徽章 |
 | `badges` / `scripts/make_badges.py` | `--manifest`, `--migrate <README>`, `--list-icons`, `--label`, `--message`, `--color`, `--dry-run` | 离线 crisp SVG 徽章、20 枚内置图标与 `shields.io` 一键迁移 |
@@ -228,9 +245,10 @@ git clone https://github.com/YOIMIYA66/readme-craft.git ~/.gemini/config/skills/
 ```bash
 python -m unittest discover -s tests -v
 python scripts/lint_readme.py . --strict
+python scripts/score_readme.py . --min-score 95
 ```
 
-变更日志见 [CHANGELOG.md](CHANGELOG.md)，贡献规范见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+变更日志见 [CHANGELOG.md](CHANGELOG.md)，贡献规范见 [CONTRIBUTING.md](CONTRIBUTING.md)，安全披露见 [SECURITY.md](SECURITY.md)，社区行为准则见 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。
 
 ## 开源协议
 

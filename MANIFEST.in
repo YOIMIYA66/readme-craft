@@ -1,0 +1,4 @@
+include LICENSE README.md README.zh-CN.md SKILL.md llms.txt CHANGELOG.md
+recursive-include scripts *.py
+recursive-include templates *
+global-exclude __pycache__ *.py[cod]

@@ -39,6 +39,13 @@ TEMPLATES = (
 )
 
 
+def _find_templates_dir() -> Path:
+    for cand in (SCRIPT_DIR.parent / "_templates", SCRIPT_DIR.parent / "templates"):
+        if cand.is_dir() and (cand / "flagship-visual" / "README.md").is_file():
+            return cand
+    raise FileNotFoundError("Could not locate readme-craft 'templates/' directory.")
+
+
 def detect_repo_metadata(target: Path) -> dict[str, Any]:
     target = target.resolve()
     facts = scan_repo.scan_repository(target)
@@ -97,7 +104,7 @@ def scaffold_repo(
     if name_override:
         meta["name"] = name_override
 
-    tpl_dir = REPO_ROOT / "templates" / template
+    tpl_dir = _find_templates_dir() / template
     planned_files: list[str] = []
     skipped_files: list[str] = []
 

@@ -2,6 +2,26 @@
 
 All notable changes to `readme-craft` are documented in this file.
 
+## [1.4.0] - 2026-12-29
+
+### Added
+- **0–100 README Health & Conversion Scoring Engine (`scripts/score_readme.py`, `readme-craft score`)**:
+  - Grades local repositories and remote GitHub repositories (`owner/repo` or URL, zero-clone via Git Tree API + Raw fetch) across 6 quantified dimensions (`First-Screen Conversion`, `Dark/Light & Visual Craft`, `Camo & Media Hygiene`, `Ground-Truth & Trust`, `AI & Agent Readiness`, `Maintainer & Bilingual Hygiene`) on an `S / A+ / A / B+ / B / C / D` scale with ranked highest-impact fix commands.
+  - Exports terminal report cards (`--format text`), structured `--format json`, shareable GitHub PR comment Markdown (`--format markdown`), `< 6 KB` Camo-safe dual-theme `560×230` Score Card SVGs (`--svg-out`), offline score badges (`--badge-out`), and CI `--min-score` gates.
+- **Safe Dry-Run-First Auto-Fixer (`scripts/fix_readme.py`, `readme-craft fix`)**:
+  - Safely fixes deterministic mechanical README issues (`shields` migration to offline SVG, `prefers-reduced-motion` guard injection on animated SVGs, `sync` marker refresh, and optional truthful `llms.txt` scaffolding via `--with-llms-txt`), reporting Before→After score deltas without touching user prose.
+- **Standalone Zero-Duplication Wheel/Sdist Packaging & Release Automation (`pyproject.toml`, `MANIFEST.in`, `.github/workflows/release.yml`)**:
+  - Bundled `scripts/` (`readme_craft._scripts`) and `templates/` (`readme_craft._templates`) cleanly inside built wheels without duplicating files in Git, enabling non-editable installs (`pip install`, `pipx`, `uvx`).
+  - Added multi-OS CI matrix (`ubuntu-latest` Python 3.10–3.13 + `windows-latest` & `macos-latest` Python 3.12), isolated non-editable wheel smoke testing, `sync-check` Action dogfooding, and PyPI OIDC Trusted Publishing release workflow.
+- **Composite GitHub Action `score` Mode & Visual Proof (`action.yml`, `docs/assets/before-after-*.svg`)**:
+  - Added `mode: "score"` and `min-score` inputs to `action.yml` (writing Markdown scorecards directly to `$GITHUB_STEP_SUMMARY`) while keeping Marketplace description strictly `< 125` chars.
+  - Added bilingual dual-theme Before→After transformation showcase SVGs (`docs/assets/before-after-{dark,light}.svg` & `before-after-zh-{dark,light}.svg`) and dogfooded `<!-- readme-craft:badges:start/end -->` markers in both READMEs.
+- **Community Governance**: Added `SECURITY.md`, `CODE_OF_CONDUCT.md`, `.github/PULL_REQUEST_TEMPLATE.md`, and `.github/dependabot.yml`.
+
+### Fixed
+- **`readme_craft/cli.py`**: Registered dynamically loaded script modules in `sys.modules` before `exec_module()`, fixing Python `@dataclass` + `from __future__ import annotations` crashes when invoking `readme-craft lint` via the unified CLI.
+- **`scripts/init_readme.py`**: Added `_find_templates_dir()` lookup so scaffolding works seamlessly from both Git/Skill checkouts and non-editable wheel installations.
+
 ## [1.3.0] - 2026-12-29
 
 ### Added

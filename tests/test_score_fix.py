@@ -692,6 +692,166 @@ python -m unittest discover -s tests -v
             self.assertEqual(len(res["actions"]), 2)
             self.assertIn("img.shields.io", (root / "README.md").read_text(encoding="utf-8"))
 
+    def _build_alt_repo(self, root: Path) -> None:
+        (root / "LICENSE").write_text("MIT License\n\nPermission is hereby granted, free of charge.\n", encoding="utf-8")
+        assets = root / "docs" / "assets"
+        assets.mkdir(parents=True, exist_ok=True)
+        for name in ("workflow-dark.svg", "cover-light.svg", "demo.svg"):
+            (assets / name).write_text(
+                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 40" width="80" height="40">'
+                '<rect width="80" height="40" fill="#0969da"/></svg>\n',
+                encoding="utf-8",
+            )
+        (root / "README.md").write_text(
+            """# alt-demo
+
+`alt-demo` demonstrates safe mechanical alt text fixes without touching user prose or examples.
+
+![](docs/assets/workflow-dark.svg)
+
+![Existing custom alt](docs/assets/demo.svg)
+<img src="docs/assets/cover-light.svg" alt="Keep me" width="120" />
+<img src="docs/assets/demo.svg" alt="short" />
+
+Inline example: `![](docs/assets/never-touch.svg)` and ``<img src="docs/assets/never-touch.svg">``
+
+```markdown
+![](docs/assets/never-touch.svg)
+<img src="docs/assets/never-touch.svg" alt="" />
+```
+
+~~~html
+<img src="docs/assets/never-touch.svg">
+~~~
+
+<!--
+![](docs/assets/never-touch.svg)
+<img src="docs/assets/never-touch.svg">
+-->
+
+<!-- <img src="docs/assets/never-touch.svg" alt=""> -->
+
+<p align="center">
+  <img src="docs/assets/cover-light.svg" width="100%" />
+  <img src="docs/assets/demo.svg" alt="" />
+  <img src='docs/assets/workflow-dark.svg' alt='   ' />
+</p>
+""",
+            encoding="utf-8",
+        )
+
+    def test_derive_alt_from_src_labels_and_safety(self) -> None:
+        self.assertEqual(fix_readme.derive_alt_from_src("docs/assets/workflow-dark.svg"), "Architecture diagram")
+        self.assertEqual(fix_readme.derive_alt_from_src("docs/assets/cover-light.svg?raw=1#top"), "Project cover banner")
+        self.assertEqual(fix_readme.derive_alt_from_src("docs/assets/demo.svg"), "Product demo preview")
+        self.assertEqual(fix_readme.derive_alt_from_src("docs/assets/hero-demo@2x.png"), "Product demo preview")
+        self.assertEqual(fix_readme.derive_alt_from_src("docs/assets/brand-mark_en.svg"), "Project brand icon")
+        self.assertEqual(fix_readme.derive_alt_from_src("docs/assets/icon-2x.svg"), "Project brand icon")
+        self.assertEqual(fix_readme.derive_alt_from_src("docs/assets/contributors-dark.svg"), "Project contributors")
+        self.assertEqual(fix_readme.derive_alt_from_src("star-history-light.svg"), "Star history chart")
+        self.assertEqual(fix_readme.derive_alt_from_src("docs/assets/workflow_dark_2x.svg"), "Architecture diagram")
+        self.assertEqual(fix_readme.derive_alt_from_src("docs/assets/my-cool_diagram.png"), "My cool diagram")
+        for raw in ("[x].svg", "<bad>.svg", 'quote".svg', "a.svg", "docs/assets/x.svg", ""):
+            alt = fix_readme.derive_alt_from_src(raw)
+            self.assertGreaterEqual(len(alt), 6)
+            for bad in '[]"<>':
+                self.assertNotIn(bad, alt)
+
+    def test_alt_fixer_dry_run_apply_lint_and_idempotence(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._build_alt_repo(root)
+            before_report = score_readme.score_repository(root)
+            before_snap = _snapshot_tree(root)
+
+            # Dry-run plans all 4 alt actions without mutating any file
+            buf_dry = io.StringIO()
+            with redirect_stdout(buf_dry):
+                rc_dry = fix_readme.main([str(root), "--only", "alt", "--dry-run", "--json"])
+            self.assertEqual(rc_dry, 0)
+            dry_data = json.loads(buf_dry.getvalue())
+            self.assertEqual(_snapshot_tree(root), before_snap)
+            dry_actions = dry_data["actions"]
+            self.assertEqual(len(dry_actions), 4)
+            self.assertTrue(all(a["fixer"] == "alt" for a in dry_actions))
+            self.assertTrue(all(a["applied"] is False for a in dry_actions))
+            self.assertTrue(all(a["file"] == "README.md" for a in dry_actions))
+            self.assertTrue(all("alt" in a["detail"] for a in dry_actions))
+            self.assertEqual(dry_data["delta"], 0)
+
+            # Applying fixes empty alt text, preserves existing prose/code/comments, and improves score
+            res = fix_readme.fix_repository(root, only={"alt"}, dry_run=False)
+            self.assertEqual(res["before_score"], before_report["score"])
+            self.assertEqual(len(res["actions"]), 4)
+            self.assertTrue(all(a["fixer"] == "alt" and a["applied"] is True for a in res["actions"]))
+            self.assertGreater(res["after_score"], res["before_score"])
+            self.assertEqual(res["delta"], res["after_score"] - res["before_score"])
+
+            readme_text = (root / "README.md").read_text(encoding="utf-8")
+            self.assertIn("![Architecture diagram](docs/assets/workflow-dark.svg)", readme_text)
+            self.assertIn('<img src="docs/assets/cover-light.svg" width="100%" alt="Project cover banner" />', readme_text)
+            self.assertIn('<img src="docs/assets/demo.svg" alt="Product demo preview" />', readme_text)
+            self.assertIn("<img src='docs/assets/workflow-dark.svg' alt='Architecture diagram' />", readme_text)
+            self.assertNotIn("![](docs/assets/workflow-dark.svg)", readme_text)
+            self.assertNotIn('<img src="docs/assets/cover-light.svg" width="100%" />', readme_text)
+            self.assertNotIn('<img src="docs/assets/demo.svg" alt="" />', readme_text)
+            self.assertNotIn("<img src='docs/assets/workflow-dark.svg' alt='   ' />", readme_text)
+
+            # Existing non-empty alt text, inline code, fenced blocks, and HTML comments are untouched
+            untouched_snippets = (
+                "![Existing custom alt](docs/assets/demo.svg)",
+                'alt="Keep me"',
+                'alt="short"',
+                "`![](docs/assets/never-touch.svg)`",
+                '``<img src="docs/assets/never-touch.svg">``',
+                "```markdown\n![](docs/assets/never-touch.svg)\n<img src=\"docs/assets/never-touch.svg\" alt=\"\" />\n```",
+                '~~~html\n<img src="docs/assets/never-touch.svg">\n~~~',
+                "<!--\n![](docs/assets/never-touch.svg)\n<img src=\"docs/assets/never-touch.svg\">\n-->",
+                '<!-- <img src="docs/assets/never-touch.svg" alt=""> -->',
+            )
+            for snippet in untouched_snippets:
+                self.assertIn(snippet, readme_text)
+
+            # Lint passes strictly after applying alt fixes
+            findings, _, _ = lint_readme.audit_single_readme(root / "README.md", root)
+            self.assertEqual(findings, [])
+            buf_lint = io.StringIO()
+            with redirect_stdout(buf_lint):
+                rc_lint = lint_readme.main([str(root), "--strict"])
+            self.assertEqual(rc_lint, 0)
+
+            # Second run is cleanly idempotent
+            again = fix_readme.fix_repository(root, only={"alt"}, dry_run=False, no_score=True)
+            self.assertEqual(again["actions"], [])
+
+    def test_alt_only_skips_other_fixers(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            assets = root / "docs" / "assets"
+            assets.mkdir(parents=True, exist_ok=True)
+            animated_svg = (
+                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 40" width="80" height="40">\n'
+                "  <style>@keyframes pulse { from { opacity: 0.4; } to { opacity: 1; } } .p { animation: pulse 1s infinite; }</style>\n"
+                '  <rect class="p" width="80" height="40" fill="#0969da"/>\n'
+                "</svg>\n"
+            )
+            svg_path = assets / "demo.svg"
+            svg_path.write_text(animated_svg, encoding="utf-8")
+            (root / "README.md").write_text(
+                "# demo\n\n"
+                "![License](https://img.shields.io/badge/License-MIT-blue)\n\n"
+                "![](docs/assets/demo.svg)\n",
+                encoding="utf-8",
+            )
+
+            res = fix_readme.fix_repository(root, only={"alt"}, dry_run=False, no_score=True)
+            self.assertEqual(len(res["actions"]), 1)
+            self.assertTrue(all(a["fixer"] == "alt" for a in res["actions"]))
+            readme_text = (root / "README.md").read_text(encoding="utf-8")
+            self.assertIn("img.shields.io", readme_text)
+            self.assertIn("![Product demo preview](docs/assets/demo.svg)", readme_text)
+            self.assertEqual(svg_path.read_text(encoding="utf-8"), animated_svg)
+
     def test_p1_security_and_edge_case_regressions(self) -> None:
         # 1. URL query/fragment accepted; dot-segment slugs rejected
         self.assertTrue(score_readme.is_remote_repo_spec("https://github.com/YOIMIYA66/readme-craft?tab=readme-ov-file"))

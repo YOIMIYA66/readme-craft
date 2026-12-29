@@ -48,8 +48,8 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Syntax check studio script
-        run: node --check site/studio.js
+      - name: Syntax check studio modules
+        run: for f in site/js/*.js; do node --check "$f"; done
 
       - name: Run studio tests
         run: node --test tests/test_studio.mjs

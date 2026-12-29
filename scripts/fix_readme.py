@@ -6,6 +6,7 @@ a repository's README Health & Conversion Score:
   - `shields` : Migrate static `img.shields.io/badge/...` links to offline `docs/assets/badges/*.svg`
   - `motion`  : Inject `@media (prefers-reduced-motion: reduce)` guards into animated local SVGs
   - `sync`    : Refresh existing `<!-- readme-craft:<section>:start/end -->` marker blocks
+  - `alt`     : Derive descriptive alt text for Markdown/HTML images with missing or empty alt
   - `llms`    : Scaffold a truthful starter `llms.txt` from `scan_repo.scan_repository()` (with `--with-llms-txt` or `--only llms`)
 
 Never rewrites user prose; surfaces non-auto-fixable high-impact items as `manual_suggestions`.
@@ -19,7 +20,7 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
@@ -31,8 +32,8 @@ import scan_repo  # noqa: E402
 import score_readme  # noqa: E402
 import sync_readme  # noqa: E402
 
-ALL_FIXERS: tuple[str, ...] = ("shields", "motion", "sync", "llms")
-DEFAULT_FIXERS: tuple[str, ...] = ("shields", "motion", "sync")
+ALL_FIXERS: tuple[str, ...] = ("shields", "motion", "sync", "alt", "llms")
+DEFAULT_FIXERS: tuple[str, ...] = ("shields", "motion", "sync", "alt")
 
 SVG_OPEN_TAG_RE = re.compile(r"<svg\b(?:[^\"'>]|\"[^\"]*\"|'[^']*')*>", re.IGNORECASE | re.DOTALL)
 XML_PROLOG_RE = re.compile(
@@ -44,6 +45,61 @@ REDUCED_MOTION_STYLE = (
     "*, *::before, *::after { animation: none !important; transition: none !important; } "
     "}</style>"
 )
+
+ALT_THEME_SCALE_SUFFIX_RE = re.compile(r"[-_@](?:dark|light|en|zh|2x)$", re.IGNORECASE)
+ALT_LABEL_MAP: dict[str, str] = {
+    "cover": "Project cover banner",
+    "icon": "Project brand icon",
+    "logo": "Project brand icon",
+    "brand-mark": "Project brand icon",
+    "brandmark": "Project brand icon",
+    "workflow": "Architecture diagram",
+    "architecture": "Architecture diagram",
+    "demo": "Product demo preview",
+    "hero-demo": "Product demo preview",
+    "contributors": "Project contributors",
+    "star-history": "Star history chart",
+}
+ALT_FALLBACK = "Project image"
+ALT_MAX_LEN = 80
+FENCE_LINE_RE = re.compile(r"^[ \t]{0,3}(`{3,}|~{3,})(.*)$")
+HTML_COMMENT_BLOCK_RE = re.compile(r"<!--[\s\S]*?(?:-->|$)")
+INLINE_CODE_SPAN_RE = re.compile(r"(`+)(?!`)([^\n]*?)(?<!`)\1(?!`)")
+MD_EMPTY_ALT_IMG_RE = re.compile(r"!\[([ \t]*)\](?=\(\s*(?:<([^>]+)>|([^\s)]+)))")
+IMG_TAG_RE = re.compile(r"<img\b(?:[^\"'>]|\"[^\"]*\"|'[^']*')*>", re.IGNORECASE | re.DOTALL)
+IMG_SRC_ATTR_RE = re.compile(r"""(?<![A-Za-z0-9_-])src\s*=\s*(?:"([^"]*)"|'([^']*)')""", re.IGNORECASE)
+IMG_ALT_ATTR_RE = re.compile(
+    r"""((?<![A-Za-z0-9_-])alt\s*=\s*)(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`/]+))""", re.IGNORECASE
+)
+
+
+def derive_alt_from_src(src: str) -> str:
+    """Derive concise, Markdown/HTML-safe alt text from an image path or URL."""
+    path = re.split(r"[?#]", src.strip(), maxsplit=1)[0].replace("\\", "/").rstrip("/")
+    name = path.rsplit("/", maxsplit=1)[-1]
+    stem = name.rsplit(".", maxsplit=1)[0] if "." in name else name
+
+    while True:
+        stripped = ALT_THEME_SCALE_SUFFIX_RE.sub("", stem)
+        if stripped == stem:
+            break
+        stem = stripped
+    if not stem:
+        return ALT_FALLBACK
+
+    norm_key = stem.lower().replace("_", "-")
+    mapped = ALT_LABEL_MAP.get(norm_key)
+    if mapped:
+        return mapped
+
+    cleaned = re.sub(r'[\[\]"\'<>`\x00-\x1f]+', " ", stem)
+    cleaned = cleaned.replace("&", " and ").replace("-", " ").replace("_", " ")
+    cleaned = " ".join(cleaned.split())
+    if len(cleaned) > ALT_MAX_LEN:
+        cleaned = cleaned[:ALT_MAX_LEN].rsplit(" ", maxsplit=1)[0] or cleaned[:ALT_MAX_LEN]
+    if len(cleaned) < 6:
+        return ALT_FALLBACK
+    return cleaned[0].upper() + cleaned[1:].lower()
 
 
 def inject_reduced_motion_svg(svg_text: str) -> str | None:
@@ -161,6 +217,127 @@ def fix_marker_sync(repo_root: Path, *, dry_run: bool = False) -> list[dict[str,
                 "detail": f"{verb} marker section(s): {', '.join(updated)}",
             }
         )
+    return actions
+
+
+def _protected_ranges(text: str) -> list[tuple[int, int]]:
+    """Return merged [start, end) ranges for fenced code blocks and HTML comments."""
+    ranges: list[tuple[int, int]] = []
+    offset = 0
+    in_fence = False
+    fence_char = ""
+    fence_len = 0
+    fence_start = 0
+    for line in text.splitlines(keepends=True):
+        m = FENCE_LINE_RE.match(line.rstrip("\r\n"))
+        if not in_fence:
+            if m:
+                in_fence = True
+                fence_char = m.group(1)[0]
+                fence_len = len(m.group(1))
+                fence_start = offset
+        elif m and m.group(1)[0] == fence_char and len(m.group(1)) >= fence_len and not m.group(2).strip():
+            ranges.append((fence_start, offset + len(line)))
+            in_fence = False
+        offset += len(line)
+    if in_fence:
+        ranges.append((fence_start, len(text)))
+
+    for cm in HTML_COMMENT_BLOCK_RE.finditer(text):
+        ranges.append((cm.start(), cm.end()))
+
+    for im in INLINE_CODE_SPAN_RE.finditer(text):
+        ranges.append((im.start(), im.end()))
+
+    merged: list[tuple[int, int]] = []
+    for start, end in sorted(ranges):
+        if merged and start <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+        else:
+            merged.append((start, end))
+    return merged
+
+
+def _transform_unprotected(text: str, transform: Callable[[str], str]) -> str:
+    """Apply `transform` only outside fenced code blocks and HTML comments."""
+    ranges = _protected_ranges(text)
+    if not ranges:
+        return transform(text)
+    pieces: list[str] = []
+    cursor = 0
+    for start, end in ranges:
+        if start > cursor:
+            pieces.append(transform(text[cursor:start]))
+        pieces.append(text[start:end])
+        cursor = end
+    if cursor < len(text):
+        pieces.append(transform(text[cursor:]))
+    return "".join(pieces)
+
+
+def fix_missing_image_alt(repo_root: Path, readmes: list[Path], *, dry_run: bool = False) -> list[dict[str, Any]]:
+    """Fill missing/empty Markdown & HTML image alt text without touching existing alt prose."""
+    actions: list[dict[str, Any]] = []
+    for rm in readmes:
+        rel_rm = rm.relative_to(repo_root).as_posix()
+        raw_text = rm.read_bytes().decode("utf-8")
+        records: list[tuple[str, str, str]] = []
+
+        def _fix_chunk(chunk: str) -> str:
+            def _md_repl(match: re.Match[str]) -> str:
+                target = (match.group(2) or match.group(3) or "").strip()
+                if not target:
+                    return match.group(0)
+                alt = derive_alt_from_src(target)
+                records.append((target, alt, "markdown"))
+                return f"![{alt}]"
+
+            def _img_repl(tag_match: re.Match[str]) -> str:
+                tag = tag_match.group(0)
+                src_m = IMG_SRC_ATTR_RE.search(tag)
+                if not src_m:
+                    return tag
+                src = (src_m.group(1) if src_m.group(1) is not None else (src_m.group(2) or "")).strip()
+                if not src:
+                    return tag
+                alt_m = IMG_ALT_ATTR_RE.search(tag)
+                if alt_m:
+                    if alt_m.group(4) is not None:
+                        return tag
+                    quote = '"' if alt_m.group(2) is not None else "'"
+                    existing = alt_m.group(2) if alt_m.group(2) is not None else (alt_m.group(3) or "")
+                    if existing.strip():
+                        return tag
+                    alt = derive_alt_from_src(src)
+                    records.append((src, alt, "html"))
+                    return tag[: alt_m.start()] + alt_m.group(1) + quote + alt + quote + tag[alt_m.end() :]
+                alt = derive_alt_from_src(src)
+                records.append((src, alt, "html"))
+                closing = "/>" if tag.endswith("/>") else ">"
+                inner = tag[: -len(closing)]
+                rstripped = inner.rstrip()
+                trailing = inner[len(rstripped) :]
+                return f'{rstripped} alt="{alt}"{trailing}{closing}'
+
+            chunk = MD_EMPTY_ALT_IMG_RE.sub(_md_repl, chunk)
+            return IMG_TAG_RE.sub(_img_repl, chunk)
+
+        updated = _transform_unprotected(raw_text, _fix_chunk)
+        if updated == raw_text or not records:
+            continue
+        if not dry_run:
+            rm.write_text(updated, encoding="utf-8", newline="")
+        verb = "Would set" if dry_run else "Set"
+        for src, alt, kind in records:
+            label = "Markdown image" if kind == "markdown" else "HTML <img>"
+            actions.append(
+                {
+                    "fixer": "alt",
+                    "file": rel_rm,
+                    "applied": not dry_run,
+                    "detail": f'{verb} missing alt text "{alt}" on {label} {src}',
+                }
+            )
     return actions
 
 
@@ -378,6 +555,8 @@ def fix_repository(
         actions.extend(fix_svg_reduced_motion(repo_root, readmes, dry_run=dry_run))
     if "sync" in enabled:
         actions.extend(fix_marker_sync(repo_root, dry_run=dry_run))
+    if "alt" in enabled:
+        actions.extend(fix_missing_image_alt(repo_root, readmes, dry_run=dry_run))
     if "llms" in enabled:
         actions.extend(fix_llms_txt(repo_root, dry_run=dry_run))
 
@@ -443,7 +622,7 @@ def format_text_summary(result: dict[str, Any]) -> str:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Safely auto-fix mechanical README issues (shields.io migration, SVG reduced-motion, marker sync, starter llms.txt)."
+        description="Safely auto-fix mechanical README issues (shields.io migration, SVG reduced-motion, marker sync, missing image alt text, starter llms.txt)."
     )
     parser.add_argument("repo_root", nargs="?", type=Path, default=Path("."), help="Repository root directory.")
     parser.add_argument(

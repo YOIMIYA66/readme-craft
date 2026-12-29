@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "readme-craft-kit"
-version = "1.8.0"
+version = "1.9.0"
 description = "High-conversion, timeout-free GitHub README kit — 16 zero-dependency commands (score, fix, lint, scan, init, sync, badges, icon, banner, gif, contributors, star-history, archify, doctor, setup-ci, mcp), 7 bilingual templates, interactive Studio, stdio MCP server, and Archify dual-theme SVGs."
 readme = "README.md"
 license = "MIT"
@@ -28,7 +28,7 @@ keywords = [
   "mcp-server",
 ]
 classifiers = [
-  "Development Status :: 4 - Beta",
+  "Development Status :: 5 - Production/Stable",
   "Intended Audience :: Developers",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.10",

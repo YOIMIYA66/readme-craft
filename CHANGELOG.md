@@ -2,6 +2,30 @@
 
 All notable changes to `readme-craft` are documented in this file.
 
+## [1.9.0] - 2026-12-29
+
+### Added
+- **Zero-Lint-Error `readme-craft init` & Dual-Theme Template Parity (`scripts/init_readme.py`, `templates/expressive-emoji/`, `templates/minimal-craft/`, `tests/test_init_zero_lint.py`)**:
+  - Upgraded `expressive-emoji` (EN & ZH) to dual-theme `<picture>` hero banners matching all other templates.
+  - Upgraded `init_readme.py` to normalize heading anchors (`#why-<slug>`), scaffold missing starter dual-theme SVG assets and offline badges, cleanly de-link non-existent optional local docs, and guarantee descriptive `alt` text — so every one of the 7 templates passes `readme-craft lint --strict` with 0 errors and scores `>= 90` (`flagship-visual >= 95`) out of the box.
+- **Composite GitHub Action Structured `outputs` & Native SARIF Output (`action.yml`, `tests/test_action_outputs.py`)**:
+  - Added 6 structured Action outputs (`score`, `grade`, `passed`, `error-count`, `warn-count`, `sarif-file`) and `sarif-file` input (`format: "sarif"`) ready for `github/codeql-action/upload-sarif`, while keeping Marketplace `description` strictly `< 125` chars.
+- **Studio Score Badge SVG Export & 1-Click "Craft in Studio" Fix Jumps (`site/index.html`, `site/styles.css`, `site/js/`)**:
+  - Added 1-click offline `README Score` SVG badge download (`scorer-dl-badge`) matching CLI `--badge-out`.
+  - Added 1-click "Craft in Studio" buttons on visual/badge Top Fix cards that jump directly to the Banner, Brand Mark, or Offline Badge tab pre-filled with the scored project's name.
+- **Public Python API (`readme_craft/api.py`, `readme_craft/__init__.py`, `tests/test_api.py`)**:
+  - Exported lazy, zero-dependency `score`, `compare`, `lint`, `fix` (`dry_run=True` default), `scan`, and `setup_ci` (`dry_run=True` default) functions directly from `readme_craft`.
+- **Safe `alt` Auto-Fixer & Multi-Ecosystem / Monorepo Regression Suite (`scripts/fix_readme.py`, `tests/test_ecosystems.py`)**:
+  - Added `alt` mechanical fixer deriving safe descriptive alt text for empty Markdown/HTML images while preserving existing alt text, fenced code blocks, inline code, and HTML comments.
+  - Added 5-archetype anti-false-positive regression suite (`pnpm` monorepo, Rust Cargo workspace, Go module, concise `minimal-craft` library, and bilingual Node+Docker service).
+
+### Changed
+- **Native Zero-Build ES Modules Refactor (`site/js/{constants,svg-engines,scorer,app}.js`, `tests/test_studio.mjs`)**:
+  - Replaced the 6,106-line `site/studio.js` monolith with 4 modular zero-CDN ES modules loaded via `<script type="module" src="js/app.js">`, and upgraded `tests/test_studio.mjs` to native ESM imports scanning all `site/js/*.js` files.
+- **Full Node 24 GitHub Actions Alignment & Version Helper Deduplication (`.github/workflows/*.yml`, `scripts/setup_ci.py`, `scripts/_version.py`, `templates/blocks/*.yml`, `pyproject.toml`)**:
+  - Upgraded all remaining `actions/checkout@v4`, `actions/setup-node@v4`, and `actions/setup-python@v5` references to `@v7` (zero Node 20 deprecation warnings).
+  - Centralized version resolution into `scripts/_version.py` (with compact standalone single-file fallbacks) and promoted `pyproject.toml` classifier to `Development Status :: 5 - Production/Stable`.
+
 ## [1.8.0] - 2026-12-29
 
 ### Added

@@ -1,105 +1,31 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import vm from "node:vm";
 import path from "node:path";
 
+import * as constants from "../site/js/constants.js";
+import * as svgEngines from "../site/js/svg-engines.js";
+import * as scorer from "../site/js/scorer.js";
+
 const ROOT = process.cwd();
+const SITE_JS_DIR = path.resolve(ROOT, "site", "js");
 const STUDIO_PATH = path.resolve(ROOT, "site", "studio.js");
 const INDEX_PATH = path.resolve(ROOT, "site", "index.html");
 const STYLES_PATH = path.resolve(ROOT, "site", "styles.css");
 const GOLDEN_PATH = path.resolve(ROOT, "tests", "fixtures", "scorer_golden.json");
 
-function loadStudio() {
-  const source = fs.readFileSync(STUDIO_PATH, "utf8");
-  const store = new Map();
-  let fetchCalls = 0;
-  const documentStub = {
-    documentElement: { lang: "en" },
-    querySelector: () => null,
-    querySelectorAll: () => [],
-    getElementById: () => null,
-    addEventListener: () => {},
-    createElement: () => ({
-      style: { setProperty() {} },
-      setAttribute() {},
-      removeAttribute() {},
-      appendChild() {},
-      append() {},
-      addEventListener() {},
-      classList: { add() {}, remove() {}, toggle() {} },
-    }),
-    body: { appendChild() {}, removeChild() {} },
-  };
-  const windowStub = {
-    addEventListener: () => {},
-    location: { search: "" },
-    document: documentStub,
-  };
-  const sandbox = {
-    console,
-    document: documentStub,
-    window: windowStub,
-    localStorage: {
-      getItem: (key) => (store.has(key) ? store.get(key) : null),
-      setItem: (key, value) => store.set(key, String(value)),
-      removeItem: (key) => store.delete(key),
-    },
-    sessionStorage: {
-      getItem: () => null,
-      setItem: () => {},
-      removeItem: () => {},
-    },
-    navigator: { clipboard: { writeText: async () => {} } },
-    Blob: class Blob {
-      constructor(parts, options) {
-        this.parts = parts;
-        this.type = options ? options.type : "";
-      }
-    },
-    URL: {
-      createObjectURL: () => "blob:stub",
-      revokeObjectURL: () => {},
-    },
-    URLSearchParams,
-    TextEncoder,
-    setTimeout: () => 0,
-    clearTimeout: () => {},
-    fetch: async () => {
-      fetchCalls += 1;
-      throw new Error("network disabled in unit tests");
-    },
-  };
-  sandbox.globalThis = sandbox;
-  const context = vm.createContext(sandbox);
-  vm.runInContext(source, context, { filename: STUDIO_PATH });
-  const exported = vm.runInContext(
-    `({
-      state,
-      I18N,
-      FONT_STACK_ZH,
-      scorerParseSlug,
-      scorerScoreSnapshot,
-      scorerBuildDraftSnapshot,
-      scorerDraftSampleText,
-      scorerExtractRefs,
-      scorerZeroDeps,
-      scorerRenderScoreCardSvg,
-      scorerRenderScoreBadgeSvg,
-      scorerFixStudioTarget,
-      scorerBuildPrMarkdown,
-      scorerBuildCompareMarkdown,
-      scorerCompareReports,
-      scorerCompareDeltaText,
-      scorerFormatStars,
-      scorerGradeForScore
-    })`,
-    context
-  );
-  return { ...exported, getFetchCalls: () => fetchCalls };
-}
+let fetchCalls = 0;
+globalThis.fetch = async () => {
+  fetchCalls += 1;
+  throw new Error("network disabled in unit tests");
+};
 
-const studio = loadStudio();
+const studio = {
+  ...constants,
+  ...svgEngines,
+  ...scorer,
+  getFetchCalls: () => fetchCalls,
+};
 
 const EN_README = [
   "# Rocket",
@@ -504,41 +430,34 @@ test("scorerScoreSnapshot matches shared Python golden fixtures across all 6 dim
 });
 
 test("scorerRenderScoreCardSvg renders compact safe dark/light SVGs with localized fonts", () => {
-  try {
-    studio.state.lang = "en";
-    const report = studio.scorerScoreSnapshot(makeHighSnapshot());
-    report.repo = "<script>&Rocket";
+  const report = studio.scorerScoreSnapshot(makeHighSnapshot());
+  report.repo = "<script>&Rocket";
 
-    const dark = studio.scorerRenderScoreCardSvg(report, "dark");
-    const light = studio.scorerRenderScoreCardSvg(report, "light");
-    for (const [theme, svg, background] of [
-      ["dark", dark, "#0d1117"],
-      ["light", light, "#ffffff"],
-    ]) {
-      assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 560 230"/);
-      assert.ok(svg.trimEnd().endsWith("</svg>"), `${theme} SVG closes properly`);
-      const bytes = new TextEncoder().encode(svg).length;
-      assert.ok(bytes < 6500, `${theme} SVG is ${bytes} bytes, expected < 6500`);
-      assert.equal(/<script/i.test(svg), false, `${theme} SVG must not contain raw <script>`);
-      assert.ok(svg.includes("&lt;script&gt;"), `${theme} SVG escapes script tags in repo name`);
-      assert.ok(svg.includes("&amp;"), `${theme} SVG escapes & in repo name`);
-      assert.ok(svg.includes(background), `${theme} SVG uses ${background} surface`);
-    }
-    assert.notEqual(dark, light);
-
-    studio.state.lang = "zh";
-    const zhSvg = studio.scorerRenderScoreCardSvg(report, "dark");
-    assert.ok(zhSvg.includes(studio.FONT_STACK_ZH), "ZH card uses FONT_STACK_ZH");
-    assert.ok(zhSvg.includes("PingFang SC"));
-
-    studio.state.lang = "en";
-    const enSvg = studio.scorerRenderScoreCardSvg(report, "dark");
-    assert.equal(enSvg.includes(studio.FONT_STACK_ZH), false, "EN card does not use FONT_STACK_ZH");
-
-    assert.throws(() => studio.scorerRenderScoreCardSvg(report, "sepia"), /theme must be dark or light/);
-  } finally {
-    studio.state.lang = "en";
+  const dark = studio.scorerRenderScoreCardSvg(report, "dark", "en");
+  const light = studio.scorerRenderScoreCardSvg(report, "light", "en");
+  for (const [theme, svg, background] of [
+    ["dark", dark, "#0d1117"],
+    ["light", light, "#ffffff"],
+  ]) {
+    assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 560 230"/);
+    assert.ok(svg.trimEnd().endsWith("</svg>"), `${theme} SVG closes properly`);
+    const bytes = new TextEncoder().encode(svg).length;
+    assert.ok(bytes < 6500, `${theme} SVG is ${bytes} bytes, expected < 6500`);
+    assert.equal(/<script/i.test(svg), false, `${theme} SVG must not contain raw <script>`);
+    assert.ok(svg.includes("&lt;script&gt;"), `${theme} SVG escapes script tags in repo name`);
+    assert.ok(svg.includes("&amp;"), `${theme} SVG escapes & in repo name`);
+    assert.ok(svg.includes(background), `${theme} SVG uses ${background} surface`);
   }
+  assert.notEqual(dark, light);
+
+  const zhSvg = studio.scorerRenderScoreCardSvg(report, "dark", "zh");
+  assert.ok(zhSvg.includes(studio.FONT_STACK_ZH), "ZH card uses FONT_STACK_ZH");
+  assert.ok(zhSvg.includes("PingFang SC"));
+
+  const enSvg = studio.scorerRenderScoreCardSvg(report, "dark", "en");
+  assert.equal(enSvg.includes(studio.FONT_STACK_ZH), false, "EN card does not use FONT_STACK_ZH");
+
+  assert.throws(() => studio.scorerRenderScoreCardSvg(report, "sepia"), /theme must be dark or light/);
 });
 
 test("scorerRenderScoreBadgeSvg emits a Camo-safe flat-square score badge", () => {
@@ -794,22 +713,46 @@ test("I18N provides EN and ZH translations for all scorer and HTML labels", () =
   }
 });
 
-test("studio.js has zero unsafe HTML sinks and only touches color-scheme in localStorage", () => {
-  const source = fs.readFileSync(STUDIO_PATH, "utf8");
-  assert.equal(/\b(?:innerHTML|outerHTML|insertAdjacentHTML)\b/.test(source), false);
-  assert.equal(/\bdocument\.write\b/.test(source), false);
-  assert.equal(/\bsessionStorage\b/.test(source), false);
+test("site/js ES modules have zero unsafe HTML sinks and only touch color-scheme in localStorage", () => {
+  assert.equal(fs.existsSync(STUDIO_PATH), false, "stale site/studio.js monolith must be removed");
+  const jsFiles = fs
+    .readdirSync(SITE_JS_DIR)
+    .filter((name) => name.endsWith(".js"))
+    .sort();
+  assert.deepEqual(jsFiles, ["app.js", "constants.js", "scorer.js", "svg-engines.js"]);
 
-  const lsLines = source.split(/\r?\n/).filter((line) => /localStorage/.test(line));
+  const sources = jsFiles.map((name) => ({
+    name,
+    source: fs.readFileSync(path.join(SITE_JS_DIR, name), "utf8"),
+  }));
+  for (const { name, source } of sources) {
+    assert.equal(
+      /\b(?:innerHTML|outerHTML|insertAdjacentHTML)\b/.test(source),
+      false,
+      `${name} uses an unsafe HTML sink`
+    );
+    assert.equal(/\bdocument\.write\b/.test(source), false, `${name} uses document.write`);
+    assert.equal(/\bsessionStorage\b/.test(source), false, `${name} touches sessionStorage`);
+  }
+
+  const combined = sources.map(({ source }) => source).join("\n");
+  const lsLines = combined.split(/\r?\n/).filter((line) => /localStorage/.test(line));
   assert.ok(lsLines.length >= 3, "expected localStorage color-scheme reads/writes");
   for (const line of lsLines) {
     assert.ok(/color-scheme/.test(line), `unexpected localStorage usage: ${line.trim()}`);
   }
-  const lsCalls = [...source.matchAll(/localStorage\.(getItem|setItem|removeItem)\(([^)]*)\)/g)];
+  const lsCalls = [...combined.matchAll(/localStorage\.(getItem|setItem|removeItem)\(([^)]*)\)/g)];
   assert.ok(lsCalls.length >= 3);
   for (const call of lsCalls) {
     assert.match(call[2], /^\s*["']color-scheme["']/);
   }
+
+  const html = fs.readFileSync(INDEX_PATH, "utf8");
+  assert.ok(
+    html.includes('<script type="module" src="js/app.js"></script>'),
+    "index.html must load native ES module js/app.js"
+  );
+  assert.equal(html.includes("studio.js"), false, "index.html must not reference stale studio.js");
 });
 
 test("site markup and styles expose OG metadata, scorer controls, and motion tokens", () => {

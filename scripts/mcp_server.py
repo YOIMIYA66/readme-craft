@@ -22,7 +22,6 @@ import argparse
 import json
 import re
 import sys
-from dataclasses import asdict
 from pathlib import Path
 from typing import Any, Callable, TextIO
 
@@ -30,7 +29,6 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
-import archify_bridge  # noqa: E402
 import fix_readme  # noqa: E402
 import lint_readme  # noqa: E402
 import make_banner  # noqa: E402
@@ -39,42 +37,15 @@ import scan_repo  # noqa: E402
 import score_readme  # noqa: E402
 import setup_ci  # noqa: E402
 
-
-def _resolve_version() -> str:
-    """Resolve package version from readme_craft or repo pyproject.toml, with standalone fallback."""
-    repo_root = Path(__file__).resolve().parent.parent
-    for attempt in range(2):
-        try:
-            import readme_craft  # noqa: PLC0415
-
-            version = getattr(readme_craft, "__version__", None)
-            if isinstance(version, str) and version.strip():
-                return version.strip()
-            break
-        except Exception:
-            if attempt == 0:
-                root_str = str(repo_root)
-                if root_str not in sys.path:
-                    sys.path.insert(0, root_str)
-    try:
-        lines = (repo_root / "pyproject.toml").read_text(encoding="utf-8").splitlines()
-    except OSError:
-        return "1.7.0"
-    in_project = False
-    for raw in lines:
-        line = raw.strip()
-        if line.startswith("[") and line.endswith("]"):
-            in_project = line == "[project]"
-            continue
-        if in_project:
-            m = re.match(r'^version\s*=\s*["\']([^"\']+)["\']', line)
-            if m:
-                return m.group(1)
-    return "1.7.0"
+try:
+    from _version import resolve_version
+except ImportError:  # standalone single-file copy without _version.py
+    def resolve_version(default: str = "1.9.0") -> str:
+        return default
 
 
 SERVER_NAME = "readme-craft"
-SERVER_VERSION = _resolve_version()
+SERVER_VERSION = resolve_version()
 DEFAULT_PROTOCOL_VERSION = "2024-11-05"
 SUPPORTED_PROTOCOL_VERSIONS: frozenset[str] = frozenset(
     {
@@ -214,7 +185,7 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
     {
         "name": "fix_readme",
         "description": (
-            "Safely fix mechanical README defects (shields, motion, sync, llms) and report "
+            "Safely fix mechanical README defects (shields, motion, sync, alt, llms) and report "
             "Before->After score delta. SAFETY DEFAULT: dry_run defaults to true (zero file writes unless explicitly false)."
         ),
         "inputSchema": {
@@ -231,7 +202,7 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                         "type": "string",
                         "enum": list(fix_readme.ALL_FIXERS),
                     },
-                    "description": "Optional subset of fixers to run (shields, motion, sync, llms).",
+                    "description": "Optional subset of fixers to run (shields, motion, sync, alt, llms).",
                 },
                 "with_llms_txt": {
                     "type": "boolean",
@@ -545,104 +516,12 @@ def _tool_lint_readme(args: dict[str, Any]) -> dict[str, Any]:
     allow_static_arg = _expect_bool(args, "allow_static_shields", False)
     no_archify_freshness = _expect_bool(args, "no_archify_freshness", False)
 
-    repo_root = Path(path_str).resolve()
-    if not repo_root.is_dir():
-        raise FileNotFoundError(f"Repository directory does not exist: {path_str}")
-
-    cfg = lint_readme.load_lint_config(repo_root)
-    max_gif_mb = float(cfg.get("max_gif_mb", 3.0))
-    max_svg_kb = float(cfg.get("max_svg_kb", 1024.0))
-    max_total_media_mb = float(cfg.get("max_total_media_mb", 25.0))
-    max_hero_badges = int(cfg.get("max_hero_badges", 8))
-    allow_static_shields = allow_static_arg if allow_static_explicit else bool(cfg.get("allow_static_shields", False))
-    config_disabled: set[str] = {
-        lint_readme._normalize_rule_code(str(c)) for c in (cfg.get("disabled_rules") or []) if str(c).strip()
-    }
-
-    readmes = lint_readme.discover_readmes(repo_root)
-    if not readmes:
-        raise FileNotFoundError(f"No README*.md files found in {path_str}")
-
-    all_findings: list[lint_readme.Finding] = []
-    all_svgs: set[Path] = set()
-    file_suppressions_by_rel: dict[str, set[str]] = {}
-
-    for rm in readmes:
-        rel_name = rm.relative_to(repo_root).as_posix()
-        rm_file_sup, _ = lint_readme.parse_inline_suppressions(rm.read_text(encoding="utf-8"))
-        if rm_file_sup:
-            file_suppressions_by_rel[rel_name] = rm_file_sup
-        f_list, svgs, _ = lint_readme.audit_single_readme(
-            rm,
-            repo_root,
-            max_gif_mb=max_gif_mb,
-            max_svg_kb=max_svg_kb,
-            max_hero_badges=max_hero_badges,
-            allow_static_shields=allow_static_shields,
-            check_hygiene=True,
-        )
-        all_findings.extend(f_list)
-        all_svgs.update(svgs)
-
-    all_findings.extend(lint_readme.audit_referenced_svgs(all_svgs, repo_root))
-    all_findings.extend(lint_readme.audit_bilingual_parity(readmes, repo_root))
-
-    assets_dir = repo_root / "docs" / "assets"
-    if assets_dir.is_dir():
-        media_exts = {".gif", ".png", ".jpg", ".jpeg", ".webp", ".mp4", ".webm", ".svg"}
-        total_media_bytes = sum(
-            p.stat().st_size for p in assets_dir.rglob("*") if p.is_file() and p.suffix.lower() in media_exts
-        )
-        if total_media_bytes > max_total_media_mb * 1024 * 1024:
-            all_findings.append(
-                lint_readme.Finding(
-                    "warn",
-                    "media/total-budget",
-                    "docs/assets",
-                    f"Total tracked media in docs/assets is {total_media_bytes / (1024 * 1024):.1f} MB "
-                    f"(> {max_total_media_mb:.1f} MB budget); compress GIFs or host large videos via GitHub attachments.",
-                )
-            )
-
-    if not no_archify_freshness and (
-        (repo_root / ".archify").is_dir() or (repo_root / "docs" / "archify").is_dir()
-    ):
-        fresh = archify_bridge.check_spec_freshness(repo_root)
-        for item in fresh.get("findings", []):
-            all_findings.append(
-                lint_readme.Finding(
-                    item.get("level", "warn"),
-                    item.get("code", "archify/spec-stale"),
-                    item.get("spec", ".archify"),
-                    item.get("message", "Archify spec drift detected."),
-                )
-            )
-
-    if config_disabled or file_suppressions_by_rel:
-        filtered: list[lint_readme.Finding] = []
-        for f in all_findings:
-            norm_code = lint_readme._normalize_rule_code(f.code)
-            if "all" in config_disabled or "*" in config_disabled or norm_code in config_disabled:
-                continue
-            per_file = file_suppressions_by_rel.get(f.file, set())
-            if "all" in per_file or "*" in per_file or norm_code in per_file:
-                continue
-            filtered.append(f)
-        all_findings = filtered
-
-    errors = [f for f in all_findings if f.level == "error"]
-    warns = [f for f in all_findings if f.level == "warn"]
-    failed = bool(errors) or (strict and bool(warns))
-
-    return {
-        "ok": not failed,
-        "strict": strict,
-        "filesChecked": [p.relative_to(repo_root).as_posix() for p in readmes],
-        "svgsAudited": len(all_svgs),
-        "errorCount": len(errors),
-        "warnCount": len(warns),
-        "findings": [asdict(f) for f in all_findings],
-    }
+    return lint_readme.lint_repository(
+        Path(path_str),
+        strict=strict,
+        allow_static_shields=allow_static_arg if allow_static_explicit else None,
+        no_archify_freshness=no_archify_freshness,
+    )
 
 
 def _tool_fix_readme(args: dict[str, Any]) -> dict[str, Any]:

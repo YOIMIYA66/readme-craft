@@ -169,10 +169,10 @@ Generate both `.github/workflows/readme-audit.yml` and `.pre-commit-config.yaml`
 
 ```yaml
 # .github/workflows/readme-audit.yml (optional sticky PR comment requires pull-requests: write)
-- uses: actions/checkout@v4
+- uses: actions/checkout@v7
 - uses: YOIMIYA66/readme-craft@v1
   with:
-    mode: "score"        # lint | sync-check | score (writes Markdown scorecard to Step Summary)
+    mode: "score"        # lint | sync-check | score (writes Markdown scorecard & outputs score/grade/passed)
     min-score: "80"
     comment-pr: "true"   # upserts a single sticky PR comment (gracefully skips on fork PRs)
 ```
@@ -181,7 +181,7 @@ Generate both `.github/workflows/readme-audit.yml` and `.pre-commit-config.yaml`
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/YOIMIYA66/readme-craft
-    rev: v1.8.0
+    rev: v1.9.0
     hooks:
       - id: readme-craft-lint
       - id: readme-craft-sync-check
@@ -240,7 +240,7 @@ We avoid reinventing specialized tools—delegate directly to these upstreams wh
 | Subcommand / Script | Key Flags | Purpose |
 | :--- | :--- | :--- |
 | `score` / `scripts/score_readme.py` | `[path \| owner/repo]`, `--compare <target>`, `--format {text,json,markdown}`, `--svg-out`, `--badge-out`, `--min-score` | Score or compare local/remote GitHub READMEs (0–100 across 6 dimensions), export dual-theme Score Cards & CI gates |
-| `fix` / `scripts/fix_readme.py` | `[repo_root]`, `--only {shields,motion,sync,llms}`, `--with-llms-txt`, `--dry-run`, `--json` | Safely auto-fix mechanical README defects and print Before→After score delta |
+| `fix` / `scripts/fix_readme.py` | `[repo_root]`, `--only {shields,motion,sync,alt,llms}`, `--with-llms-txt`, `--dry-run`, `--json` | Safely auto-fix mechanical README defects (shields, reduced-motion, markers, missing alt, llms.txt) and print Before→After score delta |
 | `scan` / `scripts/scan_repo.py` | `[target]`, `--out`, `--json`, `--probe-cli` | Extract ground-truth repo metadata, CLI entrypoints & real install channels |
 | `init` / `scripts/init_readme.py` | `--target`, `--template` (7 styles), `--bilingual`, `--interactive`, `--with-llms-txt`, `--dry-run` | Scaffold README, dual-theme icons & truthful Tier-1 badges from real repo facts |
 | `badges` / `scripts/make_badges.py` | `--manifest`, `--migrate <README>`, `--list-icons`, `--label`, `--message`, `--color`, `--dry-run` | Offline crisp SVG badges, 20 built-in icons & one-command `shields.io` migration |

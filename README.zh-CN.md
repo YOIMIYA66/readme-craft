@@ -169,10 +169,10 @@ readme-craft mcp --list-tools
 
 ```yaml
 # .github/workflows/readme-audit.yml（开启 sticky PR 评论需 pull-requests: write）
-- uses: actions/checkout@v4
+- uses: actions/checkout@v7
 - uses: YOIMIYA66/readme-craft@v1
   with:
-    mode: "score"        # lint | sync-check | score（自动向 Step Summary 写入评分卡）
+    mode: "score"        # lint | sync-check | score（向 Step Summary 写入评分卡并导出 score/grade/passed outputs）
     min-score: "80"
     comment-pr: "true"   # 原位更新单条 PR 评论（fork PR 只读 token 自动优雅跳过）
 ```
@@ -181,7 +181,7 @@ readme-craft mcp --list-tools
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/YOIMIYA66/readme-craft
-    rev: v1.8.0
+    rev: v1.9.0
     hooks:
       - id: readme-craft-lint
       - id: readme-craft-sync-check
@@ -240,7 +240,7 @@ claude mcp add readme-craft -- readme-craft mcp
 | 子命令 / 脚本 | 常用参数 | 用途 |
 | :--- | :--- | :--- |
 | `score` / `scripts/score_readme.py` | `[path \| owner/repo]`, `--compare <target>`, `--format {text,json,markdown}`, `--svg-out`, `--badge-out`, `--min-score` | 本地/远程 GitHub README 6 维度 0–100 打分、双仓对比、双主题评分卡 SVG 与 CI 门禁 |
-| `fix` / `scripts/fix_readme.py` | `[repo_root]`, `--only {shields,motion,sync,llms}`, `--with-llms-txt`, `--dry-run`, `--json` | 安全自动修复机械缺陷并输出修复前后分数增量 |
+| `fix` / `scripts/fix_readme.py` | `[repo_root]`, `--only {shields,motion,sync,alt,llms}`, `--with-llms-txt`, `--dry-run`, `--json` | 安全自动修复机械缺陷（离线徽章、动效保护、标记同步、缺失 alt、llms.txt）并输出修复前后分数增量 |
 | `scan` / `scripts/scan_repo.py` | `[target]`, `--out`, `--json`, `--probe-cli` | 零幻觉扫仓提取元数据、CLI 入口与真实分发安装渠道 |
 | `init` / `scripts/init_readme.py` | `--target`, `--template`（7 款）, `--bilingual`, `--interactive`, `--with-llms-txt`, `--dry-run` | 基于真实扫仓结果一键初始化模板、双主题图标与本地徽章 |
 | `badges` / `scripts/make_badges.py` | `--manifest`, `--migrate <README>`, `--list-icons`, `--label`, `--message`, `--color`, `--dry-run` | 离线 crisp SVG 徽章、20 枚内置图标与 `shields.io` 一键迁移 |

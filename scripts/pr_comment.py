@@ -18,38 +18,11 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-
-def _resolve_version() -> str:
-    """Resolve package version from readme_craft or repo pyproject.toml, with standalone fallback."""
-    repo_root = Path(__file__).resolve().parent.parent
-    for attempt in range(2):
-        try:
-            import readme_craft  # noqa: PLC0415
-
-            version = getattr(readme_craft, "__version__", None)
-            if isinstance(version, str) and version.strip():
-                return version.strip()
-            break
-        except Exception:
-            if attempt == 0:
-                root_str = str(repo_root)
-                if root_str not in sys.path:
-                    sys.path.insert(0, root_str)
-    try:
-        lines = (repo_root / "pyproject.toml").read_text(encoding="utf-8").splitlines()
-    except OSError:
-        return "1.7.0"
-    in_project = False
-    for raw in lines:
-        line = raw.strip()
-        if line.startswith("[") and line.endswith("]"):
-            in_project = line == "[project]"
-            continue
-        if in_project:
-            m = re.match(r'^version\s*=\s*["\']([^"\']+)["\']', line)
-            if m:
-                return m.group(1)
-    return "1.7.0"
+try:
+    from _version import resolve_version
+except ImportError:  # standalone single-file copy without _version.py
+    def resolve_version(default: str = "1.9.0") -> str:
+        return default
 
 
 MARKER = "<!-- readme-craft:pr-comment -->"
@@ -62,7 +35,7 @@ TRUNCATION_NOTE = (
     "\n\n… _(comment truncated to fit GitHub's comment size limit; "
     "see the workflow logs for the full report.)_"
 )
-USER_AGENT = f"readme-craft-pr-comment/{_resolve_version()}"
+USER_AGENT = f"readme-craft-pr-comment/{resolve_version()}"
 API_VERSION = "2022-11-28"
 REPO_SLUG_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 

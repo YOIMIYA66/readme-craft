@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Shared Python <-> JS README scorer golden fixtures. Both scripts/score_readme.py and site/studio.js must match expected exactly.",
+  "description": "Shared Python <-> JS README scorer golden fixtures. Both scripts/score_readme.py and site/js/scorer.js must match expected exactly.",
   "cases": [
     {
       "id": "flagship_clean",

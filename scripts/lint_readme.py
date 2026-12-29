@@ -428,7 +428,8 @@ def audit_single_readme(
     referenced_svgs: set[Path] = set()
     external_urls: set[str] = set()
 
-    rel_name = readme_path.relative_to(repo_root).as_posix()
+    resolved_root = repo_root.resolve()
+    rel_name = readme_path.resolve().relative_to(resolved_root).as_posix()
     text = readme_path.read_text(encoding="utf-8")
     prose = strip_fenced_code(text)
     prose_clean = strip_prose_code_and_comments(text)
@@ -739,8 +740,9 @@ def audit_single_readme(
 
 def audit_referenced_svgs(svgs: set[Path], repo_root: Path) -> list[Finding]:
     findings: list[Finding] = []
+    resolved_root = repo_root.resolve()
     for svg_p in sorted(svgs):
-        rel = svg_p.relative_to(repo_root).as_posix()
+        rel = svg_p.resolve().relative_to(resolved_root).as_posix()
         text = svg_p.read_text(encoding="utf-8", errors="ignore")
         if SVG_SCRIPT_RE.search(text):
             findings.append(Finding("error", "svg/script", rel, "SVG contains <script> (blocked by GitHub Camo)."))
@@ -801,8 +803,9 @@ def audit_bilingual_parity(readmes: list[Path], repo_root: Path) -> list[Finding
     image_counts: dict[str, int] = {}
     primary_versions: dict[str, str | None] = {}
     texts: dict[str, str] = {}
+    resolved_root = repo_root.resolve()
     for p in readmes:
-        rel = p.relative_to(repo_root).as_posix()
+        rel = p.resolve().relative_to(resolved_root).as_posix()
         txt = p.read_text(encoding="utf-8")
         texts[rel] = txt
         h2_counts[rel] = len(re.findall(r"^##\s+", strip_fenced_code(txt), re.MULTILINE))

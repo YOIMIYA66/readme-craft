@@ -53,6 +53,14 @@
 - **Ergonomic interactive TUI & shortcuts** with instant fuzzy search and non-destructive `--dry-run` previews ([see command showcase](#interactive-command-showcase)).
 - **Drop-in CI compatibility** emitting structured JSON, SARIF, and deterministic exit codes ([see architecture](#architecture)).
 
+## Workflows & Surfaces
+
+| Surface | Entry Command | Best For | Reference |
+| :--- | :--- | :--- | :--- |
+| **CLI Pipeline** | `<project-name> run --verify` | Deterministic local builds and CI checks | [CLI Reference](docs/cli.md) |
+| **Interactive TUI** | `<project-name> run --watch` | Live diff preview and fuzzy target filtering | [Command Showcase](#interactive-command-showcase) |
+| **Coding Agent Skill** | `npx skills add <owner>/<repo>` | Automated agent workflows and MCP tool calls | [Agent Guide](docs/agents.md) |
+
 ## Performance
 
 <!-- Dual-theme Archify waterfall benchmark chart -->
@@ -93,6 +101,13 @@ uv tool install <project-name>
 
 # Cargo
 cargo install --locked <project-name>
+```
+
+### Coding Agent Skill
+
+```bash
+# Install agent skill directly for Claude Code, Codex, Cursor, or Antigravity
+npx skills add <owner>/<repo>
 ```
 
 <details>
@@ -153,6 +168,12 @@ Get started in any repository:
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/workflow-light.svg" />
   <img src="docs/assets/workflow-light.svg" width="100%" alt="<project-name> execution pipeline and cache architecture" />
 </picture>
+
+## Telemetry & Privacy
+
+- **Zero background telemetry by default.** `<project-name>` runs offline unless you explicitly invoke remote sync or update checks.
+- **No source code or secrets leave your machine.** Diagnostics stay local and respect `DO_NOT_TRACK=1` and `<PROJECT_NAME>_NO_TELEMETRY=1`.
+- **Verifiable releases.** Checksums and build provenance attestations are published alongside every GitHub Release.
 
 ## Contributing
 

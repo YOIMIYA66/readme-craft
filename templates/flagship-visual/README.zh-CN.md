@@ -8,6 +8,14 @@
   <img src="docs/assets/icon.svg" width="80" height="80" alt="<project-name> 图标" />
 </a>
 
+<!-- 可选双主题宽幅头图（1200×300）：取消注释即可替换上方方形图标为宽幅品牌头图
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-banner-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-banner-light.png" />
+  <img src="docs/assets/hero-banner-light.png" width="100%" alt="<project-name> 品牌头图" />
+</picture>
+-->
+
 # <project-name>
 
 **一句话核心价值：说明 `<project-name>` 解决什么问题、面向谁，以及可量化的收益。**
@@ -35,6 +43,7 @@
 
 <p>
   <a href="#为什么选择-project-name">核心优势</a> ·
+  <a href="#最新动态">最新动态</a> ·
   <a href="#架构与工作流">架构流程</a> ·
   <a href="#快速开始">快速开始</a> ·
   <a href="#安全边界与保障">安全保障</a> ·
@@ -66,6 +75,23 @@
 | **稳定性** | 依赖外部在线服务，参数行为不透明 | 离线优先，结果确定可复现 |
 | **安全性** | 默认直接写入，副作用难以预测 | 默认支持只读 `--dry-run` 预检 |
 | **可观测性** | 日志分散，缺少结构化输出 | 清晰的退出码、差异预览与 JSON 输出 |
+
+## 最新动态
+
+### v1.4.0 <sub>· 2026-04-15 · [发布说明](https://github.com/<owner>/<repo>/releases/tag/v1.4.0)</sub>
+
+- **增量依赖图缓存** — 大型 Monorepo 场景下热重构建耗时降低 68%。
+- **确定性 JSON 与 SARIF 输出** — 原生输出可供 CI 注解消费的结构化诊断结果。
+- **签名构建溯源** — 每次发布均附带 `SHA256SUMS` 与 Sigstore 溯源证明包。
+
+<details>
+<summary><strong>历史版本（v1.3.0 – v1.0.0）</strong></summary>
+
+- **v1.3.0** *（2026-02-10）* — 新增交互式 `--dry-run` 差异预览与 Windows ARM64 预编译二进制。
+- **v1.2.0** *（2025-11-18）* — 支持零配置工作区自动探测与 `config.toml` Schema 校验。
+- **v1.0.0** *（2025-08-01）* — 首个稳定版本发布，提供跨平台单一二进制分发。
+
+</details>
 
 ## 架构与工作流
 

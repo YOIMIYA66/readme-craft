@@ -2,112 +2,133 @@
 
 A repository's `README.md` is its landing page, onboarding runbook, and trust contract rolled into one document. High-conversion open-source READMEs are engineered—not improvised—around how developers and AI agents scan repositories in under 30 seconds.
 
-This playbook defines the anatomy of high-star GitHub READMEs, how to pick the right template, and the 6-step end-to-end engineering workflow used by `readme-craft`.
+This playbook defines the anatomy of high-star GitHub READMEs, how to pick among the **7 templates**, and the 6-step end-to-end engineering workflow powered by `readme-craft`'s **12 CLI commands**.
 
 ---
 
 ## 1. Anatomy of High-Star GitHub READMEs
 
-Across top-performing developer tools, SDKs, CLIs, and agent frameworks, seven structural invariants consistently separate high-conversion READMEs from walls of prose:
+Across our [70-Repository Empirical Corpus](README_PATTERNS_CORPUS.md), seven structural invariants consistently separate high-conversion READMEs from walls of prose:
 
-1. **The 30-Second Above-the-Fold Rule**: Within the first viewport (no scrolling), a visitor must see:
-   - Project name + custom vector mark (or dual-theme `<picture>` hero lockup)
+1. **The 30-Second Above-the-Fold Rule**: Within the first viewport, a visitor sees:
+   - Frameless Brand Mark, `4:1` Lockup, `< 10 KB` Cover Banner, or clean Zero-Logo H1 (see [BRAND_AND_LOGO_GUIDE.md](BRAND_AND_LOGO_GUIDE.md))
    - A 1-sentence value proposition stating **what it does**, **who it is for**, and **why it exists**
-   - A compact row of 4–6 clean, `height="20"` `flat-square` badges (using the [3-Tier Badge Strategy](./BADGE_STRATEGY.md) so nothing times out)
+   - 0–6 clean `height="20"` `flat-square` badges using the [3-Tier Badge Strategy](BADGE_STRATEGY.md)
    - Language switcher (`English | 简体中文`) and jump links (`Quickstart · Architecture · Docs`)
-2. **Visual Proof Before Prose**: Show, don't just tell. Place a dual-theme architecture diagram, a lightweight animated flow SVG, or a crisp 10–15 second terminal recording immediately below the hero so readers grasp the mental model before reading installation flags.
-3. **Copy-Paste Quickstart (Zero-Friction First Run)**: Provide a self-contained 3–5 line install + verify command block with expected output. Every prerequisite, runtime version, and environment variable must be explicit.
-4. **Architecture Clarity**: Summarize system boundaries, data flow, or module responsibilities in a clean diagram paired with a concise component table rather than multi-paragraph narrative explanations.
-5. **Progressive Disclosure via `<details>`**: Keep the main scroll path scannable. Collapse long configuration matrices, troubleshooting tables, changelog archives, or advanced flags inside `<details><summary>...</summary></details>` blocks so power users can expand them without bloating first-time onboarding.
-6. **Security, Non-Goals & Trust Layer**: Explicitly state what the project **does not** do (non-goals), what permissions/network calls it requires, how secrets or untrusted inputs are handled, and what verification checks pass—building immediate engineering credibility.
-7. **Agent-Native Onboarding**: Modern repositories are read by both humans and coding agents. Expose a clean machine-readable entry point (such as `llms.txt`, an explicit `AGENTS.md` or Skill pointer, or a copyable "Paste into your AI assistant" setup prompt) and keep commands deterministic and non-interactive where possible.
+2. **Visual Proof Before Prose**: Place a dual-theme Archify diagram, a lightweight Studio Narrative Stage SVG, or a crisp 10–15 s terminal recording immediately below the hero.
+3. **Copy-Paste Quickstart (Zero-Friction First Run)**: Provide 1 primary install command + a 3–5 line working example with expected output. Fold secondary OS package managers into `<details>`.
+4. **Architecture Clarity**: Summarize system boundaries and data flow in an Archify `<picture>` diagram grounded in real code (`.archify/*.json` or `docs/archify/*.json`).
+5. **Progressive Disclosure via `<details>`**: Collapse dense CLI tables, folded news timelines, environment variable matrices, and advanced recipes so first-time onboarding stays scannable.
+6. **Security, Supply-Chain Trust & Non-Goals**: State permissions, non-goals, rollback paths, and pinned `gh attestation verify --repo ... --signer-workflow ...` verification commands.
+7. **Agent-Native & Auto-Synced**: Expose `llms.txt` or a safety-first AI setup prompt, and keep dynamic sections fresh using `<!-- readme-craft:<section>:start/end -->` markers with PR-safe automation.
 
 ---
 
-## 2. Choosing a Template
+## 2. Choosing One of the 7 Templates
 
-`readme-craft` ships six purpose-built templates under `templates/` (see [docs/README_PATTERNS_CORPUS.md](README_PATTERNS_CORPUS.md) for the 18-repo selection matrix). Pick one before drafting so section order, visual density, and badge count stay coherent:
+Pick **one** base template from `templates/` before drafting (see [README_PATTERNS_CORPUS.md](README_PATTERNS_CORPUS.md) for the 70-repo selection matrix):
 
-| Template | Best For | Visual Density | Key Sections | Avoid When |
+| Template | Paired Archify Preset | Best For | Visual Density | Avoid When |
 |---|---|---|---|---|
-| **`flagship-visual`** | Flagship products, agent platforms, frameworks, developer tools seeking broad adoption | **High** — Hero lockup, dual-theme Archify SVG, GIF/MP4 demo, feature grid, contributors wall | Hero (`<picture>`), Value Prop, Visual Demo, Quickstart, Architecture, Feature Comparison, Roadmap/Contributors, License | Single-file utilities or tiny internal libraries where heavy graphics feel disproportionate |
-| **`ai-product-showcase`** | AI platforms, agents, workflow builders, desktop/web visual apps | **High** — Clean CTA hero, Studio Narrative Stage, benchmark strip, scenario dual-theme cards, 3-path quickstart, micro-GIF matrix, BibTeX | Hero + Stage, Benchmarks, What You Can Build, Multi-Path Quickstart, States Grid, Architecture, Citation | Minimal single-command CLIs |
-| **`cli-launchpad`** | Performance CLIs, shells, TUIs, Rust/Go developer tools | **Medium-High** — Dual-theme logo, Hero VHS/video, `waterfall` benchmark, OS one-liners + `<details>` install matrix, `<kbd>` micro-GIFs | Hero + VHS, Highlights, Benchmarks, OS Installation, Interactive Commands, Workflow, License | GUI-heavy SaaS web apps |
-| **`expressive-emoji`** | Community-first CLIs, productivity apps, creative tools, fast-moving open-source projects | **Medium-High** — Scannable emoji section markers, clean badge bar, quick visual proof, `<details>` FAQ | Centered Header, Emoji-Anchored Highlights, 60s Install, Usage Recipes, FAQ (`<details>`), Community | Strict enterprise/compliance SDKs or academic specs requiring austere typography |
-| **`minimal-craft`** | Core libraries, zero-dependency packages, UNIX-style CLIs, Rust/Go/Python crates | **Low** — Pure typography, 3–4 static badges, concise code block, API surface table | Title & One-Liner, Install, Minimal Usage Example, API / CLI Reference, Benchmarks/Constraints, License | Complex multi-service systems that genuinely need an architecture diagram to understand |
-| **`guide-runbook`** | Awesome lists, engineering playbooks, starter kits, internal/external workflows, Skill packs | **Medium** — Decision matrices, numbered runbook steps, index tables, collapsible recipes | Overview & Audience, Decision Table, Step-by-Step Playbook, Directory Map, Verification Checklist, Contributing | Single-purpose library APIs where users just want `install` + `import` |
+| **`flagship-visual`** | `signal-flow` | Flagship frameworks, platforms, developer tools seeking broad adoption | **High** — Frameless mark/cover, local badges, hero demo, Archify `<picture>` diagram, comparison table, contributors wall | Single-file micro-utilities |
+| **`ai-product-showcase`** | `classic` | AI platforms, agents, workflow builders, visual desktop/web apps | **High** — Clean CTA hero, Studio Narrative Stage, KPI/benchmark strip, bento cards, 3-path quickstart, micro-GIF matrix, Model Zoo / BibTeX | Minimal single-command CLIs |
+| **`cli-launchpad`** | `blueprint` | Performance CLIs, shells, TUIs, Rust/Go developer tools | **Medium-High** — Dual-theme lockup, VHS/video demo, `waterfall` benchmark, OS one-liners + `<details>` Repology/package matrix | GUI-heavy SaaS web apps |
+| **`expressive-emoji`** | `sketch` | Community apps, desktop utilities, creative tools, fast-moving OSS | **Medium-High** — Emoji anchors, multi-GIF `<table>`, direct binary download table, uniform sponsor cards, contributors wall | Strict enterprise/compliance SDKs |
+| **`minimal-craft`** | `editorial` | Core libraries, zero-dep packages, UNIX-style CLIs, austere infra crates | **Low** — Zero-logo H1, 0–3 badges, 1 crisp code/benchmark proof, 30s example (~80–120 lines) | Multi-service systems needing diagrams |
+| **`portal-minimal`** | `editorial` | Mature OSS projects whose full docs live on a dedicated docs website (`react`, `next.js`, `shadcn-ui`, `ghostty`) | **Ultra-Low** — Frameless mark or `4:1` lockup, 3–4 portal links, 1-command start, contributing/license pointers (~60–90 lines) | Repos with no external docs site |
+| **`guide-runbook`** | `playbook` | Tutorials, engineering playbooks, config kits, troubleshooting packs | **Medium** — Decision table, `> [!IMPORTANT]` safety boundary, Archify decision flowchart, numbered runbook steps, error FAQ | Simple library APIs |
 
 ---
 
-## 3. The 6-Step Engineering Workflow
+## 3. The 12-Command CLI Reference
 
-### Step 1: Inventory & Scope Audit
+| Command | Script | Purpose |
+|---|---|---|
+| `readme-craft scan` | `scripts/scan_repo.py` | Extract strictly repo-evidenced metadata, runtimes, CLI entrypoints (`--probe-cli`), and install channels |
+| `readme-craft doctor` | `scripts/doctor.py` | Audit local Python, `git`, `gh`, `ffmpeg`, `vhs`, `archify`, Chromium/PNG rasterizers & API key readiness |
+| `readme-craft init` | `scripts/init_readme.py` | Scaffold any of the 7 templates (`--interactive` or `--dry-run`), dual-surface icons, badges & optional `llms.txt` |
+| `readme-craft badges` | `scripts/make_badges.py` | Generate offline crisp SVG badges (20 built-in icons) or `--migrate` static `img.shields.io` URLs |
+| `readme-craft icon` | `scripts/make_icon.py` | Generate frameless Brand Marks, App Icons, 4-Asset `--kit-dir`, `1280×640` `--rasterize-png`, 16px `--gallery-html`, or AI+SVG fused icons |
+| `readme-craft banner` | `scripts/make_banner.py` | Generate `< 10 KB` dual-theme Cover Banners (`en`/`zh`), `4:1` Lockups, animated Install Pills, Sponsor Cards & 2× `--html-to-png` |
+| `readme-craft gif` | `scripts/make_gif.py` | Convert recordings to palette-optimized GIF, animated WebP, or H.264 MP4 (`--format gif\|webp\|mp4`) or render Studio Narrative Stage SVGs |
+| `readme-craft contributors` | `scripts/make_contributors.py` | Build self-hosted Maintainers/Contributors SVG walls (supports `--merge-extra .all-contributorsrc --show-types` & `--emit-markdown`) |
+| `readme-craft star-history` | `scripts/make_star_history.py` | Generate self-hosted hand-drawn dual-theme Star History SVGs |
+| `readme-craft archify` | `scripts/archify_bridge.py` | Export Archify SVGs/Stories/GIFs across 10 diagram types, query 107 brands, `draft` from code, and `check-freshness` |
+| `readme-craft sync` | `scripts/sync_readme.py` | Refresh `<!-- readme-craft:<section>:start/end -->` marker blocks (`toc`, `badges`, `install`, `contributors`, `star-history`) |
+| `readme-craft lint` | `scripts/lint_readme.py` | Run strict L1/L2/L3 quality, Camo/CSP, freshness, media-budget, supply-chain & sanitization checks |
 
-Before writing a single line of Markdown, extract **verified ground truth** directly from the codebase:
+---
 
-- **Runtime & Packaging**: Check `pyproject.toml`, `package.json`, `Cargo.toml`, `go.mod`, or `Dockerfile` for exact supported versions, dependencies, and install commands.
-- **CLI & API Surface**: Run `--help` on entry points or inspect public exports to verify real subcommands, flags, defaults, and exit codes.
-- **Test & CI Truth**: Inspect `.github/workflows/*.yml` and run the test suite locally to confirm which checks actually run and pass.
-- **Hard Rule — Zero Fabricated Metrics**: Never invent latency numbers, star counts, benchmark speedups, or "zero-dependency" claims without checking imports and tests. If benchmarks have not been run, omit benchmark claims or cite only measured results with hardware/methodology context.
+## 4. The 6-Step Engineering Workflow
+
+### Step 1: Ground-Truth Scan & Toolchain Check
+
+Never invent metrics, install commands, or "zero-dependency" claims. Start every session with:
+
+```bash
+readme-craft scan . --json
+readme-craft doctor
+```
+
+- `scan` inspects `pyproject.toml`, `package.json`, `Cargo.toml`, `go.mod`, `LICENSE`, `git remote`, workflows, and optional `--probe-cli` entrypoints.
+- `doctor` confirms which optional binaries (`ffmpeg`, `vhs`, `archify`, headless Chrome/Chromium/Edge/`rsvg-convert`/`resvg`) are available locally.
 
 ### Step 2: Template & Optional Blocks Selection
 
-Select one base template (`flagship-visual`, `ai-product-showcase`, `cli-launchpad`, `expressive-emoji`, `minimal-craft`, or `guide-runbook`) and decide explicitly which optional blocks under `templates/blocks/` earn their vertical space:
-
-| Optional Block | Include When | Skip / Gate |
-|---|---|---|
-| **3-Tier Badge Bar** | Always (4–6 badges max on one row) | Drop vanity counters, duplicate OS badges, and unverified status indicators |
-| **Archify Architecture / Flow SVG** | System has >= 3 interacting modules, stages, or protocols | Skip for single-function libraries |
-| **Terminal GIF / Native MP4** | Interactive CLI, TUI, or UI workflow benefits from motion | Skip if a static code block or lightweight `--animate-flow` SVG suffices |
-| **Copyable AI Setup Prompt** | Users frequently bootstrap or integrate the tool via coding agents | Collapse inside `<details>` if secondary to CLI quickstart |
-| **`llms.txt` / Agent Entry** | Docs span multiple files (`docs/`, `skills/`, API references) | Skip for single-README micro-packages |
-| **Star History Chart** | Repository has **>= 50 GitHub stars** (meaningful growth curve) | **Do not include** below 50 stars; empty flat lines hurt social proof |
-| **Maintainers / Contributors SVG** | >= 2 maintainers or active external contributors | Use self-hosted SVG walls (`scripts/make_contributors.py`), never external `contrib.rocks` scripts |
-
-### Step 3: Asset Generation
-
-Generate all visual assets in dependency order and verify each output before embedding it in Markdown (see [SVG_PLAYBOOK.md](./SVG_PLAYBOOK.md) and [BADGE_STRATEGY.md](./BADGE_STRATEGY.md) for full details):
-
-1. **Project Icon & Hero Lockup** (`scripts/make_icon.py`):
-   Generate a crisp `128x128` pure-vector Squircle icon and optional `*-light.svg` + `*-dark.svg` horizontal Hero lockups.
-2. **Timeout-Free Static Badges** (`scripts/make_badges.py`):
-   Generate Tier-1 `flat-square` (`height="20"`) SVGs from a JSON manifest into `docs/assets/badges/` and pair them only with native GitHub workflow badges (Tier 2) and fast `flat.badgen.net` live counters (Tier 3).
-3. **Archify Dual-Theme Diagrams** (`scripts/archify_bridge.py` / `archify`):
-   Export Camo-safe dual-theme (`-light.svg` + `-dark.svg`) static or `--animate-flow` SVGs (typically tens of KB rather than multi-MB GIFs).
-4. **Demo Media (Optional)**:
-   Record terminal sessions with VHS (`<= 3–5 MB`, 12–15 fps, 10–15 s) or upload native MP4 drag-and-drop video directly in GitHub PRs/README editor for rich UI walkthroughs.
-5. **Maintainers & Contributors SVG Walls** (`scripts/make_contributors.py`):
-   Build self-hosted circular-clipped base64 avatar SVGs (`maintainers.svg` and/or `contributors.svg`) with bot filtering and incremental avatar caching.
-
-### Step 4: Drafting & Bilingual Parity
-
-Draft the primary `README.md` (and `README.zh-CN.md` when maintaining bilingual docs) with strict structural parity:
-
-- **Top-to-Bottom Alignment**: Keep section order, heading hierarchy, badges, diagrams, and quickstart commands synchronized between `README.md` and `README.zh-CN.md`.
-- **Natural Idiomatic Prose**: Translate meaning and technical precision rather than word-for-word literalism; keep CLI commands, flags, symbol names, and file paths identical across both files.
-- **No Duplicated Heavy Assets**: Both `README.md` and `README.zh-CN.md` must reference the same shared assets in `docs/assets/` (avoid duplicating SVGs or GIFs per locale).
-- **Relative Links**: Use repo-relative links (e.g., `docs/WORKFLOW.md`, `LICENSE`) that work cleanly on GitHub branch views and forks.
-
-### Step 5: Automated Quality Gate
-
-Run the repository quality linter in strict mode before considering the README ready:
+Select 1 of the **7 templates** and add blocks from `templates/blocks/` only when earned (e.g., gate `star-history.md` at `>= 50` stars; use `supply-chain-trust.md` for distributed binaries; use `folded-news-timeline.md` once a repo has > 3 releases). Preview scaffolding with:
 
 ```bash
-python scripts/lint_readme.py --strict
+readme-craft init --target . --template flagship-visual --bilingual --dry-run
+# Or launch the scan-prefilled interactive wizard:
+readme-craft init --target . --interactive
 ```
 
-The automated gate enforces:
-- **Zero Broken References**: Every local image `src`, `<source srcset>`, and Markdown link resolves to an existing file in the repo.
-- **Dual-Theme `<picture>` Pairing**: Every `-light.svg` / `-dark.svg` reference has its matching counterpart and fallback `<img>` inside a valid `<picture>` element.
-- **Static `img.shields.io` Regression Guard**: Flags any `img.shields.io` URL used for static metadata (or un-allowlisted live badges) so timeout regressions cannot slip back in.
-- **Media Size Budgets**: Enforces hard size ceilings on committed SVGs and GIFs (catching multi-MB accidental commits or bloated unresized avatars).
-- **GitHub Camo & CSP Safety**: Scans committed SVGs for forbidden patterns: external `<image href="https://...">`, `<script>` tags, inline `on*` event handlers, and external `@import` CSS rules.
-- **Pre-Publish Sanitization**: Rejects local machine user paths and leaked credential/API token prefixes across READMEs and referenced SVGs.
+### Step 3: Asset Generation (Brand Kit, Banners, Badges, Diagrams & Media)
+
+1. **Brand Kit & `1280×640` PNG Social Preview**: `readme-craft icon --kit-dir docs/assets --rasterize-png --gallery-html .tmp/icon-gallery.html`
+2. **Hero Cover / Lockup / Install Pill / Sponsor Cards**: `readme-craft banner --mode cover|lockup|install-pill|sponsor-card --theme both ...`
+3. **Timeout-Free Badges**: `readme-craft badges --manifest docs/assets/badges.json --out-dir docs/assets/badges` (or `--migrate README.md`)
+4. **Archify Diagrams & Stories**: `readme-craft archify <type> .archify/<spec>.json docs/assets/<name> --template <tpl> --theme both`
+5. **Motion & Avatar Walls**: `readme-craft gif` (`gif`/`webp`/`mp4` or `--stage-svg`), `readme-craft contributors`, `readme-craft star-history`
+
+### Step 4: Drafting, Bilingual Parity & Marker Sync
+
+- Keep `README.md` and `README.zh-CN.md` structurally aligned (headings, code blocks, reciprocal language links, shared `docs/assets/`).
+- Wrap auto-maintained sections in `<!-- readme-craft:<section>:start -->` ... `<!-- readme-craft:<section>:end -->` markers so `readme-craft sync` (and weekly PR-safe `templates/blocks/sync-readme.yml`) can update them without clobbering hand-written prose.
+- Copy `templates/blocks/sync-readme.yml` to `.github/workflows/sync-readme.yml` so scheduled refreshes open a clean Pull Request (`chore/sync-readme-assets`) instead of pushing directly to protected default branches.
+
+### Step 5: Automated Quality Gate & Project Lint Config
+
+Run the strict linter locally and in CI:
+
+```bash
+readme-craft lint . --strict
+# PR annotations in GitHub Actions:
+readme-craft lint . --strict --format github
+# Verify marker blocks are in sync (exit 1 on drift):
+readme-craft sync . --check
+```
+
+**Project-level config (`.readme-craft.json` or `[tool.readme-craft]` in `pyproject.toml`):**
+
+```json
+{
+  "lint": {
+    "max_gif_mb": 3.0,
+    "max_svg_kb": 1024,
+    "max_total_media_mb": 25.0,
+    "max_hero_badges": 8,
+    "disabled_rules": ["prose/hardcoded-stars"]
+  }
+}
+```
+
+For targeted one-off exceptions, use inline HTML suppression comments:
+- `<!-- readme-craft-disable-next-line badge/flaky-external -->`
+- `<!-- readme-craft-disable prose/hardcoded-stars -->` ... `<!-- readme-craft-enable prose/hardcoded-stars -->`
 
 ### Step 6: Visual Spot-Check & Release
 
-Automated linting catches structural and CSP bugs, but layout balance still benefits from a final human/visual check:
-
-1. **Dual-Theme Inspection**: Preview the rendered Markdown on GitHub (or in a dual-theme viewer) under **both GitHub Light (`#ffffff`) and GitHub Dark (`#0d1117`)** to confirm contrast, badge alignment, and transparent SVG margins.
-2. **Mobile & Narrow Viewport Check**: Verify centered hero tables/headers, `<picture>` fallbacks, and code blocks do not clip awkwardly on narrow screens.
-3. **Final Sanitization Audit**: Confirm `git diff` contains zero local machine paths, private identifiers, or stale placeholder text before committing and tagging a release.
+1. Preview rendered Markdown in **both GitHub Light (`#ffffff`) and GitHub Dark (`#0d1117`)**.
+2. Inspect `.tmp/icon-gallery.html` at `16px` monochrome silhouette and verify `docs/assets/social-preview.png` is `1280×640` (`< 1 MB`).
+3. Confirm `git diff` contains zero local machine paths, leaked token prefixes, or stale placeholder strings before committing.

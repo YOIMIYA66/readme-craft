@@ -66,47 +66,19 @@
     <line x1="0" y1="480" x2="1280" y2="480"/>
     <line x1="0" y1="560" x2="1280" y2="560"/>
   </g>
-  <rect x="44" y="44" width="1192" height="552" rx="32" fill="#0C1322" fill-opacity="0.82" stroke="#38BDF8" stroke-opacity="0.32" stroke-width="1.5"/>
-  <g transform="translate(96, 122) scale(1.22)">
-    <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#sp_bgGrad)"/>
-    <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#sp_glowTop)"/>
-    <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#sp_glowBot)"/>
-    <rect x="4.75" y="4.75" width="118.5" height="118.5" rx="27.25" fill="none" stroke="url(#sp_rimGrad)" stroke-width="1.8"/>
-  <g filter="url(#sp_elev)">
-    <!-- Main editorial document sheet with folded top-right dog-ear -->
-    <path d="M27 19 H71 L91 39 V99 C91 104 87 108 82 108 H36 C31 108 27 104 27 99 Z"
-          fill="url(#sp_cardGrad)" stroke="#38BDF8" stroke-opacity="0.48" stroke-width="2" stroke-linejoin="round"/>
-    <!-- Folded corner triangle -->
-    <path d="M71 19 V33 C71 36.3 73.7 39 77 39 H91 Z" fill="#2B446E"/>
-    <path d="M71 19 L91 39" stroke="#38BDF8" stroke-opacity="0.48" stroke-width="1.5"/>
-
-    <!-- Editorial H1 accent bar -->
-    <rect x="37" y="30" width="25" height="6.2" rx="3.1" fill="url(#sp_accentGrad)"/>
-    <!-- Visual Hero / Diagram preview panel (clean asymmetric editorial layout, zero face pareidolia) -->
-    <rect x="37" y="42" width="44" height="24" rx="6" fill="url(#sp_accentGrad)" fill-opacity="0.20" stroke="url(#sp_accentGrad)" stroke-opacity="0.52" stroke-width="1.4"/>
-    <rect x="43" y="48" width="14" height="12" rx="3" fill="url(#sp_accentGrad)" fill-opacity="0.9"/>
-    <rect x="61" y="48.5" width="14" height="4.2" rx="2.1" fill="url(#sp_secGrad)" fill-opacity="0.92"/>
-    <rect x="61" y="55.2" width="10" height="4.2" rx="2.1" fill="url(#sp_accentGrad)" fill-opacity="0.55"/>
-
-    <!-- Crisp typographic body bars -->
-    <rect x="37" y="74" width="38" height="4.8" rx="2.4" fill="#F8FAFC" fill-opacity="0.34"/>
-    <rect x="37" y="84" width="27" height="4.8" rx="2.4" fill="#F8FAFC" fill-opacity="0.34"/>
-    <rect x="37" y="94" width="19" height="4.8" rx="2.4" fill="#F8FAFC" fill-opacity="0.34"/>
-
-    <!-- Luminous craft & lint verification seal (lower-right anchor, unmistakable at 32px) -->
-    <circle cx="88" cy="88" r="21.5" fill="#0C1322"/>
-    <circle cx="88" cy="88" r="18" fill="url(#sp_secGrad)"/>
-    <path d="M80 88.5 L85.5 94 L97 82" fill="none" stroke="#07131E" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="64" y="64" width="1152" height="512" rx="28" fill="#0C1322" fill-opacity="0.86" stroke="#38BDF8" stroke-opacity="0.32" stroke-width="1.5"/>
+  <g transform="translate(112, 114) scale(1.18)">
+  <g>
+    <path d="M20 14 H74 V48 H108 V114 H20 V14 Z M38 66 V78 H84 V66 Z M38 88 V100 H68 V88 Z" fill-rule="evenodd" fill="#22D3EE"/>
+    <polygon points="84,14 108,38 84,38" fill="#34D399"/>
   </g>
   </g>
-  <text x="96" y="366" font-family="Segoe UI,Inter,Helvetica,Arial,sans-serif" font-size="76" font-weight="800" letter-spacing="-1.5" fill="#F8FAFC">readme-craft</text>
-  <text x="96" y="424" font-family="Segoe UI,Inter,Helvetica,Arial,sans-serif" font-size="27" font-weight="400" fill="#94A3B8">High-conversion, timeout-free GitHub README kit &amp; cross-CLI Agent Skill</text>
-  <rect x="96" y="478" width="289" height="42" rx="21" fill="#152036" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="1.5"/>
-  <text x="240" y="505" text-anchor="middle" font-family="Segoe UI,Inter,Helvetica,Arial,sans-serif" font-size="18" font-weight="600" fill="#BAE6FD">Archify Dual-Theme SVGs</text>
-  <rect x="403" y="478" width="245" height="42" rx="21" fill="#152036" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="1.5"/>
-  <text x="525" y="505" text-anchor="middle" font-family="Segoe UI,Inter,Helvetica,Arial,sans-serif" font-size="18" font-weight="600" fill="#BAE6FD">Zero-Timeout Badges</text>
-  <rect x="666" y="478" width="267" height="42" rx="21" fill="#152036" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="1.5"/>
-  <text x="799" y="505" text-anchor="middle" font-family="Segoe UI,Inter,Helvetica,Arial,sans-serif" font-size="18" font-weight="600" fill="#BAE6FD">6 Bilingual Templates</text>
-  <rect x="951" y="478" width="179" height="42" rx="21" fill="#152036" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="1.5"/>
-  <text x="1040" y="505" text-anchor="middle" font-family="Segoe UI,Inter,Helvetica,Arial,sans-serif" font-size="18" font-weight="600" fill="#BAE6FD">GitHub Action</text>
+  <text x="112" y="362" font-family="Segoe UI,Inter,Helvetica,Arial,sans-serif" font-size="72" font-weight="800" letter-spacing="-1.5" fill="#F8FAFC">readme-craft</text>
+  <text x="112" y="420" font-family="Segoe UI,Inter,Helvetica,Arial,sans-serif" font-size="26" font-weight="400" fill="#94A3B8">High-conversion, timeout-free GitHub README kit · 7 templates · 12 CLI tools</text>
+  <rect x="112" y="476" width="225" height="42" rx="21" fill="#152036" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="1.5"/>
+  <text x="224" y="503" text-anchor="middle" font-family="Segoe UI,Inter,Helvetica,Arial,sans-serif" font-size="18" font-weight="600" fill="#BAE6FD">Zero Dependencies</text>
+  <rect x="353" y="476" width="203" height="42" rx="21" fill="#152036" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="1.5"/>
+  <text x="454" y="503" text-anchor="middle" font-family="Segoe UI,Inter,Helvetica,Arial,sans-serif" font-size="18" font-weight="600" fill="#BAE6FD">Dual-Theme SVGs</text>
+  <rect x="572" y="476" width="203" height="42" rx="21" fill="#152036" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="1.5"/>
+  <text x="673" y="503" text-anchor="middle" font-family="Segoe UI,Inter,Helvetica,Arial,sans-serif" font-size="18" font-weight="600" fill="#BAE6FD">Cross-CLI Skill</text>
 </svg>

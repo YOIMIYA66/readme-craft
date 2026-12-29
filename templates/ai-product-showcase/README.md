@@ -46,10 +46,11 @@
 <!-- Single-line anchor navigation -->
 <p>
   <a href="#benchmark-proof">Benchmarks</a> ·
+  <a href="#model--artifact-matrix">Models</a> ·
   <a href="#what-you-can-build">Features</a> ·
   <a href="#quickstart">Quickstart</a> ·
-  <a href="#themes--runtime-states">States</a> ·
   <a href="#architecture">Architecture</a> ·
+  <a href="#security--data-boundary">Security</a> ·
   <a href="#citation">Citation</a>
 </p>
 
@@ -73,6 +74,14 @@
 | **Median Latency (p50)** | 14.8 s | **3.9 s** | **3.8x faster** |
 | **Token Cost / Task** | \$0.18 | **\$0.05** | **-72% cost** |
 | **Deterministic Replay** | Manual | **Built-in** | **100% reproducible** |
+
+## Model & Artifact Matrix
+
+| Model / Artifact | Total / Active Params | Context | Hugging Face | ModelScope |
+| :--- | :---: | :---: | :---: | :---: |
+| **`<project-name>-8B`** | 8B / 8B (Dense) | 128K | [HF Repo](https://huggingface.co/<owner>/<project-name>-8B) | [ModelScope](https://modelscope.cn/models/<owner>/<project-name>-8B) |
+| **`<project-name>-32B-MoE`** | 32B / 4B (MoE) | 256K | [HF Repo](https://huggingface.co/<owner>/<project-name>-32B-MoE) | [ModelScope](https://modelscope.cn/models/<owner>/<project-name>-32B-MoE) |
+| **`<project-name>-Eval-Suite`** | 500 tasks (JSONL) | — | [HF Dataset](https://huggingface.co/datasets/<owner>/<project-name>-eval) | [ModelScope](https://modelscope.cn/datasets/<owner>/<project-name>-eval) |
 
 ## What You Can Build
 
@@ -195,6 +204,14 @@ After installation, verify with `<project-name> --version` and `<project-name> -
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/architecture-light.svg" />
   <img src="docs/assets/architecture-light.svg" width="100%" alt="<project-name> system architecture" />
 </picture>
+
+## Security & Data Boundary
+
+| Capability / Surface | Leaves Your Machine? | Destination | User Control |
+| :--- | :---: | :--- | :--- |
+| **Local Workspace & Trace Store** | No | Local disk (`./.state/`) | Fully offline; zero background telemetry |
+| **Local Model Inference (Ollama / vLLM)** | No | `127.0.0.1` loopback | Default for air-gapped & private repos |
+| **Hosted Cloud / External LLM APIs** | Yes (opt-in) | Configured provider endpoint | Explicit API key + per-tool approval gate |
 
 ## Community
 

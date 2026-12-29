@@ -28,6 +28,8 @@ import xml.sax.saxutils as saxutils
 from pathlib import Path
 from typing import Any
 
+SUPPORTED_FORMATS = ("gif", "webp", "mp4")
+
 PROFILES: dict[str, dict[str, Any]] = {
     "hero": {
         "width": 1040,
@@ -197,23 +199,218 @@ def build_ffmpeg_gif_commands(
     return pass1, pass2
 
 
-def audit_gif_budget(gif_path: Path, *, profile: str = "hero") -> dict[str, Any]:
-    cfg = PROFILES.get(profile, PROFILES["hero"])
-    size_bytes = gif_path.stat().st_size
+def _build_trim_args(start_sec: float | None, duration_sec: float | None) -> list[str]:
+    trim_args: list[str] = []
+    if start_sec is not None and start_sec > 0:
+        trim_args.extend(["-ss", f"{start_sec:g}"])
+    if duration_sec is not None and duration_sec > 0:
+        trim_args.extend(["-t", f"{duration_sec:g}"])
+    return trim_args
+
+
+def get_format_budget(profile: str = "hero", fmt: str = "gif") -> tuple[float, float]:
+    """Return (soft_mb, hard_mb) budget targets for the given profile and media format."""
+    if profile not in PROFILES:
+        raise ValueError(f"profile must be one of {tuple(PROFILES)}, got {profile!r}")
+    if fmt not in SUPPORTED_FORMATS:
+        raise ValueError(f"format must be one of {SUPPORTED_FORMATS}, got {fmt!r}")
+    cfg = PROFILES[profile]
+    if fmt == "webp":
+        return round(float(cfg["soft_mb"]) * 0.5, 3), float(cfg["hard_mb"])
+    if fmt == "mp4":
+        return 10.0, 10.0
+    return float(cfg["soft_mb"]), float(cfg["hard_mb"])
+
+
+def build_ffmpeg_webp_command(
+    input_video: Path,
+    output_webp: Path,
+    *,
+    profile: str = "hero",
+    fps: int | None = None,
+    width: int | None = None,
+    start_sec: float | None = None,
+    duration_sec: float | None = None,
+) -> list[str]:
+    """Build FFmpeg libwebp animated WebP command tuned for GitHub READMEs."""
+    if profile not in PROFILES:
+        raise ValueError(f"profile must be one of {tuple(PROFILES)}, got {profile!r}")
+    cfg = PROFILES[profile]
+    eff_fps = fps or cfg["fps"]
+    eff_width = width or cfg["width"]
+    trim_args = _build_trim_args(start_sec, duration_sec)
+    vf = f"fps={eff_fps},scale={eff_width}:-1:flags=lanczos"
+    return [
+        "ffmpeg",
+        "-y",
+        *trim_args,
+        "-i",
+        str(input_video),
+        "-vf",
+        vf,
+        "-vcodec",
+        "libwebp",
+        "-lossless",
+        "0",
+        "-compression_level",
+        "4",
+        "-q:v",
+        "72",
+        "-loop",
+        "0",
+        "-an",
+        str(output_webp),
+    ]
+
+
+def build_ffmpeg_mp4_command(
+    input_video: Path,
+    output_mp4: Path,
+    *,
+    profile: str = "hero",
+    fps: int | None = None,
+    width: int | None = None,
+    start_sec: float | None = None,
+    duration_sec: float | None = None,
+) -> list[str]:
+    """Build FFmpeg GitHub-native H.264 MP4 command (< 10 MB drag-and-drop video)."""
+    if profile not in PROFILES:
+        raise ValueError(f"profile must be one of {tuple(PROFILES)}, got {profile!r}")
+    cfg = PROFILES[profile]
+    eff_fps = fps or cfg["fps"]
+    eff_width = width or cfg["width"]
+    if eff_width % 2 != 0:
+        eff_width -= 1
+    trim_args = _build_trim_args(start_sec, duration_sec)
+    vf = f"fps={eff_fps},scale={eff_width}:-2:flags=lanczos"
+    return [
+        "ffmpeg",
+        "-y",
+        *trim_args,
+        "-i",
+        str(input_video),
+        "-vf",
+        vf,
+        "-c:v",
+        "libx264",
+        "-pix_fmt",
+        "yuv420p",
+        "-crf",
+        "24",
+        "-movflags",
+        "+faststart",
+        "-an",
+        str(output_mp4),
+    ]
+
+
+def audit_media_budget(media_path: Path, *, profile: str = "hero", fmt: str = "gif") -> dict[str, Any]:
+    soft_mb, hard_mb = get_format_budget(profile, fmt)
+    size_bytes = media_path.stat().st_size
     size_mb = size_bytes / (1024.0 * 1024.0)
     status = "ok"
-    if size_mb > cfg["hard_mb"]:
+    if size_mb > hard_mb:
         status = "error"
-    elif size_mb > cfg["soft_mb"]:
+    elif size_mb > soft_mb:
         status = "warn"
     return {
-        "path": gif_path.as_posix(),
+        "path": media_path.as_posix(),
+        "format": fmt,
         "sizeBytes": size_bytes,
         "sizeMB": round(size_mb, 2),
-        "softBudgetMB": cfg["soft_mb"],
-        "hardBudgetMB": cfg["hard_mb"],
+        "softBudgetMB": soft_mb,
+        "hardBudgetMB": hard_mb,
         "status": status,
     }
+
+
+def audit_gif_budget(gif_path: Path, *, profile: str = "hero") -> dict[str, Any]:
+    return audit_media_budget(gif_path, profile=profile, fmt="gif")
+
+
+def convert_video(
+    input_video: Path,
+    output_path: Path,
+    *,
+    fmt: str = "gif",
+    profile: str = "hero",
+    fps: int | None = None,
+    width: int | None = None,
+    max_colors: int | None = None,
+    start_sec: float | None = None,
+    duration_sec: float | None = None,
+    dry_run: bool = False,
+) -> dict[str, Any]:
+    """Convert input video to gif, animated webp, or GitHub-native H.264 mp4."""
+    if fmt not in SUPPORTED_FORMATS:
+        raise ValueError(f"format must be one of {SUPPORTED_FORMATS}, got {fmt!r}")
+    if fmt == "gif":
+        res = convert_video_to_gif(
+            input_video,
+            output_path,
+            profile=profile,
+            fps=fps,
+            width=width,
+            max_colors=max_colors,
+            start_sec=start_sec,
+            duration_sec=duration_sec,
+            dry_run=dry_run,
+        )
+        soft_mb, hard_mb = get_format_budget(profile, "gif")
+        res.setdefault("format", "gif")
+        if dry_run:
+            res.setdefault("budgetTarget", {"softBudgetMB": soft_mb, "hardBudgetMB": hard_mb})
+        return res
+
+    soft_mb, hard_mb = get_format_budget(profile, fmt)
+    ffmpeg_bin = shutil.which("ffmpeg")
+    cmd = (
+        build_ffmpeg_webp_command(
+            input_video,
+            output_path,
+            profile=profile,
+            fps=fps,
+            width=width,
+            start_sec=start_sec,
+            duration_sec=duration_sec,
+        )
+        if fmt == "webp"
+        else build_ffmpeg_mp4_command(
+            input_video,
+            output_path,
+            profile=profile,
+            fps=fps,
+            width=width,
+            start_sec=start_sec,
+            duration_sec=duration_sec,
+        )
+    )
+    if dry_run:
+        return {
+            "dryRun": True,
+            "format": fmt,
+            "ffmpegFound": bool(ffmpeg_bin),
+            "profile": profile,
+            "commands": [cmd],
+            "output": output_path.as_posix(),
+            "budgetTarget": {"softBudgetMB": soft_mb, "hardBudgetMB": hard_mb},
+        }
+
+    if not input_video.is_file():
+        raise FileNotFoundError(f"Input video not found: {input_video}")
+    if not ffmpeg_bin:
+        raise RuntimeError(
+            "ffmpeg not found in PATH. Install ffmpeg (e.g. `winget install Gyan.FFmpeg` / `brew install ffmpeg`), "
+            "or use `--stage-svg` / `archify story svg` for zero-dependency Camo-safe animated SVGs."
+        )
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
+    if proc.returncode != 0:
+        raise RuntimeError(f"FFmpeg {fmt} encode failed (exit {proc.returncode}):\n{proc.stderr.strip()}")
+
+    budget = audit_media_budget(output_path, profile=profile, fmt=fmt)
+    return {"ok": budget["status"] != "error", "format": fmt, "profile": profile, "budget": budget}
 
 
 def convert_video_to_gif(
@@ -311,7 +508,7 @@ def default_stage_spec() -> dict[str, Any]:
         "windowTitle": "readme-craft · studio-pipeline",
         "statusIndicator": "zero-dep · MIT",
         "footerLeft": "Python 3.10+ stdlib only · Camo-safe",
-        "footerRight": "v1.2 · strict gate",
+        "footerRight": "v1.3 · strict gate",
         "acts": [
             {
                 "badge": "init",
@@ -637,9 +834,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         description="Convert MP4/WebM/Archify Story videos to palette-optimized GitHub GIFs, "
         "or generate zero-dependency Studio Narrative Stage SVGs/HTML."
     )
-    parser.add_argument("--input", type=Path, help="Input video (.mp4/.webm/.mov) to convert to GIF via FFmpeg.")
-    parser.add_argument("--out", type=Path, help="Output GIF path (e.g. docs/assets/demo.gif).")
-    parser.add_argument("--profile", choices=tuple(PROFILES), default="hero", help="GIF size & FPS preset.")
+    parser.add_argument("--input", type=Path, help="Input video (.mp4/.webm/.mov) to convert via FFmpeg.")
+    parser.add_argument("--out", type=Path, help="Output media path (e.g. docs/assets/demo.gif / .webp / .mp4).")
+    parser.add_argument(
+        "--format",
+        choices=SUPPORTED_FORMATS,
+        default="gif",
+        help="Target output format: gif (default), webp (animated libwebp), or mp4 (GitHub-native H.264).",
+    )
+    parser.add_argument("--profile", choices=tuple(PROFILES), default="hero", help="Media size & FPS preset.")
     parser.add_argument("--fps", type=int, help="Override preset framerate.")
     parser.add_argument("--width", type=int, help="Override preset output width in pixels.")
     parser.add_argument("--max-colors", type=int, help="Override palette color count (32-256).")
@@ -706,11 +909,18 @@ def main(argv: list[str] | None = None) -> int:
         }
 
     if args.input:
-        out_gif = args.out or args.input.with_suffix(".gif")
+        fmt = args.format
+        if args.out:
+            out_media = args.out
+        elif fmt == "mp4" and args.input.suffix.lower() == ".mp4":
+            out_media = args.input.with_name(f"{args.input.stem}-web.mp4")
+        else:
+            out_media = args.input.with_suffix(f".{fmt}")
         try:
-            results["gif"] = convert_video_to_gif(
+            conv_res = convert_video(
                 args.input,
-                out_gif,
+                out_media,
+                fmt=fmt,
                 profile=args.profile,
                 fps=args.fps,
                 width=args.width,
@@ -719,17 +929,19 @@ def main(argv: list[str] | None = None) -> int:
                 duration_sec=args.duration,
                 dry_run=args.dry_run,
             )
+            results[fmt] = conv_res
         except (FileNotFoundError, RuntimeError, ValueError) as exc:
             print(f"Error: {exc}", file=sys.stderr)
             return 1
 
     if not results:
         print(
-            "Error: Provide --input <video> --out <demo.gif> and/or --stage-svg <out.svg> [--stage-spec <spec.json>].",
+            "Error: Provide --input <video> --out <demo.gif|demo.webp|demo.mp4> and/or --stage-svg <out.svg> [--stage-spec <spec.json>].",
             file=sys.stderr,
         )
         return 2
 
+    media_key = next((k for k in SUPPORTED_FORMATS if k in results), None)
     if args.json:
         print(json.dumps(results, indent=2, ensure_ascii=False))
     else:
@@ -737,15 +949,22 @@ def main(argv: list[str] | None = None) -> int:
             tag = "[DRY-RUN] " if args.dry_run else ""
             for p in results["stage"]["outputs"]:
                 print(f"{tag}Studio stage -> {p}")
-        if "gif" in results:
-            g = results["gif"]
-            if g.get("dryRun"):
-                for idx, cmd in enumerate(g["commands"], start=1):
-                    print(f"[DRY-RUN pass {idx}] {' '.join(cmd)}")
+        if media_key is not None:
+            m = results[media_key]
+            if m.get("dryRun"):
+                for idx, cmd in enumerate(m["commands"], start=1):
+                    label = f"pass {idx}" if media_key == "gif" else media_key
+                    print(f"[DRY-RUN {label}] {' '.join(cmd)}")
+                bt = m.get("budgetTarget")
+                if bt:
+                    print(
+                        f"[DRY-RUN budget ({media_key}/{m['profile']})] "
+                        f"soft <= {bt['softBudgetMB']} MB, hard <= {bt['hardBudgetMB']} MB"
+                    )
             else:
-                b = g["budget"]
-                print(f"GIF ({g['profile']}): {b['path']} ({b['sizeMB']} MB, status={b['status']})")
-    if "gif" in results and not results["gif"].get("dryRun") and not results["gif"].get("ok", True):
+                b = m["budget"]
+                print(f"{media_key.upper()} ({m['profile']}): {b['path']} ({b['sizeMB']} MB, status={b['status']})")
+    if media_key is not None and not results[media_key].get("dryRun") and not results[media_key].get("ok", True):
         return 1
     return 0
 

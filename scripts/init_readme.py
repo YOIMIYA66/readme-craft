@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Zero-dependency smart README & asset scaffolder for GitHub repositories.
 
-Inspects the target repository (git remote, LICENSE, pyproject.toml,
-package.json, Cargo.toml, go.mod, .github/workflows/*.yml), fills any of the 6
-bilingual templates (`flagship-visual`, `ai-product-showcase`, `cli-launchpad`,
-`expressive-emoji`, `minimal-craft`, or `guide-runbook`), generates dual-surface
+Inspects the target repository via `scan_repo.scan_repository()` (git remote,
+LICENSE, pyproject.toml, package.json, Cargo.toml, go.mod,
+.github/workflows/*.yml), fills any of the 7 bilingual templates
+(`flagship-visual`, `ai-product-showcase`, `cli-launchpad`, `expressive-emoji`,
+`minimal-craft`, `guide-runbook`, or `portal-minimal`), generates dual-surface
 Light/Dark vector Squircle icons and timeout-free Tier-1 local SVG badges, and
 optionally creates a starter `llms.txt`.
 """
@@ -13,11 +14,9 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
-import subprocess
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPT_DIR.parent
@@ -27,6 +26,7 @@ if str(SCRIPT_DIR) not in sys.path:
 import archify_bridge  # noqa: E402
 import make_badges  # noqa: E402
 import make_icon  # noqa: E402
+import scan_repo  # noqa: E402
 
 TEMPLATES = (
     "flagship-visual",
@@ -35,112 +35,24 @@ TEMPLATES = (
     "expressive-emoji",
     "minimal-craft",
     "guide-runbook",
+    "portal-minimal",
 )
-
-
-def _parse_github_remote(url: str) -> str | None:
-    cleaned = url.strip().removesuffix(".git")
-    m = re.search(r"github\.com[:/]([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)$", cleaned)
-    return m.group(1) if m else None
-
-
-def _detect_license(target: Path) -> str:
-    for fname in ("LICENSE", "LICENSE.md", "LICENSE.txt"):
-        p = target / fname
-        if not p.is_file():
-            continue
-        head = p.read_text(encoding="utf-8", errors="ignore")[:1500]
-        if "MIT License" in head or "Permission is hereby granted, free of charge" in head:
-            return "MIT"
-        if "Apache License" in head:
-            return "Apache-2.0"
-        if "GNU AFFERO GENERAL PUBLIC LICENSE" in head.upper():
-            return "AGPL-3.0"
-        if "GNU GENERAL PUBLIC LICENSE" in head.upper():
-            return "GPL-3.0"
-        if "Redistribution and use in source and binary forms" in head:
-            return "BSD-3-Clause"
-    return "MIT"
-
-
-def _detect_runtime_and_name(target: Path) -> tuple[str | None, str | None, bool]:
-    """Return (project_name, runtime_badge_tuple_msg, is_zero_deps)."""
-    pyproject = target / "pyproject.toml"
-    if pyproject.is_file():
-        txt = pyproject.read_text(encoding="utf-8", errors="ignore")
-        name_m = re.search(r'^\s*name\s*=\s*["\']([^"\']+)["\']', txt, re.MULTILINE)
-        py_m = re.search(r'^\s*requires-python\s*=\s*["\']([^"\']+)["\']', txt, re.MULTILINE)
-        deps_m = re.search(r"^\s*dependencies\s*=\s*\[\s*\]", txt, re.MULTILINE)
-        ver = (py_m.group(1).replace(">=", "").strip() + "+") if py_m else "3.10+"
-        return (name_m.group(1) if name_m else None, f"Python|{ver}", bool(deps_m))
-
-    pkg = target / "package.json"
-    if pkg.is_file():
-        try:
-            data = json.loads(pkg.read_text(encoding="utf-8"))
-            name = data.get("name")
-            node_eng = (data.get("engines") or {}).get("node", "20+")
-            zero_deps = not bool(data.get("dependencies"))
-            return (str(name) if name else None, f"Node.js|{str(node_eng).lstrip('>=')}", zero_deps)
-        except json.JSONDecodeError:
-            pass
-
-    cargo = target / "Cargo.toml"
-    if cargo.is_file():
-        txt = cargo.read_text(encoding="utf-8", errors="ignore")
-        name_m = re.search(r'^\s*name\s*=\s*["\']([^"\']+)["\']', txt, re.MULTILINE)
-        return (name_m.group(1) if name_m else None, "Rust|Stable", False)
-
-    gomod = target / "go.mod"
-    if gomod.is_file():
-        txt = gomod.read_text(encoding="utf-8", errors="ignore")
-        mod_m = re.search(r"^module\s+(\S+)", txt, re.MULTILINE)
-        go_m = re.search(r"^go\s+([0-9.]+)", txt, re.MULTILINE)
-        name = mod_m.group(1).rsplit("/", 1)[-1] if mod_m else None
-        return (name, f"Go|{go_m.group(1) + '+' if go_m else '1.22+'}", False)
-
-    return (None, None, False)
-
-
-def _detect_ci_workflow(target: Path) -> str | None:
-    wf_dir = target / ".github" / "workflows"
-    if not wf_dir.is_dir():
-        return None
-    files = sorted(p.name for p in wf_dir.iterdir() if p.is_file() and p.suffix.lower() in (".yml", ".yaml"))
-    if "ci.yml" in files:
-        return "ci.yml"
-    return files[0] if files else None
 
 
 def detect_repo_metadata(target: Path) -> dict[str, Any]:
     target = target.resolve()
-    repo_slug: str | None = None
-    try:
-        proc = subprocess.run(
-            ["git", "-C", str(target), "remote", "get-url", "origin"],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            check=False,
-        )
-        if proc.returncode == 0 and proc.stdout.strip():
-            repo_slug = _parse_github_remote(proc.stdout.strip())
-    except FileNotFoundError:
-        pass
-
-    pkg_name, runtime_spec, zero_deps = _detect_runtime_and_name(target)
-    project_name = pkg_name or (repo_slug.split("/", 1)[1] if repo_slug else target.name)
-    license_id = _detect_license(target)
-    ci_workflow = _detect_ci_workflow(target)
-
+    facts = scan_repo.scan_repository(target)
+    project_name = facts["name"] or target.name
     return {
-        "repo": repo_slug or f"<owner>/{project_name}",
+        "repo": facts["repo"] or f"<owner>/{project_name}",
         "name": project_name,
-        "license": license_id,
-        "runtime": runtime_spec,
-        "zero_deps": zero_deps,
-        "ci_workflow": ci_workflow or "ci.yml",
+        "license": facts["license"] or "MIT",
+        "runtime": facts["runtime"],
+        "zero_deps": facts["zero_deps"],
+        "ci_workflow": facts["ci_workflow"] or "ci.yml",
+        "description": facts["description"],
+        "version": facts["version"],
+        "distributions": facts["distributions"],
     }
 
 
@@ -153,6 +65,12 @@ def _apply_placeholders(text: str, meta: dict[str, Any]) -> str:
         out = out.replace("License: MIT", f"License: {meta['license']}")
         out = out.replace("MIT License", f"{meta['license']} License")
         out = out.replace("license-mit.svg", f"license-{make_badges.slugify(meta['license'])}.svg")
+    if not meta.get("zero_deps"):
+        out = "\n".join(
+            ln for ln in out.splitlines() if "docs/assets/badges/dependencies-zero.svg" not in ln
+        )
+        if text.endswith("\n") and not out.endswith("\n"):
+            out += "\n"
     return out
 
 
@@ -165,6 +83,7 @@ def scaffold_repo(
     name_override: str | None = None,
     icon_preset: str = "flow",
     palette: str = "cyan",
+    icon_mode: str = "brand-mark",
     with_llms_txt: bool = False,
     force: bool = False,
     dry_run: bool = False,
@@ -200,13 +119,14 @@ def scaffold_repo(
         if zh_src.is_file():
             _write("README.zh-CN.md", _apply_placeholders(zh_src.read_text(encoding="utf-8"), meta))
 
-    # 2. Dual-surface Vector Squircle icons (Light + Dark + legacy icon.svg fallback)
+    # 2. Dual-theme Brand Mark icons (Light + Dark + legacy icon.svg fallback)
     icon_light = make_icon.render_icon_svg(
         preset=icon_preset,
         palette=palette,
         surface="light",
         label=f"{meta['name']} logo",
         text=meta["name"][:2].upper(),
+        icon_mode=icon_mode,
     )
     icon_dark = make_icon.render_icon_svg(
         preset=icon_preset,
@@ -214,6 +134,7 @@ def scaffold_repo(
         surface="dark",
         label=f"{meta['name']} logo",
         text=meta["name"][:2].upper(),
+        icon_mode=icon_mode,
     )
     _write("docs/assets/icon-light.svg", icon_light)
     _write("docs/assets/icon-dark.svg", icon_dark)
@@ -239,7 +160,7 @@ def scaffold_repo(
     if meta["runtime"]:
         r_lbl, r_msg = meta["runtime"].split("|", 1)
         badge_specs.append({"label": r_lbl, "message": r_msg, "color": "#0969da"})
-    if meta["zero_deps"] or template in ("flagship-visual", "cli-launchpad"):
+    if meta["zero_deps"]:
         badge_specs.append(
             {
                 "label": "Dependencies",
@@ -284,10 +205,62 @@ def scaffold_repo(
         "dryRun": dry_run,
         "target": target.as_posix(),
         "template": template,
-        "archifyPreset": archify_bridge.TEMPLATE_PRESET_MAP.get(template, "classic"),
+        "archifyPreset": archify_bridge.TEMPLATE_PRESET_MAP.get(
+            template, "editorial" if template == "portal-minimal" else "classic"
+        ),
         "metadata": meta,
         "written": planned_files,
         "skipped": skipped_files,
+    }
+
+
+def run_interactive_wizard(
+    target: Path,
+    args: argparse.Namespace,
+    *,
+    input_fn: Callable[[str], str] = input,
+) -> dict[str, Any]:
+    """Prompt the user interactively with defaults pre-filled from `scan_repo`."""
+    meta = detect_repo_metadata(target)
+    default_name = args.name or meta["name"]
+    default_repo = args.repo or meta["repo"]
+
+    def _ask(prompt: str, default: str) -> str:
+        raw = input_fn(f"{prompt} [{default}]: ").strip()
+        return raw if raw else default
+
+    def _ask_choice(prompt: str, choices: tuple[str, ...], default: str) -> str:
+        joined = ", ".join(choices)
+        while True:
+            raw = input_fn(f"{prompt} ({joined}) [{default}]: ").strip()
+            val = raw if raw else default
+            if val in choices:
+                return val
+            print(f"  Invalid choice {val!r}. Choose one of: {joined}")
+
+    def _ask_bool(prompt: str, default: bool) -> bool:
+        hint = "Y/n" if default else "y/N"
+        raw = input_fn(f"{prompt} [{hint}]: ").strip().lower()
+        if not raw:
+            return default
+        return raw in ("y", "yes", "1", "true")
+
+    print(f"Interactive README wizard for {target.resolve().name}")
+    name = _ask("Project name", default_name)
+    repo = _ask("GitHub owner/repo", default_repo)
+    template = _ask_choice("Template", TEMPLATES, args.template)
+    bilingual = _ask_bool("Also generate README.zh-CN.md?", args.bilingual)
+    icon_preset = _ask_choice("Icon preset", tuple(make_icon.PRESETS), args.icon_preset)
+    palette = _ask_choice("Color palette", tuple(make_icon.PALETTES), args.palette)
+    with_llms_txt = _ask_bool("Generate starter llms.txt?", args.with_llms_txt)
+    return {
+        "name": name,
+        "repo": repo,
+        "template": template,
+        "bilingual": bilingual,
+        "icon_preset": icon_preset,
+        "palette": palette,
+        "with_llms_txt": with_llms_txt,
     }
 
 
@@ -301,8 +274,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--repo", help="Override detected 'owner/repo' slug.")
     parser.add_argument("--name", help="Override detected project name.")
     parser.add_argument("--icon-preset", choices=make_icon.PRESETS, default="flow", help="Icon geometric preset.")
+    parser.add_argument("--icon-mode", choices=make_icon.ICON_MODES, default="brand-mark", help="Icon framing mode (brand-mark default for READMEs).")
     parser.add_argument("--palette", choices=tuple(make_icon.PALETTES), default="cyan", help="Icon color palette.")
     parser.add_argument("--with-llms-txt", action="store_true", help="Also generate a starter llms.txt.")
+    parser.add_argument("--interactive", action="store_true", help="Launch guided interactive prompt pre-filled from repo scan.")
     parser.add_argument("--force", action="store_true", help="Overwrite existing files instead of skipping.")
     parser.add_argument("--dry-run", action="store_true", help="Preview detected metadata and planned files without writing.")
     parser.add_argument("--json", action="store_true", help="Emit JSON summary.")
@@ -311,15 +286,34 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
+    template = args.template
+    bilingual = args.bilingual
+    repo_override = args.repo
+    name_override = args.name
+    icon_preset = args.icon_preset
+    palette = args.palette
+    with_llms_txt = args.with_llms_txt
+
+    if args.interactive:
+        picked = run_interactive_wizard(args.target, args)
+        template = picked["template"]
+        bilingual = picked["bilingual"]
+        repo_override = picked["repo"]
+        name_override = picked["name"]
+        icon_preset = picked["icon_preset"]
+        palette = picked["palette"]
+        with_llms_txt = picked["with_llms_txt"]
+
     report = scaffold_repo(
         args.target,
-        template=args.template,
-        bilingual=args.bilingual,
-        repo_override=args.repo,
-        name_override=args.name,
-        icon_preset=args.icon_preset,
-        palette=args.palette,
-        with_llms_txt=args.with_llms_txt,
+        template=template,
+        bilingual=bilingual,
+        repo_override=repo_override,
+        name_override=name_override,
+        icon_preset=icon_preset,
+        palette=palette,
+        icon_mode=args.icon_mode,
+        with_llms_txt=with_llms_txt,
         force=args.force,
         dry_run=args.dry_run,
     )
@@ -327,7 +321,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(report, indent=2, ensure_ascii=False))
     else:
         tag = "[DRY-RUN] " if args.dry_run else ""
-        print(f"{tag}Scaffolded {report['metadata']['name']} ({report['metadata']['repo']}) with template '{args.template}':")
+        print(f"{tag}Scaffolded {report['metadata']['name']} ({report['metadata']['repo']}) with template '{template}':")
         for f in report["written"]:
             print(f"  + {f}")
         for f in report["skipped"]:

@@ -26,7 +26,11 @@ import base64
 import io
 import json
 import os
+import shutil
+import struct
+import subprocess
 import sys
+import tempfile
 import urllib.error
 import urllib.request
 import xml.sax.saxutils as saxutils
@@ -315,7 +319,8 @@ PALETTES: dict[str, dict[str, dict[str, str]]] = {
 }
 
 PRESETS = ("readme", "flow", "shield", "terminal", "spark", "monogram", "dotgrid", "prism", "orbit")
-SURFACES = ("dark", "light", "both")
+SURFACES = ("dark", "light", "both", "mono")
+ICON_MODES = ("brand-mark", "mono-geek", "app-icon")
 BACKENDS = ("svg", "gpt-image", "nano-banana")
 AI_STYLES = ("ip-mascot", "luminous-2.5d", "minimal-emblem", "clay-pixel")
 COMPOSE_MODES = ("framed", "full-bleed", "badge-overlay")
@@ -359,9 +364,169 @@ AI_STYLE_PROMPTS: dict[str, str] = {
 def _palette_tokens(palette: str, surface: str) -> dict[str, str]:
     if palette not in PALETTES:
         raise ValueError(f"palette must be one of {tuple(PALETTES)}, got {palette!r}")
+    if surface == "mono":
+        return {
+            "bg0": "#1E293B",
+            "bg1": "#0F172A",
+            "bg2": "#020617",
+            "card0": "#1E293B",
+            "card1": "#0F172A",
+            "cardStroke": "#94A3B8",
+            "rim0": "#94A3B8",
+            "rim1": "#334155",
+            "accent0": "currentColor",
+            "accent1": "currentColor",
+            "secondary0": "currentColor",
+            "secondary1": "currentColor",
+            "soft": "#CBD5E1",
+            "ink": "#F8FAFC",
+            "muted": "#64748B",
+            "glow": "#94A3B8",
+            "glow2": "#64748B",
+            "shadow": "#000000",
+            "shadowOpacity": "0.28",
+            "checkInk": "#0F172A",
+        }
     if surface not in ("dark", "light"):
-        raise ValueError(f"surface must be 'dark' or 'light', got {surface!r}")
+        raise ValueError(f"surface must be 'dark', 'light', or 'mono', got {surface!r}")
     return PALETTES[palette][surface]
+
+
+def _visual_units(s: str) -> int:
+    return sum(2 if ord(ch) > 0x2E7F else 1 for ch in s)
+
+
+def _brand_mark_planes(palette: str, surface: str, icon_mode: str) -> tuple[str, str, str, str, str]:
+    """Return (plane_a, plane_b, plane_c, op_b, op_c) for flat frameless brand marks."""
+    if surface == "mono":
+        return ("currentColor", "currentColor", "currentColor", "0.58", "0.38")
+    p = _palette_tokens(palette, surface)
+    if icon_mode == "mono-geek":
+        if surface == "light":
+            return ("#0F172A", "#475569", p["accent0"], "1", "1")
+        return ("#F8FAFC", "#94A3B8", p["accent0"], "1", "1")
+    return (p["accent0"], p["accent1"], p["secondary0"], "1", "1")
+
+
+def render_brand_mark_group(
+    preset: str,
+    palette: str = "cyan",
+    *,
+    surface: str = "dark",
+    icon_mode: str = "brand-mark",
+    text: str = "RC",
+) -> str:
+    """Render frameless, flat 2-4 primitive geometric brand-mark SVG group on a 128x128 grid.
+
+    Designed to pass the 16x16px silhouette rule: bold >= 10-unit geometry, zero background box,
+    zero neon glow, zero `<filter>` drop-shadows, and crisp two-tone solid brand planes.
+    """
+    if preset not in PRESETS:
+        raise ValueError(f"preset must be one of {PRESETS}, got {preset!r}")
+    if icon_mode not in ("brand-mark", "mono-geek"):
+        raise ValueError(f"icon_mode for brand mark must be 'brand-mark' or 'mono-geek', got {icon_mode!r}")
+    if surface not in ("dark", "light", "mono"):
+        raise ValueError(f"surface must be 'dark', 'light', or 'mono', got {surface!r}")
+
+    a, b, c, op_b, op_c = _brand_mark_planes(palette, surface, icon_mode)
+    b_attr = f' fill="{b}"' + (f' fill-opacity="{op_b}"' if op_b != "1" else "")
+    c_attr = f' fill="{c}"' + (f' fill-opacity="{op_c}"' if op_c != "1" else "")
+
+    if preset == "readme":
+        # 2 crisp primitives: architectural folded page with bold 12-unit typographic cutouts + detached dog-ear corner
+        return (
+            "  <g>\n"
+            f'    <path d="M20 14 H74 V48 H108 V114 H20 V14 Z M38 66 V78 H84 V66 Z M38 88 V100 H68 V88 Z" fill-rule="evenodd" fill="{a}"/>\n'
+            f'    <polygon points="84,14 108,38 84,38"{c_attr}/>\n'
+            "  </g>"
+        )
+
+    if preset == "flow":
+        # 3 crisp primitives: dual converging 22-unit flow chevrons + core source block
+        return (
+            "  <g>\n"
+            f'    <polygon points="16,20 68,20 112,60 72,60 54,42 16,42" fill="{a}"/>\n'
+            f'    <polygon points="16,108 68,108 112,68 72,68 54,86 16,86"{b_attr}/>\n'
+            f'    <rect x="16" y="53" width="28" height="22" rx="6"{c_attr}/>\n'
+            "  </g>"
+        )
+
+    if preset == "shield":
+        # 3 crisp primitives: split faceted security crest with bold 12-unit diagonal slash
+        return (
+            "  <g>\n"
+            f'    <path d="M60 12 L18 28 V62 C18 90 38 108 60 117 Z" fill="{a}"/>\n'
+            f'    <path d="M68 12 L110 28 V42 L68 78 Z"{c_attr}/>\n'
+            f'    <path d="M110 54 V62 C110 90 90 108 68 117 V90 Z"{b_attr}/>\n'
+            "  </g>"
+        )
+
+    if preset == "terminal":
+        # 2 crisp primitives: bold frameless CLI chevron + heavy underscore bar
+        return (
+            "  <g>\n"
+            f'    <polygon points="14,22 38,22 74,64 38,106 14,106 48,64" fill="{a}"/>\n'
+            f'    <rect x="66" y="86" width="48" height="20" rx="4"{c_attr}/>\n'
+            "  </g>"
+        )
+
+    if preset == "spark":
+        # 3 crisp primitives: sculptural 4-point star with faceted lower-right plane + bold corner diamond
+        return (
+            "  <g>\n"
+            f'    <path d="M62 12 C65 44 84 61 114 64 C84 67 65 84 62 116 C59 84 40 67 10 64 C40 61 59 44 62 12 Z" fill="{a}"/>\n'
+            f'    <path d="M62 64 H114 C84 67 65 84 62 116 Z"{b_attr}/>\n'
+            f'    <polygon points="102,14 114,26 102,38 90,26"{c_attr}/>\n'
+            "  </g>"
+        )
+
+    if preset == "monogram":
+        # 2 crisp primitives: frameless heavy geometric lettermark + architectural baseline bar
+        raw_label = (text or "RC").strip()[:3].upper()
+        font_size = 76 if len(raw_label) <= 2 else 56
+        y_pos = 84 if len(raw_label) <= 2 else 80
+        esc_lbl = saxutils.escape(raw_label)
+        return (
+            "  <g>\n"
+            f'    <text x="64" y="{y_pos}" text-anchor="middle" font-family="Segoe UI,Inter,Helvetica,Arial,sans-serif" '
+            f'font-size="{font_size}" font-weight="900" letter-spacing="-2" fill="{a}">{esc_lbl}</text>\n'
+            f'    <rect x="20" y="100" width="88" height="14" rx="4"{c_attr}/>\n'
+            "  </g>"
+        )
+
+    if preset == "dotgrid":
+        # 4 crisp primitives: Swiss 2x2 geometric matrix (44-unit tiles with 12-unit gutters)
+        return (
+            "  <g>\n"
+            f'    <rect x="14" y="14" width="44" height="44" rx="12" fill="{a}"/>\n'
+            f'    <circle cx="92" cy="36" r="22"{c_attr}/>\n'
+            f'    <circle cx="36" cy="92" r="22"{b_attr}/>\n'
+            f'    <rect x="70" y="70" width="44" height="44" rx="12" fill="{a}"/>\n'
+            "  </g>"
+        )
+
+    if preset == "prism":
+        # 3 crisp primitives: isometric 3-plane prism with clean 8-unit architectural seams
+        return (
+            "  <g>\n"
+            f'    <polygon points="64,12 110,38 64,62 18,38" fill="{a}"/>\n'
+            f'    <polygon points="16,46 60,70 60,116 16,90"{b_attr}/>\n'
+            f'    <polygon points="112,46 68,70 68,116 112,90"{c_attr}/>\n'
+            "  </g>"
+        )
+
+    if preset == "orbit":
+        # 3 crisp primitives: bold core sphere + 12-unit tilted orbital ring + 22-unit satellite orb
+        b_stroke_op = f' stroke-opacity="{op_b}"' if op_b != "1" else ""
+        return (
+            "  <g>\n"
+            f'    <ellipse cx="64" cy="64" rx="50" ry="22" transform="rotate(-30 64 64)" fill="none" stroke="{b}"{b_stroke_op} stroke-width="12"/>\n'
+            f'    <circle cx="64" cy="64" r="21" fill="{a}"/>\n'
+            f'    <circle cx="104" cy="36" r="11"{c_attr}/>\n'
+            "  </g>"
+        )
+
+    raise ValueError(f"Unsupported preset: {preset!r}")
 
 
 def _glyph_markup(preset: str, p: dict[str, str], *, surface: str = "dark", text: str = "RC", id_prefix: str = "") -> str:
@@ -822,12 +987,34 @@ def render_icon_svg(
     id_prefix: str = "",
     image_data_uri: str | None = None,
     compose_mode: str = "framed",
+    icon_mode: str = "app-icon",
 ) -> str:
+    if icon_mode not in ICON_MODES:
+        raise ValueError(f"icon_mode must be one of {ICON_MODES}, got {icon_mode!r}")
     if not image_data_uri and preset not in PRESETS:
         raise ValueError(f"preset must be one of {PRESETS}, got {preset!r}")
+
+    esc_label = saxutils.escape(label, {'"': "&quot;"})
+
+    # Frameless Brand Mark / Mono-Geek mode: zero background box, zero squircle, zero glow, zero <filter>
+    if not image_data_uri and icon_mode in ("brand-mark", "mono-geek"):
+        mark_group = render_brand_mark_group(
+            preset,
+            palette,
+            surface=surface,
+            icon_mode=icon_mode,
+            text=text,
+        )
+        return (
+            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" '
+            f'fill="none" role="img" aria-label="{esc_label}">\n'
+            f"  <title>{saxutils.escape(label)}</title>\n"
+            f"{mark_group}\n"
+            "</svg>\n"
+        )
+
     p = _palette_tokens(palette, surface)
     resolved_prefix = id_prefix or f"{surface[0]}_"
-    esc_label = saxutils.escape(label, {'"': "&quot;"})
     defs = _defs_markup(p, surface=surface, id_prefix=resolved_prefix)
     inner_hi = "#FFFFFF" if surface == "light" else "#E2E8F0"
     inner_hi_op = "0.75" if surface == "light" else "0.10"
@@ -881,22 +1068,15 @@ def render_lockup_svg(
     text: str = "RC",
     image_data_uri: str | None = None,
     compose_mode: str = "framed",
+    icon_mode: str = "app-icon",
 ) -> str:
     if theme not in ("light", "dark"):
         raise ValueError("theme must be 'light' or 'dark'")
-    p = _palette_tokens(palette, theme)
+    if icon_mode not in ICON_MODES:
+        raise ValueError(f"icon_mode must be one of {ICON_MODES}, got {icon_mode!r}")
+
     title_fg = "#0f172a" if theme == "light" else "#f8fafc"
     sub_fg = "#475569" if theme == "light" else "#94a3b8"
-    defs = _defs_markup(p, surface=theme)
-    if image_data_uri:
-        extra_defs, inner_mark = _composed_art_markup(image_data_uri, p, compose_mode=compose_mode)
-        defs = defs.replace("  </defs>", f"{extra_defs}\n  </defs>")
-    else:
-        inner_mark = _glyph_markup(preset, p, surface=theme, text=text)
-
-    def _visual_units(s: str) -> int:
-        return sum(2 if ord(ch) > 0x2E7F else 1 for ch in s)
-
     width = max(460, 148 + max(_visual_units(title) * 20, _visual_units(subtitle) * 9) + 32)
     height = 108
     esc_title = saxutils.escape(title)
@@ -910,6 +1090,34 @@ def render_lockup_svg(
         else ""
     )
 
+    if not image_data_uri and icon_mode in ("brand-mark", "mono-geek"):
+        mark_group = render_brand_mark_group(
+            preset,
+            palette,
+            surface=theme,
+            icon_mode=icon_mode,
+            text=text,
+        )
+        return (
+            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}" '
+            f'fill="none" role="img" aria-label="{saxutils.escape(title, {chr(34): "&quot;"})}">\n'
+            f"  <title>{esc_title}</title>\n"
+            '  <g transform="translate(18, 14) scale(0.625)">\n'
+            f"{mark_group}\n"
+            "  </g>\n"
+            f'  <text x="128" y="{title_y}" font-family="Segoe UI,Inter,Helvetica,Arial,sans-serif" '
+            f'font-size="34" font-weight="800" letter-spacing="-0.5" fill="{title_fg}">{esc_title}</text>{sub_el}\n'
+            "</svg>\n"
+        )
+
+    p = _palette_tokens(palette, theme)
+    defs = _defs_markup(p, surface=theme)
+    if image_data_uri:
+        extra_defs, inner_mark = _composed_art_markup(image_data_uri, p, compose_mode=compose_mode)
+        defs = defs.replace("  </defs>", f"{extra_defs}\n  </defs>")
+    else:
+        inner_mark = _glyph_markup(preset, p, surface=theme, text=text)
+
     tile_body = (
         f'    <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#bgGrad)"/>{inner_mark}\n'
         '    <rect x="4.75" y="4.75" width="118.5" height="118.5" rx="27.25" fill="none" stroke="url(#rimGrad)" stroke-width="2"/>'
@@ -922,7 +1130,7 @@ def render_lockup_svg(
         )
     )
 
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}" role="img" aria-label="{saxutils.escape(title, {chr(34): '&quot;'})}">
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}" fill="none" role="img" aria-label="{saxutils.escape(title, {chr(34): '&quot;'})}">
   <title>{esc_title}</title>
 {defs}
   <g transform="translate(16, 12) scale(0.65625)">
@@ -945,20 +1153,26 @@ def render_social_preview_svg(
     text: str = "RC",
     image_data_uri: str | None = None,
     compose_mode: str = "framed",
+    icon_mode: str = "app-icon",
 ) -> str:
-    """Render a 1280x640 GitHub Social Preview banner SVG (supports vector preset OR AI raster fusion)."""
-    p = _palette_tokens(palette, surface)
-    defs = _defs_markup(p, surface=surface, id_prefix="sp_")
+    """Render a 1280x640 GitHub Social Preview banner SVG with 64px safe margin."""
+    if icon_mode not in ICON_MODES:
+        raise ValueError(f"icon_mode must be one of {ICON_MODES}, got {icon_mode!r}")
+    eff_surface = "dark" if surface == "mono" else surface
+    p = _palette_tokens(palette, eff_surface)
+    defs = _defs_markup(p, surface=eff_surface, id_prefix="sp_")
     if image_data_uri:
         extra_defs, inner_mark = _composed_art_markup(image_data_uri, p, compose_mode=compose_mode, id_prefix="sp_")
         defs = defs.replace("  </defs>", f"{extra_defs}\n  </defs>")
+    elif icon_mode in ("brand-mark", "mono-geek"):
+        inner_mark = render_brand_mark_group(preset, palette, surface=eff_surface, icon_mode=icon_mode, text=text)
     else:
-        inner_mark = _glyph_markup(preset, p, surface=surface, text=text, id_prefix="sp_")
+        inner_mark = _glyph_markup(preset, p, surface=eff_surface, text=text, id_prefix="sp_")
     esc_title = saxutils.escape(title)
     esc_sub = saxutils.escape(subtitle)
     tag_list = pills or ["Zero Dependencies", "Dual-Theme SVGs", "Cross-CLI Skill"]
 
-    is_light = surface == "light"
+    is_light = eff_surface == "light"
     canvas_bg = "#F8FAFC" if is_light else p["bg2"]
     frame_bg = "#FFFFFF" if is_light else p["bg1"]
     grid_stroke = "#0F172A" if is_light else "#FFFFFF"
@@ -969,14 +1183,16 @@ def render_social_preview_svg(
     pill_fg = p["accent1"] if is_light else p["soft"]
 
     pill_els: list[str] = []
-    px = 96
+    px = 112
     for tag in tag_list[:4]:
-        w = max(120, len(tag) * 11 + 36)
+        w = max(120, _visual_units(tag) * 11 + 38)
+        if px + w > 1184:
+            break
         pill_els.append(
-            f'  <rect x="{px}" y="478" width="{w}" height="42" rx="21" fill="{pill_bg}" stroke="{p["rim0"]}" stroke-opacity="0.55" stroke-width="1.5"/>\n'
-            f'  <text x="{px + w // 2}" y="505" text-anchor="middle" font-family="Segoe UI,Inter,Helvetica,Arial,sans-serif" font-size="18" font-weight="600" fill="{pill_fg}">{saxutils.escape(tag)}</text>'
+            f'  <rect x="{px}" y="476" width="{w}" height="42" rx="21" fill="{pill_bg}" stroke="{p["rim0"]}" stroke-opacity="0.55" stroke-width="1.5"/>\n'
+            f'  <text x="{px + w // 2}" y="503" text-anchor="middle" font-family="Segoe UI,Inter,Helvetica,Arial,sans-serif" font-size="18" font-weight="600" fill="{pill_fg}">{saxutils.escape(tag)}</text>'
         )
-        px += w + 18
+        px += w + 16
 
     grid_lines = []
     for gx in range(80, 1280, 80):
@@ -984,17 +1200,23 @@ def render_social_preview_svg(
     for gy in range(80, 640, 80):
         grid_lines.append(f'    <line x1="0" y1="{gy}" x2="1280" y2="{gy}"/>')
 
-    sp_tile = (
-        f'    <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#sp_bgGrad)"/>{inner_mark}\n'
-        '    <rect x="4.75" y="4.75" width="118.5" height="118.5" rx="27.25" fill="none" stroke="url(#sp_rimGrad)" stroke-width="2"/>'
-        if (image_data_uri and compose_mode == "full-bleed")
-        else (
-            '    <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#sp_bgGrad)"/>\n'
-            '    <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#sp_glowTop)"/>\n'
-            '    <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#sp_glowBot)"/>\n'
-            f'    <rect x="4.75" y="4.75" width="118.5" height="118.5" rx="27.25" fill="none" stroke="url(#sp_rimGrad)" stroke-width="1.8"/>{inner_mark}'
+    if not image_data_uri and icon_mode in ("brand-mark", "mono-geek"):
+        sp_emblem = f'  <g transform="translate(112, 114) scale(1.18)">\n{inner_mark}\n  </g>'
+    else:
+        sp_tile = (
+            f'    <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#sp_bgGrad)"/>{inner_mark}\n'
+            '    <rect x="4.75" y="4.75" width="118.5" height="118.5" rx="27.25" fill="none" stroke="url(#sp_rimGrad)" stroke-width="2"/>'
+            if (image_data_uri and compose_mode == "full-bleed")
+            else (
+                '    <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#sp_bgGrad)"/>\n'
+                '    <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#sp_glowTop)"/>\n'
+                '    <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#sp_glowBot)"/>\n'
+                f'    <rect x="4.75" y="4.75" width="118.5" height="118.5" rx="27.25" fill="none" stroke="url(#sp_rimGrad)" stroke-width="1.8"/>{inner_mark}'
+            )
         )
-    )
+        sp_emblem = f'  <g transform="translate(112, 114) scale(1.16)">\n{sp_tile}\n  </g>'
+
+    title_size = 72 if _visual_units(title) <= 18 else (58 if _visual_units(title) <= 26 else 48)
 
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-label="{saxutils.escape(title, {chr(34): '&quot;'})} Social Preview">
   <title>{esc_title}</title>
@@ -1010,15 +1232,408 @@ def render_social_preview_svg(
   <g stroke="{grid_stroke}" stroke-opacity="{grid_op}" stroke-width="1">
 {chr(10).join(grid_lines)}
   </g>
-  <rect x="44" y="44" width="1192" height="552" rx="32" fill="{frame_bg}" fill-opacity="0.82" stroke="{p['rim0']}" stroke-opacity="0.32" stroke-width="1.5"/>
-  <g transform="translate(96, 122) scale(1.22)">
-{sp_tile}
-  </g>
-  <text x="96" y="366" font-family="Segoe UI,Inter,Helvetica,Arial,sans-serif" font-size="76" font-weight="800" letter-spacing="-1.5" fill="{title_col}">{esc_title}</text>
-  <text x="96" y="424" font-family="Segoe UI,Inter,Helvetica,Arial,sans-serif" font-size="27" font-weight="400" fill="{sub_col}">{esc_sub}</text>
+  <rect x="64" y="64" width="1152" height="512" rx="28" fill="{frame_bg}" fill-opacity="0.86" stroke="{p['rim0']}" stroke-opacity="0.32" stroke-width="1.5"/>
+{sp_emblem}
+  <text x="112" y="362" font-family="Segoe UI,Inter,Helvetica,Arial,sans-serif" font-size="{title_size}" font-weight="800" letter-spacing="-1.5" fill="{title_col}">{esc_title}</text>
+  <text x="112" y="420" font-family="Segoe UI,Inter,Helvetica,Arial,sans-serif" font-size="26" font-weight="400" fill="{sub_col}">{esc_sub}</text>
 {chr(10).join(pill_els)}
 </svg>
 """
+
+
+def _read_png_dimensions(png_path: Path) -> tuple[int | None, int | None]:
+    try:
+        header = png_path.read_bytes()[:24]
+        if len(header) >= 24 and header[:8] == b"\x89PNG\r\n\x1a\n" and header[12:16] == b"IHDR":
+            w, h = struct.unpack(">II", header[16:24])
+            return int(w), int(h)
+    except OSError:
+        pass
+    return None, None
+
+
+def _find_chromium_binary() -> tuple[str, str] | None:
+    """Locate an installed Chromium, Google Chrome, or Microsoft Edge binary."""
+    for name in ("chrome", "google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "msedge"):
+        found = shutil.which(name)
+        if found:
+            return name, found
+    local_app = os.environ.get("LOCALAPPDATA", "")
+    candidates = [
+        ("chrome", r"C:\Program Files\Google\Chrome\Application\chrome.exe"),
+        ("chrome", r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"),
+        ("msedge", r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
+        ("msedge", r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"),
+        ("chrome", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"),
+        ("chromium", "/Applications/Chromium.app/Contents/MacOS/Chromium"),
+        ("msedge", "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"),
+    ]
+    if local_app:
+        candidates.extend(
+            [
+                ("chrome", str(Path(local_app) / "Google" / "Chrome" / "Application" / "chrome.exe")),
+                ("msedge", str(Path(local_app) / "Microsoft" / "Edge" / "Application" / "msedge.exe")),
+            ]
+        )
+    for name, path_str in candidates:
+        if Path(path_str).is_file():
+            return name, path_str
+    return None
+
+
+def rasterize_html_to_png(
+    html_path: Path | str,
+    png_path: Path | str,
+    *,
+    width: int = 1280,
+    height: int = 640,
+    scale: int = 2,
+    timeout: float = 30.0,
+) -> dict[str, Any]:
+    """Rasterize a local HTML document to a crisp PNG via headless Chrome/Chromium/Edge (zero pip deps)."""
+    src = Path(html_path).resolve()
+    dst = Path(png_path).resolve()
+    if not src.is_file():
+        return {
+            "ok": False,
+            "tool": None,
+            "input": src.as_posix(),
+            "output": dst.as_posix(),
+            "error": f"Input HTML file not found: {src}",
+            "hint": None,
+        }
+
+    browser = _find_chromium_binary()
+    if browser is None:
+        return {
+            "ok": False,
+            "tool": None,
+            "input": src.as_posix(),
+            "output": dst.as_posix(),
+            "error": "No headless Chromium/Chrome/Edge browser found on this machine.",
+            "hint": "Install Google Chrome, Chromium, or Microsoft Edge to enable zero-dep HTML-to-PNG rasterization.",
+        }
+
+    tool_name, binary = browser
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    eff_scale = max(1, int(scale))
+    cmd = [
+        binary,
+        "--headless",
+        "--disable-gpu",
+        "--hide-scrollbars",
+        "--no-first-run",
+        "--no-default-browser-check",
+        f"--force-device-scale-factor={eff_scale}",
+        f"--window-size={int(width)},{int(height)}",
+        f"--screenshot={str(dst)}",
+        src.as_uri(),
+    ]
+    try:
+        proc = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return {
+            "ok": False,
+            "tool": tool_name,
+            "input": src.as_posix(),
+            "output": dst.as_posix(),
+            "error": f"Headless {tool_name} failed: {exc}",
+            "hint": None,
+        }
+
+    if proc.returncode != 0 or not dst.is_file() or dst.stat().st_size == 0:
+        err_msg = (proc.stderr or proc.stdout or f"exit code {proc.returncode}").strip()[:400]
+        return {
+            "ok": False,
+            "tool": tool_name,
+            "input": src.as_posix(),
+            "output": dst.as_posix(),
+            "error": f"Headless {tool_name} failed to produce PNG: {err_msg}",
+            "hint": None,
+        }
+
+    size_bytes = dst.stat().st_size
+    pw, ph = _read_png_dimensions(dst)
+    return {
+        "ok": True,
+        "tool": tool_name,
+        "input": src.as_posix(),
+        "output": dst.as_posix(),
+        "width": pw or (int(width) * eff_scale),
+        "height": ph or (int(height) * eff_scale),
+        "scale": eff_scale,
+        "bytes": size_bytes,
+        "sizeKB": round(size_bytes / 1024.0, 1),
+        "under1MB": size_bytes < 1_048_576,
+        "error": None,
+        "hint": None,
+    }
+
+
+def rasterize_svg_to_png(
+    svg_path: Path | str,
+    png_path: Path | str,
+    width: int = 1280,
+    height: int = 640,
+    scale: int = 2,
+    *,
+    timeout: float = 30.0,
+) -> dict[str, Any]:
+    """Rasterize an SVG to PNG via stdlib subprocess cascade: rsvg-convert -> resvg -> inkscape -> headless Chrome/Edge."""
+    src = Path(svg_path).resolve()
+    dst = Path(png_path).resolve()
+    if not src.is_file():
+        return {
+            "ok": False,
+            "tool": None,
+            "input": src.as_posix(),
+            "output": dst.as_posix(),
+            "error": f"Input SVG file not found: {src}",
+            "hint": None,
+        }
+
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    eff_scale = max(1, int(scale))
+    out_w = int(width) * eff_scale
+    out_h = int(height) * eff_scale
+    errors: list[str] = []
+
+    vector_tools: list[tuple[str, list[str]]] = []
+    if shutil.which("rsvg-convert"):
+        vector_tools.append(
+            ("rsvg-convert", ["rsvg-convert", "-w", str(out_w), "-h", str(out_h), "-o", str(dst), str(src)])
+        )
+    if shutil.which("resvg"):
+        vector_tools.append(
+            ("resvg", ["resvg", "--width", str(out_w), "--height", str(out_h), str(src), str(dst)])
+        )
+    if shutil.which("inkscape"):
+        vector_tools.append(
+            (
+                "inkscape",
+                [
+                    "inkscape",
+                    str(src),
+                    "--export-type=png",
+                    f"--export-filename={str(dst)}",
+                    f"--export-width={out_w}",
+                    f"--export-height={out_h}",
+                ],
+            )
+        )
+
+    for tool_name, cmd in vector_tools:
+        try:
+            proc = subprocess.run(
+                cmd,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=timeout,
+                check=False,
+            )
+            if proc.returncode == 0 and dst.is_file() and dst.stat().st_size > 0:
+                size_bytes = dst.stat().st_size
+                pw, ph = _read_png_dimensions(dst)
+                return {
+                    "ok": True,
+                    "tool": tool_name,
+                    "input": src.as_posix(),
+                    "output": dst.as_posix(),
+                    "width": pw or out_w,
+                    "height": ph or out_h,
+                    "scale": eff_scale,
+                    "bytes": size_bytes,
+                    "sizeKB": round(size_bytes / 1024.0, 1),
+                    "under1MB": size_bytes < 1_048_576,
+                    "error": None,
+                    "hint": None,
+                }
+            errors.append(f"{tool_name}: {(proc.stderr or proc.stdout or f'exit {proc.returncode}').strip()[:160]}")
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            errors.append(f"{tool_name}: {exc}")
+
+    # Fallback: headless Chromium / Chrome / Edge via self-contained base64 SVG wrapper HTML
+    browser = _find_chromium_binary()
+    if browser is not None:
+        svg_b64 = base64.b64encode(src.read_bytes()).decode("ascii")
+        wrapper_html = (
+            "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>"
+            f"*{{box-sizing:border-box;margin:0;padding:0}}"
+            f"html,body{{width:{int(width)}px;height:{int(height)}px;overflow:hidden;background:transparent}}"
+            f"img{{display:block;width:{int(width)}px;height:{int(height)}px}}"
+            "</style></head><body>"
+            f'<img src="data:image/svg+xml;base64,{svg_b64}" width="{int(width)}" height="{int(height)}" alt="" />'
+            "</body></html>"
+        )
+        tmp_html: Path | None = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="w", suffix=".html", encoding="utf-8", delete=False
+            ) as fh:
+                fh.write(wrapper_html)
+                tmp_html = Path(fh.name)
+            res = rasterize_html_to_png(tmp_html, dst, width=int(width), height=int(height), scale=eff_scale, timeout=timeout)
+            if res.get("ok"):
+                res["input"] = src.as_posix()
+                return res
+            if res.get("error"):
+                errors.append(str(res["error"]))
+        finally:
+            if tmp_html and tmp_html.exists():
+                try:
+                    tmp_html.unlink()
+                except OSError:
+                    pass
+
+    return {
+        "ok": False,
+        "tool": None,
+        "input": src.as_posix(),
+        "output": dst.as_posix(),
+        "width": None,
+        "height": None,
+        "scale": eff_scale,
+        "bytes": 0,
+        "sizeKB": 0.0,
+        "under1MB": False,
+        "error": "; ".join(errors) if errors else "No local SVG rasterizer found (tried rsvg-convert, resvg, inkscape, chrome/chromium/msedge).",
+        "hint": (
+            "Install one of: rsvg-convert (`brew install librsvg` / `apt install librsvg2-bin`), "
+            "resvg (`cargo install resvg`), Inkscape, or Google Chrome / Microsoft Edge."
+        ),
+    }
+
+
+def export_brand_kit(
+    kit_dir: Path | str,
+    *,
+    preset: str = "readme",
+    palette: str = "cyan",
+    title: str = "Project",
+    subtitle: str = "",
+    pills: list[str] | None = None,
+    text: str = "RC",
+    icon_mode: str = "brand-mark",
+    image_data_uri: str | None = None,
+    compose_mode: str = "framed",
+    rasterize_png: bool = False,
+    png_scale: int = 1,
+    dry_run: bool = False,
+) -> dict[str, Any]:
+    """Export a cohesive 4-asset Brand Kit (brand marks, app icons, frameless lockups, and social preview)."""
+    out_dir = Path(kit_dir)
+    mark_mode = "mono-geek" if icon_mode == "mono-geek" else "brand-mark"
+
+    assets: dict[str, str] = {
+        "brand-mark-light.svg": render_icon_svg(
+            preset=preset, palette=palette, surface="light", label=f"{title} mark", text=text, icon_mode=mark_mode
+        ),
+        "brand-mark-dark.svg": render_icon_svg(
+            preset=preset, palette=palette, surface="dark", label=f"{title} mark", text=text, icon_mode=mark_mode
+        ),
+        "brand-mark-mono.svg": render_icon_svg(
+            preset=preset, palette=palette, surface="mono", label=f"{title} mark", text=text, icon_mode=mark_mode
+        ),
+        "app-icon-light.svg": render_icon_svg(
+            preset=preset,
+            palette=palette,
+            surface="light",
+            label=f"{title} app icon",
+            text=text,
+            icon_mode="app-icon",
+            image_data_uri=image_data_uri,
+            compose_mode=compose_mode,
+        ),
+        "app-icon-dark.svg": render_icon_svg(
+            preset=preset,
+            palette=palette,
+            surface="dark",
+            label=f"{title} app icon",
+            text=text,
+            icon_mode="app-icon",
+            image_data_uri=image_data_uri,
+            compose_mode=compose_mode,
+        ),
+        "lockup-light.svg": render_lockup_svg(
+            title=title,
+            subtitle=subtitle,
+            preset=preset,
+            palette=palette,
+            theme="light",
+            text=text,
+            icon_mode=mark_mode,
+        ),
+        "lockup-dark.svg": render_lockup_svg(
+            title=title,
+            subtitle=subtitle,
+            preset=preset,
+            palette=palette,
+            theme="dark",
+            text=text,
+            icon_mode=mark_mode,
+        ),
+        "social-preview.svg": render_social_preview_svg(
+            title=title,
+            subtitle=subtitle,
+            pills=pills,
+            preset=preset,
+            palette=palette,
+            surface="dark",
+            text=text,
+            icon_mode=mark_mode if not image_data_uri else "app-icon",
+            image_data_uri=image_data_uri,
+            compose_mode=compose_mode,
+        ),
+    }
+
+    written: list[str] = []
+    if not dry_run:
+        out_dir.mkdir(parents=True, exist_ok=True)
+    for fname, content in assets.items():
+        dest = out_dir / fname
+        if not dry_run:
+            dest.write_text(content, encoding="utf-8", newline="\n")
+        written.append(dest.as_posix())
+
+    png_result: dict[str, Any] | None = None
+    if rasterize_png:
+        sp_svg_path = out_dir / "social-preview.svg"
+        sp_png_path = out_dir / "social-preview.png"
+        if dry_run:
+            png_result = {
+                "ok": True,
+                "dryRun": True,
+                "input": sp_svg_path.as_posix(),
+                "output": sp_png_path.as_posix(),
+                "width": 1280 * max(1, int(png_scale)),
+                "height": 640 * max(1, int(png_scale)),
+                "scale": max(1, int(png_scale)),
+            }
+            written.append(sp_png_path.as_posix())
+        else:
+            png_result = rasterize_svg_to_png(sp_svg_path, sp_png_path, width=1280, height=640, scale=png_scale)
+            if png_result.get("ok"):
+                written.append(sp_png_path.as_posix())
+
+    return {
+        "dryRun": dry_run,
+        "kitDir": out_dir.as_posix(),
+        "preset": preset,
+        "palette": palette,
+        "markMode": mark_mode,
+        "files": written,
+        "socialPreviewPng": png_result,
+    }
 
 
 def render_gallery_html(
@@ -1027,8 +1642,34 @@ def render_gallery_html(
     text: str = "RC",
     label: str = "Project",
     image_data_uri: str | None = None,
+    icon_mode: str = "app-icon",
 ) -> str:
-    """Render a self-contained Light + Dark HTML gallery inspecting vector presets OR AI+SVG compose modes at 128/64/32px."""
+    """Render a Light + Dark QA HTML gallery inspecting 128px / 32px / 16px legibility and 16px pure B&W silhouettes."""
+    if icon_mode not in ICON_MODES:
+        raise ValueError(f"icon_mode must be one of {ICON_MODES}, got {icon_mode!r}")
+
+    def _card_html(svg: str, name: str, surface: str) -> str:
+        sil_class = "sil-light" if surface == "light" else "sil-dark"
+        return (
+            '      <div class="card">\n'
+            '        <div class="row">\n'
+            f'          <div class="sz128" title="128px">{svg}</div>\n'
+            '          <div class="col">\n'
+            '            <div class="mini-pair">\n'
+            f'              <div class="sz32" title="32px">{svg}</div>\n'
+            f'              <div class="sz16" title="16px">{svg}</div>\n'
+            "            </div>\n"
+            '            <div class="sil-row" title="Pure B&W Silhouette QA (32px / 16px)">\n'
+            '              <span class="sil-tag">Silhouette</span>\n'
+            f'              <div class="sz32 {sil_class}">{svg}</div>\n'
+            f'              <div class="sz16 {sil_class}">{svg}</div>\n'
+            "            </div>\n"
+            "          </div>\n"
+            "        </div>\n"
+            f'        <div class="meta"><strong>{saxutils.escape(name)}</strong> · {surface} · 128px / 32px / 16px + B&amp;W silhouette</div>\n'
+            "      </div>"
+        )
+
     def _section_cards(surface: str) -> str:
         cards: list[str] = []
         if image_data_uri:
@@ -1041,18 +1682,7 @@ def render_gallery_html(
                     image_data_uri=image_data_uri,
                     compose_mode=mode,
                 )
-                cards.append(
-                    f"""      <div class="card">
-        <div class="row">
-          <div class="sz128">{svg}</div>
-          <div class="col">
-            <div class="sz64">{svg}</div>
-            <div class="sz32">{svg}</div>
-          </div>
-        </div>
-        <div class="meta"><strong>AI + SVG ({mode})</strong> · {surface} · 128 / 64 / 32 px</div>
-      </div>"""
-                )
+                cards.append(_card_html(svg, f"AI + SVG ({mode})", surface))
         else:
             for preset in PRESETS:
                 svg = render_icon_svg(
@@ -1062,53 +1692,52 @@ def render_gallery_html(
                     label=f"{label} ({preset} {surface})",
                     text=text,
                     id_prefix=f"g_{surface}_{preset}_",
+                    icon_mode=icon_mode,
                 )
-                cards.append(
-                    f"""      <div class="card">
-        <div class="row">
-          <div class="sz128">{svg}</div>
-          <div class="col">
-            <div class="sz64">{svg}</div>
-            <div class="sz32">{svg}</div>
-          </div>
-        </div>
-        <div class="meta"><strong>{preset}</strong> · {surface} · 128 / 64 / 32 px</div>
-      </div>"""
-                )
+                cards.append(_card_html(svg, preset, surface))
         return "\n".join(cards)
 
-    mode_heading = "AI + SVG Fusion Modes" if image_data_uri else "Vector Presets"
+    mode_heading = (
+        "AI + SVG Fusion Modes"
+        if image_data_uri
+        else f"Vector Presets ({icon_mode})"
+    )
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>{saxutils.escape(label)} — Dual-Surface Icon Gallery ({palette})</title>
+<title>{saxutils.escape(label)} — Brand &amp; Icon QA Gallery ({palette})</title>
 <style>
   body {{ margin: 0; font-family: -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif; }}
   .band {{ padding: 28px 32px; }}
   .light {{ background: #ffffff; color: #1f2328; }}
   .dark {{ background: #0d1117; color: #f0f6fc; }}
   h2 {{ margin: 0 0 18px; font-size: 18px; }}
-  .grid {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }}
+  .grid {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }}
   .card {{ border: 1px solid rgba(127,127,127,.22); border-radius: 14px; padding: 16px; }}
-  .row {{ display: flex; align-items: center; gap: 16px; }}
-  .col {{ display: flex; flex-direction: column; gap: 10px; align-items: center; }}
-  .sz128 svg {{ width: 96px; height: 96px; display: block; }}
-  .sz64 svg {{ width: 52px; height: 52px; display: block; }}
+  .row {{ display: flex; align-items: center; gap: 18px; }}
+  .col {{ display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }}
+  .mini-pair {{ display: flex; align-items: center; gap: 14px; }}
+  .sil-row {{ display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 8px; border: 1px dashed rgba(127,127,127,.32); }}
+  .sil-tag {{ font-size: 11px; opacity: 0.72; text-transform: uppercase; letter-spacing: 0.04em; }}
+  .sz128 svg {{ width: 128px; height: 128px; display: block; }}
   .sz32 svg {{ width: 32px; height: 32px; display: block; }}
-  .meta {{ margin-top: 12px; font-size: 13px; opacity: 0.85; }}
+  .sz16 svg {{ width: 16px; height: 16px; display: block; }}
+  .sil-light svg {{ filter: brightness(0); }}
+  .sil-dark svg {{ filter: brightness(0) invert(1); }}
+  .meta {{ margin-top: 12px; font-size: 12px; opacity: 0.85; }}
 </style>
 </head>
 <body>
   <section class="band light">
-    <h2>GitHub Light (#ffffff) — {mode_heading} (Palette: {palette}, check 32px legibility)</h2>
+    <h2>GitHub Light (#ffffff) — {mode_heading} (Palette: {palette}, verify 128px / 32px / 16px &amp; pure black silhouette)</h2>
     <div class="grid">
 {_section_cards("light")}
     </div>
   </section>
   <section class="band dark">
-    <h2>GitHub Dark (#0d1117) — {mode_heading} (Palette: {palette})</h2>
+    <h2>GitHub Dark (#0d1117) — {mode_heading} (Palette: {palette}, verify 128px / 32px / 16px &amp; pure white silhouette)</h2>
     <div class="grid">
 {_section_cards("dark")}
     </div>
@@ -1121,23 +1750,28 @@ def render_gallery_html(
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
-            "Generate 128x128 Light/Dark icons via pure vector SVG, OpenAI GPT Image, "
-            "Google Gemini Nano Banana 3, or hybrid AI-image + SVG composition."
+            "Generate frameless Brand Marks, 128x128 Light/Dark App Icons, 4-Asset Brand Kits, "
+            "OpenAI GPT Image / Nano Banana 3 hybrid icons, 16px silhouette QA galleries, and Social Previews."
         )
     )
     parser.add_argument("--backend", choices=BACKENDS, default="svg", help="Generation backend: svg (default), gpt-image, or nano-banana.")
+    parser.add_argument("--icon-mode", choices=ICON_MODES, default="app-icon", help="Vector craft mode: brand-mark (frameless), mono-geek (monochrome frameless), or app-icon (squircle tile).")
     parser.add_argument("--preset", choices=PRESETS, default="readme", help="Geometric vector preset (when --backend svg).")
     parser.add_argument("--palette", choices=tuple(PALETTES), default="cyan", help="Paired Light/Dark color palette.")
-    parser.add_argument("--surface", choices=SURFACES, default="dark", help="Icon surface background: dark, light, or both (<picture> pair).")
+    parser.add_argument("--surface", choices=SURFACES, default="dark", help="Icon surface: dark, light, both (<picture> pair), or mono (currentColor).")
     parser.add_argument("--label", default="Project Logo", help="Accessible SVG aria-label/title.")
     parser.add_argument("--text", default="RC", help="1-3 letter monogram (used when --preset monogram).")
     parser.add_argument("--out", type=Path, default=Path("docs/assets/icon.svg"), help="Output icon SVG path (or stem when --surface both).")
+    parser.add_argument("--kit-dir", type=Path, help="Export full 4-asset Brand Kit (brand-mark, app-icon, frameless lockup, social-preview) into <dir>.")
     parser.add_argument("--lockup-stem", type=Path, help="Optional stem to emit <stem>-light.svg and <stem>-dark.svg.")
-    parser.add_argument("--title", default="", help="Title text for horizontal lockup / social preview.")
-    parser.add_argument("--subtitle", default="", help="Subtitle for horizontal lockup / social preview.")
-    parser.add_argument("--pills", default="", help="Comma-separated highlight pills for --social-preview.")
-    parser.add_argument("--social-preview", type=Path, help="Optional output path for 1280x640 GitHub Social Preview SVG.")
-    parser.add_argument("--gallery-html", type=Path, help="Optional HTML file comparing variants in Light + Dark at 128/64/32px.")
+    parser.add_argument("--title", default="", help="Title text for horizontal lockup / social preview / brand kit.")
+    parser.add_argument("--subtitle", default="", help="Subtitle for horizontal lockup / social preview / brand kit.")
+    parser.add_argument("--pills", default="", help="Comma-separated highlight pills for --social-preview / --kit-dir.")
+    parser.add_argument("--social-preview", type=Path, help="Optional output path for 1280x640 GitHub Social Preview (.svg or .png).")
+    parser.add_argument("--social-preview-png", type=Path, help="Explicit output path to rasterize 1280x640 GitHub Social Preview PNG.")
+    parser.add_argument("--rasterize-png", action="store_true", help="Also rasterize social-preview.svg to PNG (in --kit-dir or beside --social-preview).")
+    parser.add_argument("--png-scale", type=int, default=1, help="Device scale factor for PNG rasterization (default: 1 -> 1280x640; use 2 for 2x Retina).")
+    parser.add_argument("--gallery-html", type=Path, help="Optional HTML file comparing variants in Light + Dark at 128/32/16px + B&W silhouette QA.")
 
     # AI generation & AI + SVG hybrid fusion flags
     parser.add_argument("--subject", default="", help="Subject/concept for AI icon generation (e.g. 'origami fox reading a blueprint').")
@@ -1153,7 +1787,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--compose-mode", choices=COMPOSE_MODES, default="framed", help="AI + SVG composition style: framed, full-bleed, or badge-overlay.")
     parser.add_argument("--embed-max-px", type=int, default=256, help="Max edge px when embedding raster in SVG (auto-downscales if Pillow installed; 0 disables).")
     parser.add_argument("--emit-prompt", action="store_true", help="Print the art-directed AI icon prompt and exit without calling any API.")
-    parser.add_argument("--json", action="store_true", help="Emit structured JSON output (for --emit-prompt or --dry-run AI requests).")
+    parser.add_argument("--json", action="store_true", help="Emit structured JSON output (for --emit-prompt, --kit-dir, or --dry-run requests).")
     parser.add_argument("--dry-run", action="store_true", help="Preview planned API request / SVG outputs without network calls or writing files.")
     return parser.parse_args(argv)
 
@@ -1284,6 +1918,54 @@ def main(argv: list[str] | None = None) -> int:
     if embed_meta and embed_meta.get("warning"):
         print(f"[WARN] {embed_meta['warning']}", file=sys.stderr)
 
+    # 2b. Full 4-Asset Brand Kit export mode (--kit-dir)
+    if args.kit_dir:
+        pills = [x.strip() for x in args.pills.split(",") if x.strip()] or None
+        kit_report = export_brand_kit(
+            args.kit_dir,
+            preset=args.preset,
+            palette=args.palette,
+            title=args.title or args.label,
+            subtitle=args.subtitle,
+            pills=pills,
+            text=args.text,
+            icon_mode=args.icon_mode,
+            image_data_uri=image_data_uri,
+            compose_mode=args.compose_mode,
+            rasterize_png=args.rasterize_png,
+            png_scale=args.png_scale,
+            dry_run=args.dry_run,
+        )
+        if args.gallery_html:
+            gal_html = render_gallery_html(
+                palette=args.palette,
+                text=args.text,
+                label=args.title or args.label,
+                image_data_uri=image_data_uri,
+                icon_mode=kit_report["markMode"],
+            )
+            if not args.dry_run:
+                args.gallery_html.parent.mkdir(parents=True, exist_ok=True)
+                args.gallery_html.write_text(gal_html, encoding="utf-8", newline="\n")
+            kit_report["galleryHtml"] = args.gallery_html.as_posix()
+
+        png_res = kit_report.get("socialPreviewPng")
+        if png_res and not png_res.get("ok"):
+            print(f"[WARN] PNG rasterization failed: {png_res.get('error')}", file=sys.stderr)
+            if png_res.get("hint"):
+                print(f"[HINT] {png_res['hint']}", file=sys.stderr)
+
+        if args.json:
+            print(json.dumps(kit_report, indent=2, ensure_ascii=False))
+        else:
+            tag = "[DRY-RUN] " if args.dry_run else ""
+            print(f"{tag}Exported 4-asset Brand Kit to {kit_report['kitDir']}:")
+            for f in kit_report["files"]:
+                print(f"  + {f}")
+            if png_res and png_res.get("ok") and not args.dry_run:
+                print(f"  (rasterized via {png_res['tool']}: {png_res['width']}x{png_res['height']}, {png_res['sizeKB']} KB)")
+        return 0
+
     # 3. Emit Icon SVG(s) — pure vector OR AI+SVG fused composite
     if args.surface == "both":
         stem = args.out.as_posix().removesuffix(".svg")
@@ -1297,6 +1979,7 @@ def main(argv: list[str] | None = None) -> int:
             text=args.text,
             image_data_uri=image_data_uri,
             compose_mode=args.compose_mode,
+            icon_mode=args.icon_mode,
         )
         dark_svg = render_icon_svg(
             preset=args.preset,
@@ -1306,6 +1989,7 @@ def main(argv: list[str] | None = None) -> int:
             text=args.text,
             image_data_uri=image_data_uri,
             compose_mode=args.compose_mode,
+            icon_mode=args.icon_mode,
         )
         if not args.dry_run:
             light_p.parent.mkdir(parents=True, exist_ok=True)
@@ -1327,6 +2011,7 @@ def main(argv: list[str] | None = None) -> int:
             text=args.text,
             image_data_uri=image_data_uri,
             compose_mode=args.compose_mode,
+            icon_mode=args.icon_mode,
         )
         if not args.dry_run:
             args.out.parent.mkdir(parents=True, exist_ok=True)
@@ -1348,6 +2033,7 @@ def main(argv: list[str] | None = None) -> int:
             text=args.text,
             image_data_uri=image_data_uri,
             compose_mode=args.compose_mode,
+            icon_mode=args.icon_mode,
         )
         dark_svg = render_lockup_svg(
             title=title,
@@ -1358,6 +2044,7 @@ def main(argv: list[str] | None = None) -> int:
             text=args.text,
             image_data_uri=image_data_uri,
             compose_mode=args.compose_mode,
+            icon_mode=args.icon_mode,
         )
         if not args.dry_run:
             light_path.parent.mkdir(parents=True, exist_ok=True)
@@ -1371,13 +2058,13 @@ def main(argv: list[str] | None = None) -> int:
             "</picture>"
         )
 
-    if args.social_preview:
+    if args.social_preview or args.social_preview_png:
         title = args.title or args.label
         pills = [x.strip() for x in args.pills.split(",") if x.strip()] or None
         sp_surface = "light" if args.surface == "light" else "dark"
         sp_svg = render_social_preview_svg(
             title=title,
-            subtitle=args.subtitle or "High-conversion, timeout-free GitHub README kit",
+            subtitle=args.subtitle,
             pills=pills,
             preset=args.preset,
             palette=args.palette,
@@ -1385,11 +2072,59 @@ def main(argv: list[str] | None = None) -> int:
             text=args.text,
             image_data_uri=image_data_uri,
             compose_mode=args.compose_mode,
+            icon_mode=args.icon_mode,
         )
-        if not args.dry_run:
-            args.social_preview.parent.mkdir(parents=True, exist_ok=True)
-            args.social_preview.write_text(sp_svg, encoding="utf-8", newline="\n")
-        print(f"Social preview SVG: {args.social_preview.as_posix()}")
+
+        sp_target = args.social_preview
+        png_target = args.social_preview_png
+        svg_write_path: Path | None = None
+
+        if sp_target and sp_target.suffix.lower() == ".png":
+            png_target = png_target or sp_target
+            svg_write_path = sp_target.with_suffix(".svg")
+        elif sp_target:
+            svg_write_path = sp_target
+            if args.rasterize_png and not png_target:
+                png_target = sp_target.with_suffix(".png")
+
+        if svg_write_path is not None:
+            if not args.dry_run:
+                svg_write_path.parent.mkdir(parents=True, exist_ok=True)
+                svg_write_path.write_text(sp_svg, encoding="utf-8", newline="\n")
+            print(f"Social preview SVG: {svg_write_path.as_posix()}")
+
+        if png_target is not None:
+            if args.dry_run:
+                print(f"[DRY-RUN] Social preview PNG: {png_target.as_posix()} (scale={args.png_scale})")
+            else:
+                tmp_sp_svg: Path | None = None
+                try:
+                    if svg_write_path is None:
+                        with tempfile.NamedTemporaryFile(
+                            mode="w", suffix=".svg", encoding="utf-8", delete=False
+                        ) as fh:
+                            fh.write(sp_svg)
+                            tmp_sp_svg = Path(fh.name)
+                        src_svg_for_png = tmp_sp_svg
+                    else:
+                        src_svg_for_png = svg_write_path
+                    res = rasterize_svg_to_png(src_svg_for_png, png_target, width=1280, height=640, scale=args.png_scale)
+                    if res.get("ok"):
+                        print(
+                            f"Social preview PNG: {png_target.as_posix()} "
+                            f"({res['width']}x{res['height']}, {res['sizeKB']} KB via {res['tool']})"
+                        )
+                    else:
+                        print(f"[WARN] Social preview PNG rasterization failed: {res.get('error')}", file=sys.stderr)
+                        if res.get("hint"):
+                            print(f"[HINT] {res['hint']}", file=sys.stderr)
+                        return 1
+                finally:
+                    if tmp_sp_svg and tmp_sp_svg.exists():
+                        try:
+                            tmp_sp_svg.unlink()
+                        except OSError:
+                            pass
 
     if args.gallery_html:
         html = render_gallery_html(
@@ -1397,6 +2132,7 @@ def main(argv: list[str] | None = None) -> int:
             text=args.text,
             label=args.title or args.label,
             image_data_uri=image_data_uri,
+            icon_mode=args.icon_mode,
         )
         if not args.dry_run:
             args.gallery_html.parent.mkdir(parents=True, exist_ok=True)

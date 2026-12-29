@@ -1,0 +1,82 @@
+# Weekly job to refresh self-hosted README assets (contributors, star history, synced sections)
+# and open a Pull Request instead of pushing directly to protected default branches.
+# Copy to .github/workflows/sync-readme.yml in your repository.
+
+name: Sync README Assets
+
+on:
+  schedule:
+    - cron: "0 4 * * 1" # Every Monday at 04:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync-readme:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check out readme-craft scripts
+        uses: actions/checkout@v4
+        with:
+          repository: YOIMIYA66/readme-craft
+          ref: v1
+          path: .readme-craft-cli
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Refresh contributors, star history, and README sections
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_REPO: ${{ github.repository }}
+        run: |
+          python .readme-craft-cli/scripts/make_contributors.py --repo "$TARGET_REPO" --theme both --out docs/assets/contributors.svg
+          python .readme-craft-cli/scripts/make_star_history.py --repo "$TARGET_REPO" --theme both --out docs/assets/star-history
+          python .readme-craft-cli/scripts/sync_readme.py .
+          rm -rf .readme-craft-cli
+
+      - name: Open or update Pull Request if assets changed
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          BRANCH="chore/sync-readme-assets"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git checkout -B "$BRANCH"
+          shopt -s nullglob
+          readme_files=(README*.md)
+          if [ "${#readme_files[@]}" -gt 0 ]; then
+            git add -- "${readme_files[@]}"
+          fi
+          if [ -d docs/assets ]; then
+            git add -- docs/assets/
+          fi
+
+          if git diff --cached --quiet; then
+            echo "No README or asset changes detected."
+            exit 0
+          fi
+
+          git commit -m "chore(docs): refresh README assets and synced blocks"
+          git push --force-with-lease origin "$BRANCH"
+
+          if gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number' | grep -q .; then
+            echo "Updated existing sync PR on branch $BRANCH."
+          else
+            gh pr create \
+              --base "$DEFAULT_BRANCH" \
+              --head "$BRANCH" \
+              --title "chore(docs): refresh README assets" \
+              --body "Automated weekly refresh of self-hosted contributors SVG, star history chart, and synced README sections."
+          fi

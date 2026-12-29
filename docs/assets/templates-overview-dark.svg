@@ -1,55 +1,50 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 420" width="920" height="420" role="img" aria-label="Overview of the 6 built-in readme-craft templates (Dark mode)">
-  <title>6 Built-In Templates — Dark</title>
-  <rect width="920" height="420" rx="14" fill="#0d1117" stroke="#30363d" stroke-width="1.2"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 532" width="920" height="532" role="img" aria-label="Overview of the 7 built-in readme-craft templates (Dark mode)">
+  <title>7 Built-In Templates — Dark</title>
+  <rect width="920" height="532" rx="14" fill="#0d1117" stroke="#30363d" stroke-width="1.2"/>
 
   <!-- Row 1: flagship-visual | ai-product-showcase | cli-launchpad -->
   <!-- Card 1: flagship-visual -->
   <g transform="translate(18, 18)">
     <rect width="284" height="184" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1"/>
-    <rect x="124" y="12" width="36" height="32" rx="8" fill="#0b1120" stroke="#38bdf8" stroke-width="1.4"/>
-    <circle cx="142" cy="28" r="6" fill="#22d3ee"/>
-    <rect x="86" y="50" width="112" height="8" rx="4" fill="#f0f6fc"/>
-    <rect x="64" y="64" width="34" height="7" rx="1.5" fill="#2ea44f"/>
-    <rect x="103" y="64" width="36" height="7" rx="1.5" fill="#1f6feb"/>
-    <rect x="144" y="64" width="34" height="7" rx="1.5" fill="#8b5cf6"/>
-    <rect x="183" y="64" width="34" height="7" rx="1.5" fill="#0e7490"/>
-    <rect x="20" y="79" width="244" height="48" rx="6" fill="#0c2d48" stroke="#38bdf8" stroke-width="1"/>
-    <text x="142" y="107" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" font-weight="600" fill="#7dd3fc">Archify Dual-Theme SVG · signal-flow</text>
+    <rect x="20" y="14" width="244" height="36" rx="7" fill="#0b1829" stroke="#38bdf8" stroke-width="1.1"/>
+    <text x="142" y="36" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="10" font-weight="700" fill="#e0f2fe">1200×300 Cover · Brand Mark</text>
+    <rect x="64" y="58" width="34" height="7" rx="1.5" fill="#2ea44f"/>
+    <rect x="103" y="58" width="36" height="7" rx="1.5" fill="#1f6feb"/>
+    <rect x="144" y="58" width="34" height="7" rx="1.5" fill="#8b5cf6"/>
+    <rect x="183" y="58" width="34" height="7" rx="1.5" fill="#0e7490"/>
+    <rect x="20" y="74" width="244" height="52" rx="6" fill="#0c2d48" stroke="#38bdf8" stroke-width="1"/>
+    <text x="142" y="104" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" font-weight="600" fill="#7dd3fc">Archify Dual-Theme SVG · signal-flow</text>
     <text x="142" y="152" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="13.5" font-weight="700" fill="#f0f6fc">flagship-visual</text>
-    <text x="142" y="169" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="10" fill="#8b949e">Icon · Local Badges · Archify · AI Prompt</text>
+    <text x="142" y="169" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="10" fill="#8b949e">Cover · Folded News · Archify · AI Prompt</text>
   </g>
 
-  <!-- Card 2: ai-product-showcase (NEW) -->
+  <!-- Card 2: ai-product-showcase -->
   <g transform="translate(318, 18)">
-    <rect width="284" height="184" rx="10" fill="#161b22" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1.2"/>
-    <rect x="218" y="10" width="54" height="16" rx="8" fill="#0c2d48" stroke="#38bdf8" stroke-width="0.9"/>
-    <text x="245" y="21.5" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="8.5" font-weight="700" fill="#7dd3fc">NEW v1.2</text>
+    <rect width="284" height="184" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1"/>
     <rect x="76" y="14" width="132" height="9" rx="4" fill="#f0f6fc"/>
     <rect x="46" y="29" width="192" height="5" rx="2.5" fill="#8b949e"/>
     <rect x="20" y="42" width="244" height="44" rx="6" fill="#131c31" stroke="#818cf8" stroke-width="1"/>
-    <text x="142" y="68" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" font-weight="600" fill="#c4b5fd">Studio Hero Stage · Benchmark Proof</text>
+    <text x="142" y="68" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" font-weight="600" fill="#c4b5fd">Studio Hero Stage · Model Matrix</text>
     <rect x="20" y="94" width="76" height="32" rx="5" fill="#0f2942" stroke="#38bdf8" stroke-width="0.9"/>
     <rect x="104" y="94" width="76" height="32" rx="5" fill="#1e1b4b" stroke="#818cf8" stroke-width="0.9"/>
     <rect x="188" y="94" width="76" height="32" rx="5" fill="#0f2c24" stroke="#34d399" stroke-width="0.9"/>
     <text x="142" y="152" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="13.5" font-weight="700" fill="#f0f6fc">ai-product-showcase</text>
-    <text x="142" y="169" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="10" fill="#8b949e">Dify / Browser-Use · Multi-Path · GIF Grid</text>
+    <text x="142" y="169" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="10" fill="#8b949e">WeKnora / Kettu / DeepSeek · classic</text>
   </g>
 
-  <!-- Card 3: cli-launchpad (NEW) -->
+  <!-- Card 3: cli-launchpad -->
   <g transform="translate(618, 18)">
-    <rect width="284" height="184" rx="10" fill="#161b22" stroke="#34d399" stroke-opacity="0.55" stroke-width="1.2"/>
-    <rect x="218" y="10" width="54" height="16" rx="8" fill="#0f2c24" stroke="#34d399" stroke-width="0.9"/>
-    <text x="245" y="21.5" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="8.5" font-weight="700" fill="#6ee7b7">NEW v1.2</text>
+    <rect width="284" height="184" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1"/>
     <rect x="20" y="14" width="110" height="9" rx="3" fill="#f0f6fc"/>
     <rect x="20" y="32" width="244" height="52" rx="6" fill="#090d13" stroke="#34d399" stroke-width="1"/>
     <text x="32" y="51" font-family="Consolas,monospace" font-size="9.5" fill="#38bdf8">$ curl -LsSf install.sh | sh</text>
-    <text x="32" y="67" font-family="Consolas,monospace" font-size="9.5" fill="#34d399">10-100x faster · VHS + Waterfall</text>
+    <text x="32" y="67" font-family="Consolas,monospace" font-size="9.5" fill="#34d399">Routing Table · VHS + Waterfall</text>
     <rect x="20" y="92" width="118" height="34" rx="5" fill="#1f2937" stroke="#374151"/>
-    <text x="79" y="113" text-anchor="middle" font-family="Consolas,monospace" font-size="9" fill="#e5e7eb">Ctrl+R Micro-GIF</text>
+    <text x="79" y="113" text-anchor="middle" font-family="Consolas,monospace" font-size="9" fill="#e5e7eb">npx skills add</text>
     <rect x="146" y="92" width="118" height="34" rx="5" fill="#1f2937" stroke="#374151"/>
     <text x="205" y="113" text-anchor="middle" font-family="Consolas,monospace" font-size="9" fill="#93c5fd">&lt;details&gt; OS Matrix</text>
     <text x="142" y="152" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="13.5" font-weight="700" fill="#f0f6fc">cli-launchpad</text>
-    <text x="142" y="169" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="10" fill="#8b949e">uv / Atuin / Starship · blueprint</text>
+    <text x="142" y="169" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="10" fill="#8b949e">uv / Playwright / Claude Code · blueprint</text>
   </g>
 
   <!-- Row 2: expressive-emoji | minimal-craft | guide-runbook -->
@@ -94,5 +89,28 @@
     <text x="32" y="119" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="9.5" fill="#e6edf3">1. Preflight   2. Apply   3. Verify</text>
     <text x="142" y="152" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="13.5" font-weight="700" fill="#f0f6fc">guide-runbook</text>
     <text x="142" y="169" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="10" fill="#8b949e">Decision Matrix · Alerts · Error FAQ</text>
+  </g>
+
+  <!-- Row 3: Card 7 (Full-Width Featured): portal-minimal (NEW v1.3) -->
+  <g transform="translate(18, 418)">
+    <rect width="884" height="96" rx="10" fill="#161b22" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="1.2"/>
+    <rect x="812" y="12" width="56" height="18" rx="9" fill="#0c2d48" stroke="#38bdf8" stroke-width="0.9"/>
+    <text x="840" y="24.5" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="8.5" font-weight="700" fill="#7dd3fc">NEW v1.3</text>
+    <!-- Mini frameless geometric brand mark -->
+    <g transform="translate(26, 20)">
+      <path d="M12 4 H36 L48 16 V52 H12 Z" fill="#22d3ee"/>
+      <path d="M36 4 L48 16 H36 Z" fill="#34d399"/>
+      <rect x="20" y="28" width="20" height="5" rx="2.5" fill="#0d1117"/>
+      <rect x="20" y="38" width="13" height="5" rx="2.5" fill="#0d1117"/>
+    </g>
+    <text x="96" y="38" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="15" font-weight="700" fill="#f0f6fc">portal-minimal</text>
+    <text x="218" y="38" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#7dd3fc">Big-Tech Ultra-Minimalist Front Door · Archify editorial</text>
+    <text x="96" y="60" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#8b949e">45–80 lines · Frameless Brand Mark · 0–3 badges · Zero H2 emojis · Immediate install &amp; docs portal handoff (Next.js / Claude Code / Raycast / Zed)</text>
+    <rect x="96" y="70" width="66" height="14" rx="7" fill="#0f2942" stroke="#38bdf8" stroke-width="0.8"/>
+    <text x="129" y="80" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="8.5" fill="#bae6fd">Frameless SVG</text>
+    <rect x="170" y="70" width="70" height="14" rx="7" fill="#0f2c24" stroke="#34d399" stroke-width="0.8"/>
+    <text x="205" y="80" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="8.5" fill="#a7f3d0">0–3 Badges</text>
+    <rect x="248" y="70" width="76" height="14" rx="7" fill="#1e1b4b" stroke="#818cf8" stroke-width="0.8"/>
+    <text x="286" y="80" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="8.5" fill="#c7d2fe">Docs Handoff</text>
   </g>
 </svg>

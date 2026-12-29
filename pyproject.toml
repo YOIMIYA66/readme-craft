@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "readme-craft"
-version = "1.2.0"
-description = "High-conversion, timeout-free GitHub README kit — Archify dual-theme SVGs & Stories, 6 bilingual templates, Studio Stage & GIF optimizer, cross-CLI Agent Skill & zero-dependency Python 3 CLI."
+version = "1.3.0"
+description = "High-conversion, timeout-free GitHub README kit — Archify dual-theme SVGs & Stories, 7 bilingual templates, Brand Kit & Cover Banners, Studio Stage & GIF/WebP/MP4 optimizer, scan/sync/doctor & cross-CLI zero-dependency Python 3 CLI."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"

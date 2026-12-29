@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Archify -> GitHub README bridge (v1.2.0).
+"""Archify -> GitHub README bridge (v1.3.0).
 
 Supports both direct diagram export (backward-compatible positional syntax)
 and rich Archify v3.4+ subcommands:
@@ -59,6 +59,7 @@ TEMPLATE_PRESET_MAP: dict[str, str] = {
     "cli-launchpad": "blueprint",
     "expressive-emoji": "sketch",
     "minimal-craft": "editorial",
+    "portal-minimal": "editorial",
     "guide-runbook": "playbook",
 }
 
@@ -276,72 +277,106 @@ def build_story_command(
     return cmd
 
 
+DEFAULT_ARCHIFY_DIRS: tuple[str, ...] = (".archify", "docs/archify")
+
+
 def check_spec_freshness(
     repo_root: Path,
     *,
-    archify_dir: str = "docs/archify",
+    archify_dir: str | tuple[str, ...] | list[str] | None = None,
     assets_dir: str = "docs/assets",
 ) -> dict[str, Any]:
-    """Check whether Archify JSON specs have up-to-date exported Light/Dark SVGs."""
+    """Check whether Archify JSON specs in .archify/ and docs/archify/ have up-to-date exported SVGs."""
     repo_root = repo_root.resolve()
-    spec_dir = repo_root / archify_dir
+    if archify_dir is None:
+        rel_dirs = list(DEFAULT_ARCHIFY_DIRS)
+    elif isinstance(archify_dir, str):
+        rel_dirs = [archify_dir]
+    else:
+        rel_dirs = list(archify_dir)
+
+    spec_dirs = [repo_root / d for d in rel_dirs if (repo_root / d).is_dir()]
     out_dir = repo_root / assets_dir
     findings: list[dict[str, str]] = []
     checked = 0
 
-    if not spec_dir.is_dir():
+    if not spec_dirs:
         return {"ok": True, "checkedSpecs": 0, "findings": []}
 
-    for spec in sorted(spec_dir.glob("*.json")):
-        if spec.name.startswith(".") or spec.name.endswith(".receipt.json"):
-            continue
-        checked += 1
-        stem = spec.stem
-        light_svg = out_dir / f"{stem}-light.svg"
-        dark_svg = out_dir / f"{stem}-dark.svg"
-        single_svg = out_dir / f"{stem}.svg"
-        if light_svg.is_file() or dark_svg.is_file():
-            for expected in (light_svg, dark_svg):
-                if not expected.is_file():
-                    findings.append(
-                        {
-                            "level": "warn",
-                            "code": "archify/missing-pair",
-                            "spec": spec.relative_to(repo_root).as_posix(),
-                            "message": f"Spec '{spec.name}' is missing paired export '{expected.relative_to(repo_root).as_posix()}'.",
-                        }
-                    )
-                elif spec.stat().st_mtime > expected.stat().st_mtime + 2.0:
+    seen_specs: set[Path] = set()
+    for spec_dir in spec_dirs:
+        for spec in sorted(spec_dir.glob("*.json")):
+            if spec.name.startswith(".") or spec.name.endswith(".receipt.json"):
+                continue
+            resolved_spec = spec.resolve()
+            if resolved_spec in seen_specs:
+                continue
+            seen_specs.add(resolved_spec)
+            checked += 1
+            stem = spec.stem
+            candidate_stems = [stem]
+            if stem.endswith("-en") and len(stem) > 3:
+                candidate_stems.append(stem[:-3])
+
+            matched_mode: str | None = None
+            matched_pair: tuple[Path, Path] | None = None
+            matched_single: Path | None = None
+            for cand_stem in candidate_stems:
+                light_svg = out_dir / f"{cand_stem}-light.svg"
+                dark_svg = out_dir / f"{cand_stem}-dark.svg"
+                single_svg = out_dir / f"{cand_stem}.svg"
+                if light_svg.is_file() or dark_svg.is_file():
+                    matched_mode = "pair"
+                    matched_pair = (light_svg, dark_svg)
+                    break
+                if single_svg.is_file():
+                    matched_mode = "single"
+                    matched_single = single_svg
+                    break
+
+            spec_rel = spec.relative_to(repo_root).as_posix()
+            if matched_mode == "pair" and matched_pair is not None:
+                for expected in matched_pair:
+                    if not expected.is_file():
+                        findings.append(
+                            {
+                                "level": "warn",
+                                "code": "archify/missing-pair",
+                                "spec": spec_rel,
+                                "message": f"Spec '{spec.name}' is missing paired export '{expected.relative_to(repo_root).as_posix()}'.",
+                            }
+                        )
+                    elif spec.stat().st_mtime > expected.stat().st_mtime + 2.0:
+                        findings.append(
+                            {
+                                "level": "warn",
+                                "code": "archify/spec-stale",
+                                "spec": spec_rel,
+                                "message": (
+                                    f"Archify spec '{spec_rel}' is newer than "
+                                    f"'{expected.relative_to(repo_root).as_posix()}'; re-export to prevent diagram drift."
+                                ),
+                            }
+                        )
+            elif matched_mode == "single" and matched_single is not None:
+                if spec.stat().st_mtime > matched_single.stat().st_mtime + 2.0:
                     findings.append(
                         {
                             "level": "warn",
                             "code": "archify/spec-stale",
-                            "spec": spec.relative_to(repo_root).as_posix(),
-                            "message": (
-                                f"Archify spec '{spec.relative_to(repo_root).as_posix()}' is newer than "
-                                f"'{expected.relative_to(repo_root).as_posix()}'; re-export to prevent diagram drift."
-                            ),
+                            "spec": spec_rel,
+                            "message": f"Archify spec '{spec.name}' is newer than '{matched_single.name}'.",
                         }
                     )
-        elif single_svg.is_file():
-            if spec.stat().st_mtime > single_svg.stat().st_mtime + 2.0:
+            else:
                 findings.append(
                     {
                         "level": "warn",
-                        "code": "archify/spec-stale",
-                        "spec": spec.relative_to(repo_root).as_posix(),
-                        "message": f"Archify spec '{spec.name}' is newer than '{single_svg.name}'.",
+                        "code": "archify/unexported-spec",
+                        "spec": spec_rel,
+                        "message": f"Archify spec '{spec_rel}' has no exported SVG in '{assets_dir}/'.",
                     }
                 )
-        else:
-            findings.append(
-                {
-                    "level": "warn",
-                    "code": "archify/unexported-spec",
-                    "spec": spec.relative_to(repo_root).as_posix(),
-                    "message": f"Archify spec '{spec.relative_to(repo_root).as_posix()}' has no exported SVG in '{assets_dir}/'.",
-                }
-            )
 
     return {"ok": len(findings) == 0, "checkedSpecs": checked, "findings": findings}
 
@@ -631,10 +666,14 @@ def _run_draft_cli(argv: list[str]) -> int:
 def _run_freshness_cli(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(
         prog="archify_bridge.py check-freshness",
-        description="Verify that Archify JSON specs in docs/archify/ are not newer than exported SVGs in docs/assets/.",
+        description="Verify that Archify JSON specs in .archify/ and docs/archify/ are not newer than exported SVGs in docs/assets/.",
     )
     parser.add_argument("repo_root", nargs="?", type=Path, default=Path("."), help="Repository root directory.")
-    parser.add_argument("--archify-dir", default="docs/archify", help="Relative directory containing Archify JSON specs.")
+    parser.add_argument(
+        "--archify-dir",
+        default=None,
+        help="Optional single relative directory containing Archify JSON specs (default: scans both .archify/ and docs/archify/).",
+    )
     parser.add_argument("--assets-dir", default="docs/assets", help="Relative directory containing exported SVGs.")
     parser.add_argument("--strict", action="store_true", help="Exit 1 on any warning.")
     parser.add_argument("--json", action="store_true", help="Emit JSON report.")

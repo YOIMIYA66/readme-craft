@@ -46,10 +46,11 @@
 <!-- 单行锚点导航 -->
 <p>
   <a href="#基准性能与实测数据">性能实测</a> ·
+  <a href="#模型与产物矩阵">模型矩阵</a> ·
   <a href="#核心场景与能力">核心能力</a> ·
   <a href="#快速开始">快速开始</a> ·
-  <a href="#主题与运行状态矩阵">运行状态</a> ·
   <a href="#系统架构">系统架构</a> ·
+  <a href="#安全与数据边界">安全边界</a> ·
   <a href="#引用格式">引用格式</a>
 </p>
 
@@ -73,6 +74,14 @@
 | **中位延迟（p50）** | 14.8 s | **3.9 s** | **提速 3.8 倍** |
 | **单任务 Token 成本** | \$0.18 | **\$0.05** | **降低 72%** |
 | **确定性轨迹回放** | 手动排查 | **原生内置** | **100% 可复现** |
+
+## 模型与产物矩阵
+
+| 模型 / 产物 | 总参数 / 激活参数 | 上下文长度 | Hugging Face | ModelScope（魔搭） |
+| :--- | :---: | :---: | :---: | :---: |
+| **`<project-name>-8B`** | 8B / 8B（稠密） | 128K | [HF 仓库](https://huggingface.co/<owner>/<project-name>-8B) | [魔搭社区](https://modelscope.cn/models/<owner>/<project-name>-8B) |
+| **`<project-name>-32B-MoE`** | 32B / 4B（MoE） | 256K | [HF 仓库](https://huggingface.co/<owner>/<project-name>-32B-MoE) | [魔搭社区](https://modelscope.cn/models/<owner>/<project-name>-32B-MoE) |
+| **`<project-name>-Eval-Suite`** | 500 项评测集（JSONL） | — | [HF 数据集](https://huggingface.co/datasets/<owner>/<project-name>-eval) | [魔搭数据集](https://modelscope.cn/datasets/<owner>/<project-name>-eval) |
 
 ## 核心场景与能力
 
@@ -196,6 +205,14 @@ uv run pytest
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/architecture-light.svg" />
   <img src="docs/assets/architecture-light.svg" width="100%" alt="<project-name> 系统架构图" />
 </picture>
+
+## 安全与数据边界
+
+| 能力 / 数据面 | 是否离开本机？ | 目标去向 | 用户可控边界 |
+| :--- | :---: | :--- | :--- |
+| **本地工作区与轨迹存储** | 否 | 本地磁盘（`./.state/`） | 全程离线；默认零后台遥测 |
+| **本地模型推理（Ollama / vLLM）** | 否 | `127.0.0.1` 本地回环 | 私有仓库与隔离内网默认模式 |
+| **云端托管 / 外部大模型 API** | 是（显式开启） | 用户配置的模型服务商端点 | 需手动配置 API Key 与工具审批闸门 |
 
 ## 社区与生态
 

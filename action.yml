@@ -10,6 +10,10 @@ inputs:
     description: "Repository directory to audit"
     required: false
     default: "."
+  mode:
+    description: "Action mode: 'lint' (default) or 'sync-check' (runs lint plus sync_readme.py --check)"
+    required: false
+    default: "lint"
   strict:
     description: "Treat warnings as errors (true/false)"
     required: false
@@ -27,19 +31,19 @@ inputs:
     required: false
     default: "github"
   max-gif-mb:
-    description: "Warn if a referenced GIF exceeds this size in MB (> 10 MB is always an error)"
+    description: "Warn if a referenced GIF exceeds this size in MB (> 10 MB is always an error; empty uses project config or default 3.0)"
     required: false
-    default: "3.0"
+    default: ""
   max-svg-kb:
-    description: "Warn if a referenced SVG exceeds this size in KB"
+    description: "Warn if a referenced SVG exceeds this size in KB (empty uses project config or default 1024)"
     required: false
-    default: "1024"
+    default: ""
   max-total-media-mb:
-    description: "Warn if total tracked media under docs/assets exceeds this size in MB"
+    description: "Warn if total tracked media under docs/assets exceeds this size in MB (empty uses project config or default 25.0)"
     required: false
-    default: "25.0"
+    default: ""
   no-archify-freshness:
-    description: "Skip docs/archify/*.json vs docs/assets/ freshness check (true/false)"
+    description: "Skip .archify/*.json and docs/archify/*.json vs docs/assets/ freshness check (true/false)"
     required: false
     default: "false"
   python-version:
@@ -59,6 +63,7 @@ runs:
       shell: bash
       env:
         RC_PATH: ${{ inputs.path }}
+        RC_MODE: ${{ inputs.mode }}
         RC_STRICT: ${{ inputs.strict }}
         RC_ALLOW_SHIELDS: ${{ inputs.allow-static-shields }}
         RC_CHECK_LINKS: ${{ inputs.check-links }}
@@ -68,7 +73,20 @@ runs:
         RC_MAX_TOTAL_MEDIA_MB: ${{ inputs.max-total-media-mb }}
         RC_NO_FRESHNESS: ${{ inputs.no-archify-freshness }}
       run: |
-        args=("$RC_PATH" "--format" "$RC_FORMAT" "--max-gif-mb" "$RC_MAX_GIF_MB" "--max-svg-kb" "$RC_MAX_SVG_KB" "--max-total-media-mb" "$RC_MAX_TOTAL_MEDIA_MB")
+        if [ "$RC_MODE" != "lint" ] && [ "$RC_MODE" != "sync-check" ]; then
+          echo "::error::Unsupported readme-craft action mode '$RC_MODE' (expected 'lint' or 'sync-check')."
+          exit 2
+        fi
+        args=("$RC_PATH" "--format" "$RC_FORMAT")
+        if [ -n "$RC_MAX_GIF_MB" ]; then
+          args+=("--max-gif-mb" "$RC_MAX_GIF_MB")
+        fi
+        if [ -n "$RC_MAX_SVG_KB" ]; then
+          args+=("--max-svg-kb" "$RC_MAX_SVG_KB")
+        fi
+        if [ -n "$RC_MAX_TOTAL_MEDIA_MB" ]; then
+          args+=("--max-total-media-mb" "$RC_MAX_TOTAL_MEDIA_MB")
+        fi
         if [ "$RC_STRICT" = "true" ]; then
           args+=("--strict")
         fi
@@ -82,3 +100,6 @@ runs:
           args+=("--no-archify-freshness")
         fi
         python "${{ github.action_path }}/scripts/lint_readme.py" "${args[@]}"
+        if [ "$RC_MODE" = "sync-check" ]; then
+          python "${{ github.action_path }}/scripts/sync_readme.py" "$RC_PATH" --check
+        fi

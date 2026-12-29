@@ -8,6 +8,14 @@
   <img src="docs/assets/icon.svg" width="80" height="80" alt="<project-name> icon" />
 </a>
 
+<!-- Optional Dual-Theme Hero Cover Banner (1200x300): uncomment to use a wide brand cover instead of the square icon above
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-banner-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-banner-light.png" />
+  <img src="docs/assets/hero-banner-light.png" width="100%" alt="<project-name> cover banner" />
+</picture>
+-->
+
 # <project-name>
 
 **One-line value proposition: what `<project-name>` does, who it is for, and the measurable outcome.**
@@ -35,6 +43,7 @@
 
 <p>
   <a href="#why-project-name">Why</a> ·
+  <a href="#whats-new">What's New</a> ·
   <a href="#architecture">Architecture</a> ·
   <a href="#quickstart">Quickstart</a> ·
   <a href="#security-and-guarantees">Guarantees</a> ·
@@ -66,6 +75,23 @@ Existing workflows force teams to glue fragile scripts together, wait on externa
 | **Reliability** | Flaky external services and undocumented flags | Deterministic offline-first execution |
 | **Safety** | Implicit mutations with unclear side effects | Read-only `--dry-run` preflight by default |
 | **Observability** | Unstructured logs scattered across steps | Structured exit codes, diffs, and JSON output |
+
+## What's New
+
+### v1.4.0 <sub>· 2026-04-15 · [release notes](https://github.com/<owner>/<repo>/releases/tag/v1.4.0)</sub>
+
+- **Incremental graph cache** — Cuts warm rebuild latency by 68% across monorepo workspaces.
+- **Deterministic JSON & SARIF output** — Emits machine-readable diagnostics for CI annotations out of the box.
+- **Signed release attestations** — Publishes `SHA256SUMS` and Sigstore provenance bundles for every binary.
+
+<details>
+<summary><strong>Previous releases (v1.3.0 – v1.0.0)</strong></summary>
+
+- **v1.3.0** *(2026-02-10)* — Added interactive `--dry-run` diff preview and Windows ARM64 prebuilt binaries.
+- **v1.2.0** *(2025-11-18)* — Introduced zero-config workspace detection and `config.toml` schema validation.
+- **v1.0.0** *(2025-08-01)* — Initial stable release with cross-platform single-binary distribution.
+
+</details>
 
 ## Architecture
 

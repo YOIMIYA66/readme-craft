@@ -9,14 +9,18 @@ from pathlib import Path
 from . import __version__
 
 SUBCOMMANDS: dict[str, tuple[str, str]] = {
+    "scan": ("scan_repo.py", "Extract ground-truth repository metadata, CLI entrypoints, and install channels"),
     "init": ("init_readme.py", "Scaffold a README, dual-surface icons, and self-hosted badges for a repository"),
     "badges": ("make_badges.py", "Generate offline SVG badges or migrate static shields.io links"),
     "icon": ("make_icon.py", "Generate Light/Dark vector, GPT Image, Nano Banana 3, or AI+SVG fused icons & Social Previews"),
-    "gif": ("make_gif.py", "Convert MP4/WebM to palette-optimized GIFs or render Studio Narrative Stage SVGs"),
+    "banner": ("make_banner.py", "Generate dual-theme Hero Cover Banners, transparent Lockups, Install Pills & Sponsor Cards"),
+    "gif": ("make_gif.py", "Convert MP4/WebM to palette-optimized GIFs/WebP/MP4 or render Studio Narrative Stage SVGs"),
     "contributors": ("make_contributors.py", "Build self-hosted Maintainers & Contributors avatar wall SVGs"),
     "star-history": ("make_star_history.py", "Generate self-hosted hand-drawn dual-theme Star History SVGs"),
     "archify": ("archify_bridge.py", "Export Archify SVGs/Stories/GIFs, query 107 brands, draft from code, check freshness"),
+    "sync": ("sync_readme.py", "Refresh marker-delimited README sections (TOC, badges, install, walls) in place"),
     "lint": ("lint_readme.py", "Run strict README integrity, Camo safety, badge, freshness, and media checks"),
+    "doctor": ("doctor.py", "Check optional local toolchains (git, gh, ffmpeg, archify, Chromium/PNG) & API key presence"),
 }
 
 

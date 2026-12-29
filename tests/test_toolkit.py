@@ -4,25 +4,32 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import struct
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 sys.path.insert(0, str(REPO_ROOT))
 
 import archify_bridge  # noqa: E402
+import doctor  # noqa: E402
 import init_readme  # noqa: E402
 import lint_readme  # noqa: E402
 import make_badges  # noqa: E402
+import make_banner  # noqa: E402
 import make_contributors  # noqa: E402
 import make_gif  # noqa: E402
 import make_icon  # noqa: E402
 import make_star_history  # noqa: E402
+import scan_repo  # noqa: E402
+import sync_readme  # noqa: E402
 from readme_craft import cli as rc_cli  # noqa: E402
 
 
@@ -345,14 +352,17 @@ class TestInitReadmeAndCli(unittest.TestCase):
             self.assertTrue((root / "docs" / "assets" / "icon-light.svg").is_file())
             self.assertTrue((root / "docs" / "assets" / "icon-dark.svg").is_file())
 
-    def test_scaffold_supports_all_6_templates(self) -> None:
-        self.assertEqual(len(init_readme.TEMPLATES), 6)
-        for tpl in ("ai-product-showcase", "cli-launchpad"):
+    def test_scaffold_supports_all_7_templates(self) -> None:
+        self.assertEqual(len(init_readme.TEMPLATES), 7)
+        self.assertIn("portal-minimal", init_readme.TEMPLATES)
+        for tpl in init_readme.TEMPLATES:
             with tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
                 res = init_readme.scaffold_repo(root, template=tpl, bilingual=True, dry_run=False)
                 self.assertIn("README.md", res["written"])
                 self.assertIn("README.zh-CN.md", res["written"])
+                self.assertTrue((root / "README.md").is_file())
+                self.assertTrue((root / "README.zh-CN.md").is_file())
                 self.assertIn(res["archifyPreset"], archify_bridge.ARCHIFY_PRESETS)
 
     def test_unified_cli_help_and_version(self) -> None:
@@ -360,7 +370,31 @@ class TestInitReadmeAndCli(unittest.TestCase):
         with redirect_stdout(buf):
             rc = rc_cli.main(["--version"])
         self.assertEqual(rc, 0)
-        self.assertIn("1.2.0", buf.getvalue())
+        self.assertIn("1.3.0", buf.getvalue())
+
+        expected_subcommands = {
+            "scan",
+            "init",
+            "badges",
+            "icon",
+            "banner",
+            "gif",
+            "contributors",
+            "star-history",
+            "archify",
+            "sync",
+            "doctor",
+            "lint",
+        }
+        self.assertEqual(set(rc_cli.SUBCOMMANDS.keys()), expected_subcommands)
+        buf_help = io.StringIO()
+        with redirect_stdout(buf_help):
+            rc_help = rc_cli.main(["--help"])
+        self.assertEqual(rc_help, 0)
+        help_text = buf_help.getvalue()
+        self.assertIn("1.3.0", help_text)
+        for sub in expected_subcommands:
+            self.assertIn(sub, help_text)
 
         buf2 = io.StringIO()
         with redirect_stdout(buf2):
@@ -632,6 +666,792 @@ class TestLintReadme(unittest.TestCase):
             codes = {f["code"] for f in report["findings"]}
             self.assertIn("media/gif-oversized", codes)
             self.assertIn("archify/unexported-spec", codes)
+
+
+class TestBrandKitAndBanner(unittest.TestCase):
+    def test_make_icon_brand_mark_mono_geek_and_all_9_presets(self) -> None:
+        self.assertEqual(len(make_icon.PRESETS), 9)
+        for icon_mode in ("brand-mark", "mono-geek"):
+            for surface in ("light", "dark", "mono"):
+                svg = make_icon.render_icon_svg(
+                    preset="readme",
+                    palette="cyan",
+                    surface=surface,
+                    label="BrandMark",
+                    icon_mode=icon_mode,
+                )
+                ET.fromstring(svg)
+                self.assertIn('fill="none"', svg)
+                self.assertNotIn("<filter", svg)
+                self.assertNotIn('<rect width="128" height="128" rx=', svg)
+                self.assertNotIn('width="120" height="120" rx="28"', svg)
+                self.assertNotIn("<script", svg.lower())
+                if surface == "mono":
+                    self.assertIn("currentColor", svg)
+
+        for preset in make_icon.PRESETS:
+            svg = make_icon.render_icon_svg(
+                preset=preset,
+                palette="violet",
+                surface="dark",
+                label=f"Mark {preset}",
+                text="RC",
+                icon_mode="brand-mark",
+            )
+            ET.fromstring(svg)
+            self.assertIn('viewBox="0 0 128 128"', svg)
+            self.assertIn('fill="none"', svg)
+            self.assertNotIn("<filter", svg)
+            self.assertNotIn('rx="28"', svg)
+
+    def test_make_icon_kit_dir_and_gallery_silhouette_checks(self) -> None:
+        expected_files = [
+            "brand-mark-light.svg",
+            "brand-mark-dark.svg",
+            "brand-mark-mono.svg",
+            "app-icon-light.svg",
+            "app-icon-dark.svg",
+            "lockup-light.svg",
+            "lockup-dark.svg",
+            "social-preview.svg",
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            kit_dir = root / "brand-kit"
+            gal_path = root / "gallery.html"
+
+            buf_dry = io.StringIO()
+            with redirect_stdout(buf_dry):
+                rc_dry = make_icon.main(
+                    [
+                        "--kit-dir",
+                        str(kit_dir),
+                        "--preset",
+                        "prism",
+                        "--palette",
+                        "emerald",
+                        "--title",
+                        "AcmeKit",
+                        "--subtitle",
+                        "Cohesive vector brand kit",
+                        "--gallery-html",
+                        str(gal_path),
+                        "--dry-run",
+                        "--json",
+                    ]
+                )
+            self.assertEqual(rc_dry, 0)
+            self.assertFalse(kit_dir.exists())
+            self.assertFalse(gal_path.exists())
+
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                rc = make_icon.main(
+                    [
+                        "--kit-dir",
+                        str(kit_dir),
+                        "--preset",
+                        "prism",
+                        "--palette",
+                        "emerald",
+                        "--title",
+                        "AcmeKit",
+                        "--subtitle",
+                        "Cohesive vector brand kit",
+                        "--gallery-html",
+                        str(gal_path),
+                        "--json",
+                    ]
+                )
+            self.assertEqual(rc, 0)
+            payload = json.loads(buf.getvalue())
+            self.assertEqual(len(payload["files"]), 8)
+            for fname in expected_files:
+                fpath = kit_dir / fname
+                self.assertTrue(fpath.is_file(), f"Missing brand kit asset: {fname}")
+                svg_text = fpath.read_text(encoding="utf-8")
+                ET.fromstring(svg_text)
+                self.assertNotIn("<script", svg_text.lower())
+
+            self.assertIn("currentColor", (kit_dir / "brand-mark-mono.svg").read_text(encoding="utf-8"))
+            self.assertIn('fill="none"', (kit_dir / "lockup-dark.svg").read_text(encoding="utf-8"))
+
+            gal_html = gal_path.read_text(encoding="utf-8")
+            self.assertIn("128px", gal_html)
+            self.assertIn("32px", gal_html)
+            self.assertIn("16px", gal_html)
+            self.assertIn("brightness(0)", gal_html)
+
+    def test_make_banner_covers_lockup_install_pill_and_sponsor_cards(self) -> None:
+        self.assertEqual(
+            make_banner.COVER_STYLES,
+            ("editorial-glass", "blueprint-grid", "minimal-mono", "signal-wave"),
+        )
+        for style in make_banner.COVER_STYLES:
+            for lang, title, sub, pills in (
+                ("en", "readme-craft", "Zero-dependency README engineering kit", ["Zero-Deps", "Dual-Theme", "CI Lint"]),
+                ("zh", "readme-craft 中文版", "零依赖、免超时的 GitHub README 工程套件", ["零依赖", "双主题", "严格校验"]),
+            ):
+                for theme in ("light", "dark"):
+                    svg = make_banner.render_cover_svg(
+                        title=title,
+                        subtitle=sub,
+                        pills=pills,
+                        style=style,
+                        theme=theme,
+                        palette="cyan",
+                        preset="readme",
+                        lang=lang,
+                    )
+                    ET.fromstring(svg)
+                    self.assertLess(len(svg.encode("utf-8")), 10 * 1024, f"{style}/{lang}/{theme} exceeded 10 KB")
+                    self.assertNotIn("<script", svg.lower())
+                    self.assertNotIn('href="http', svg.lower())
+                    self.assertNotIn("onload=", svg.lower())
+
+        lockup = make_banner.render_lockup_banner_svg(
+            title="readme-craft",
+            subtitle="Frameless transparent lockup",
+            theme="dark",
+            palette="cyan",
+            preset="flow",
+        )
+        ET.fromstring(lockup)
+        self.assertIn('fill="none"', lockup)
+        self.assertNotIn("<script", lockup.lower())
+
+        pill = make_banner.render_install_pill_svg(
+            command="pip install readme-craft",
+            theme="dark",
+            palette="cyan",
+        )
+        ET.fromstring(pill)
+        self.assertIn('viewBox="0 0 462 62"', pill)
+        self.assertIn("steps(", pill)
+        self.assertIn("@media (prefers-reduced-motion: reduce)", pill)
+        self.assertNotIn("<script", pill.lower())
+
+        sponsor_std = make_banner.render_sponsor_card_svg(
+            title="Acme Cloud",
+            subtitle="Fast edge compute for open source",
+            pill="Gold",
+            theme="dark",
+            palette="blue",
+        )
+        ET.fromstring(sponsor_std)
+        self.assertIn('viewBox="0 0 270 94"', sponsor_std)
+        self.assertIn("Acme Cloud", sponsor_std)
+        self.assertIn("Gold", sponsor_std)
+
+        for lang, expected_text in (("en", "Your logo here"), ("zh", "您的品牌 Logo")):
+            sponsor_ph = make_banner.render_sponsor_card_svg(
+                placeholder=True,
+                theme="light",
+                palette="emerald",
+                lang=lang,
+            )
+            ET.fromstring(sponsor_ph)
+            self.assertIn('viewBox="0 0 270 94"', sponsor_ph)
+            self.assertIn("stroke-dasharray", sponsor_ph)
+            self.assertIn(expected_text, sponsor_ph)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out_stem = Path(tmp) / "sponsor-cta"
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                rc = make_banner.main(
+                    [
+                        "--mode",
+                        "sponsor-card",
+                        "--placeholder",
+                        "--lang",
+                        "zh",
+                        "--theme",
+                        "both",
+                        "--out",
+                        str(out_stem),
+                        "--json",
+                    ]
+                )
+            self.assertEqual(rc, 0)
+            res = json.loads(buf.getvalue())
+            self.assertEqual(len(res["files"]), 2)
+            self.assertTrue(Path(f"{out_stem}-light.svg").is_file())
+            self.assertTrue(Path(f"{out_stem}-dark.svg").is_file())
+
+
+class TestScanSyncDoctorAndInit(unittest.TestCase):
+    def test_scan_repo_ecosystems_fallback_toml_and_out_flag(self) -> None:
+        # Direct _parse_toml_fallback check (Python 3.10 fallback path)
+        parsed = scan_repo._parse_toml_fallback(
+            '[project]\n'
+            'name = "demo-tool" # inline comment\n'
+            'version = "1.3.0"\n'
+            'requires-python = ">=3.10"\n'
+            'dependencies = [\n'
+            '  "click>=8.0",\n'
+            '  "rich>=13.0",\n'
+            ']\n'
+            '[project.scripts]\n'
+            'demo = "demo.cli:main"\n'
+            '[[bin]]\n'
+            'name = "demo-bin"\n'
+            'path = "src/main.rs"\n'
+        )
+        self.assertEqual(parsed["project"]["name"], "demo-tool")
+        self.assertEqual(parsed["project"]["dependencies"], ["click>=8.0", "rich>=13.0"])
+        self.assertEqual(parsed["project"]["scripts"]["demo"], "demo.cli:main")
+        self.assertEqual(parsed["bin"][0]["name"], "demo-bin")
+
+        # 1. Python with dependencies -> zero_deps=False + --out CLI flag
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "pyproject.toml").write_text(
+                '[build-system]\nrequires = ["setuptools"]\nbuild-backend = "setuptools.build_meta"\n\n'
+                '[project]\nname = "py-with-deps"\nversion = "0.2.0"\nrequires-python = ">=3.11"\n'
+                'dependencies = ["click>=8"]\n',
+                encoding="utf-8",
+            )
+            out_json = root / "facts.json"
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                rc = scan_repo.main([str(root), "--out", str(out_json), "--json"])
+            self.assertEqual(rc, 0)
+            self.assertTrue(out_json.is_file())
+            facts = json.loads(out_json.read_text(encoding="utf-8"))
+            self.assertEqual(facts["name"], "py-with-deps")
+            self.assertFalse(facts["zero_deps"])
+            self.assertIn("pypi", {d["channel"] for d in facts["distributions"]})
+
+        # 2. Python with empty dependencies -> zero_deps=True
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "pyproject.toml").write_text(
+                '[project]\nname = "py-zero"\ndependencies = []\n',
+                encoding="utf-8",
+            )
+            facts = scan_repo.scan_repository(root)
+            self.assertTrue(facts["zero_deps"])
+
+        # 3. Node.js (private: false -> npm distribution)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "package.json").write_text(
+                json.dumps(
+                    {
+                        "name": "fast-cli",
+                        "version": "2.0.0",
+                        "private": False,
+                        "bin": {"fast-cli": "bin/cli.js"},
+                        "engines": {"node": ">=20"},
+                        "dependencies": {},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            facts = scan_repo.scan_repository(root)
+            self.assertEqual(facts["runtime"], "Node.js|20+")
+            self.assertTrue(facts["zero_deps"])
+            self.assertIn("npm", {d["channel"] for d in facts["distributions"]})
+            self.assertIn("fast-cli", facts["cli_entrypoints"]["bin"])
+
+        # 4. Rust
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "src").mkdir()
+            (root / "src" / "main.rs").write_text("fn main() {}\n", encoding="utf-8")
+            (root / "Cargo.toml").write_text(
+                '[package]\nname = "ferris-run"\nversion = "0.5.0"\nrust-version = "1.78"\n',
+                encoding="utf-8",
+            )
+            facts = scan_repo.scan_repository(root)
+            self.assertEqual(facts["runtime"], "Rust|1.78+")
+            self.assertIn("crates.io", {d["channel"] for d in facts["distributions"]})
+            self.assertIn("ferris-run", facts["cli_entrypoints"]["bin"])
+
+        # 5. Go
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "main.go").write_text("package main\nfunc main() {}\n", encoding="utf-8")
+            (root / "go.mod").write_text("module github.com/acme/gopherctl\n\ngo 1.22\n", encoding="utf-8")
+            facts = scan_repo.scan_repository(root)
+            self.assertEqual(facts["name"], "gopherctl")
+            self.assertEqual(facts["runtime"], "Go|1.22+")
+            self.assertIn("go", {d["channel"] for d in facts["distributions"]})
+
+        # 6. Docker / Compose + Homebrew
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "Dockerfile").write_text("FROM alpine:3.20\n", encoding="utf-8")
+            (root / "docker-compose.yml").write_text("services:\n  app:\n    image: ghcr.io/acme/demo:latest\n", encoding="utf-8")
+            (root / "Formula").mkdir()
+            (root / "Formula" / "demo.rb").write_text("class Demo < Formula\nend\n", encoding="utf-8")
+            facts = scan_repo.scan_repository(root)
+            self.assertTrue(facts["docker"]["has_dockerfile"])
+            self.assertTrue(facts["docker"]["has_compose"])
+            self.assertTrue(facts["docker"]["ghcr_detected"])
+            channels = {d["channel"] for d in facts["distributions"]}
+            self.assertIn("docker", channels)
+            self.assertIn("homebrew", channels)
+
+    def test_bug1_regression_init_no_zero_deps_badge_when_dependencies_present(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "pyproject.toml").write_text(
+                '[project]\nname = "has-deps"\nrequires-python = ">=3.11"\ndependencies = ["click>=8"]\n',
+                encoding="utf-8",
+            )
+            res = init_readme.scaffold_repo(root, template="flagship-visual", dry_run=False)
+            self.assertFalse(res["metadata"]["zero_deps"])
+            self.assertFalse((root / "docs" / "assets" / "badges" / "dependencies-zero.svg").exists())
+            self.assertNotIn("docs/assets/badges/dependencies-zero.svg", res["written"])
+            manifest = json.loads((root / "docs" / "assets" / "badges.json").read_text(encoding="utf-8"))
+            self.assertNotIn("dependencies-zero.svg", [b.get("filename") for b in manifest["badges"]])
+
+    def test_sync_readme_all_sections_dry_run_and_check_exit_codes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "pyproject.toml").write_text(
+                '[build-system]\nrequires = ["setuptools"]\nbuild-backend = "setuptools.build_meta"\n\n'
+                '[project]\nname = "sync-demo"\ndependencies = []\n',
+                encoding="utf-8",
+            )
+            assets = root / "docs" / "assets"
+            badges_dir = assets / "badges"
+            badges_dir.mkdir(parents=True)
+            (assets / "badges.json").write_text(
+                json.dumps(
+                    {
+                        "badges": [
+                            {
+                                "label": "License",
+                                "message": "MIT",
+                                "color": "#2ea44f",
+                                "filename": "license-mit.svg",
+                                "href": "LICENSE",
+                            }
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (assets / "contributors-light.svg").write_text("<svg/>", encoding="utf-8")
+            (assets / "contributors-dark.svg").write_text("<svg/>", encoding="utf-8")
+            (assets / "star-history-light.svg").write_text("<svg/>", encoding="utf-8")
+            (assets / "star-history-dark.svg").write_text("<svg/>", encoding="utf-8")
+
+            readme = root / "README.md"
+            original = (
+                "# Sync Demo\n\n"
+                "<!-- readme-craft:badges:start -->\n"
+                "stale badges\n"
+                "<!-- readme-craft:badges:end -->\n\n"
+                "## Table of Contents\n\n"
+                "<!-- readme-craft:toc:start depth=3 -->\n"
+                "stale toc\n"
+                "<!-- readme-craft:toc:end -->\n\n"
+                "## Quick Start\n\n"
+                "### 安装指南\n\n"
+                "```bash\n"
+                "# Fake heading inside fence should be ignored\n"
+                "## Also ignored heading\n"
+                "```\n\n"
+                "<!-- readme-craft:install:start -->\n"
+                "stale install\n"
+                "<!-- readme-craft:install:end -->\n\n"
+                "## Community\n\n"
+                "<!-- readme-craft:contributors:start -->\n"
+                "stale contributors\n"
+                "<!-- readme-craft:contributors:end -->\n\n"
+                "<!-- readme-craft:star-history:start -->\n"
+                "stale stars\n"
+                "<!-- readme-craft:star-history:end -->\n"
+            )
+            readme.write_text(original, encoding="utf-8")
+
+            # 1. --dry-run must NOT mutate README.md
+            buf_dry = io.StringIO()
+            with redirect_stdout(buf_dry):
+                rc_dry = sync_readme.main([str(root), "--dry-run", "--json"])
+            self.assertEqual(rc_dry, 0)
+            self.assertEqual(readme.read_text(encoding="utf-8"), original)
+            dry_rep = json.loads(buf_dry.getvalue())
+            self.assertEqual(dry_rep["updatedBlocks"], 5)
+
+            # 2. --check returns 1 on drift without mutating
+            buf_chk1 = io.StringIO()
+            with redirect_stdout(buf_chk1):
+                rc_chk1 = sync_readme.main([str(root), "--check", "--json"])
+            self.assertEqual(rc_chk1, 1)
+            self.assertEqual(readme.read_text(encoding="utf-8"), original)
+
+            # 3. Apply sync -> updates all 5 marker sections
+            buf_apply = io.StringIO()
+            with redirect_stdout(buf_apply):
+                rc_apply = sync_readme.main([str(root), "--json"])
+            self.assertEqual(rc_apply, 0)
+            synced = readme.read_text(encoding="utf-8")
+            self.assertIn("- [Quick Start](#quick-start)", synced)
+            self.assertIn("  - [安装指南](#安装指南)", synced)
+            self.assertNotIn("Fake heading inside fence", synced.split("<!-- readme-craft:toc:end -->")[0])
+            self.assertNotIn("Also ignored heading", synced.split("<!-- readme-craft:toc:end -->")[0])
+            self.assertIn("docs/assets/badges/license-mit.svg", synced)
+            self.assertIn("pip install sync-demo", synced)
+            self.assertIn("docs/assets/contributors-dark.svg", synced)
+            self.assertIn("docs/assets/star-history-dark.svg", synced)
+
+            # 4. --check returns 0 after sync
+            buf_chk2 = io.StringIO()
+            with redirect_stdout(buf_chk2):
+                rc_chk2 = sync_readme.main([str(root), "--check", "--json"])
+            self.assertEqual(rc_chk2, 0)
+            chk2_rep = json.loads(buf_chk2.getvalue())
+            self.assertFalse(chk2_rep["drifted"])
+
+    def test_doctor_json_structure_and_zero_secret_leak(self) -> None:
+        fake_secret = "sk-test-secret-do-not-leak-12345"
+        with mock.patch.dict(os.environ, {"OPENAI_API_KEY": fake_secret}), mock.patch.object(
+            doctor.shutil, "which", return_value=None
+        ):
+            buf_json = io.StringIO()
+            with redirect_stdout(buf_json):
+                rc_json = doctor.main(["--json"])
+            self.assertEqual(rc_json, 0)
+            raw_json = buf_json.getvalue()
+            self.assertNotIn(fake_secret, raw_json)
+            payload = json.loads(raw_json)
+            for key in ("ok", "platform", "python", "core", "media", "rasterizers", "env", "capabilities", "hints"):
+                self.assertIn(key, payload)
+            self.assertIs(payload["env"]["OPENAI_API_KEY"], True)
+            self.assertIs(payload["capabilities"]["ai_icon_openai"], True)
+
+            buf_txt = io.StringIO()
+            with redirect_stdout(buf_txt):
+                rc_txt = doctor.main([])
+            self.assertEqual(rc_txt, 0)
+            self.assertNotIn(fake_secret, buf_txt.getvalue())
+
+
+class TestLintContributorsAndGifV13(unittest.TestCase):
+    def test_bug2_regression_lint_detects_stale_dot_archify_spec(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            dot_archify = root / ".archify"
+            assets_dir = root / "docs" / "assets"
+            dot_archify.mkdir(parents=True)
+            assets_dir.mkdir(parents=True)
+            light = assets_dir / "demo-light.svg"
+            dark = assets_dir / "demo-dark.svg"
+            light.write_text("<svg/>", encoding="utf-8")
+            dark.write_text("<svg/>", encoding="utf-8")
+            spec = dot_archify / "demo.json"
+            spec.write_text("{}", encoding="utf-8")
+            os.utime(light, (1700000000, 1700000000))
+            os.utime(dark, (1700000000, 1700000000))
+            os.utime(spec, (1700000030, 1700000030))
+            (root / "README.md").write_text("# Demo\n\nClean readme.\n", encoding="utf-8")
+
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                rc = lint_readme.main([str(root), "--strict", "--json"])
+            self.assertEqual(rc, 1)
+            report = json.loads(buf.getvalue())
+            codes = {f["code"] for f in report["findings"]}
+            self.assertIn("archify/spec-stale", codes)
+
+    def test_webp_header_dimension_parsing_vp8x_vp8_vp8l(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            # VP8X: 1280 x 720
+            vp8x = root / "vp8x.webp"
+            vp8x.write_bytes(
+                b"RIFF"
+                + struct.pack("<I", 22)
+                + b"WEBP"
+                + b"VP8X"
+                + struct.pack("<I", 10)
+                + b"\x00\x00\x00\x00"
+                + (1280 - 1).to_bytes(3, "little")
+                + (720 - 1).to_bytes(3, "little")
+            )
+            self.assertEqual(lint_readme.inspect_image_dimensions(vp8x), (1280, 720))
+
+            # VP8 lossy: 800 x 600
+            vp8 = root / "vp8.webp"
+            vp8.write_bytes(
+                b"RIFF"
+                + struct.pack("<I", 22)
+                + b"WEBP"
+                + b"VP8 "
+                + struct.pack("<I", 10)
+                + b"\x00\x00\x00"
+                + b"\x9d\x01\x2a"
+                + struct.pack("<HH", 800, 600)
+            )
+            self.assertEqual(lint_readme.inspect_image_dimensions(vp8), (800, 600))
+
+            # VP8L lossless: 4500 x 900 (also triggers media/image-oversized-dims in lint)
+            vp8l = root / "vp8l.webp"
+            bits = ((4500 - 1) & 0x3FFF) | (((900 - 1) & 0x3FFF) << 14)
+            vp8l.write_bytes(
+                b"RIFF"
+                + struct.pack("<I", 17)
+                + b"WEBP"
+                + b"VP8L"
+                + struct.pack("<I", 5)
+                + b"\x2f"
+                + struct.pack("<I", bits)
+            )
+            self.assertEqual(lint_readme.inspect_image_dimensions(vp8l), (4500, 900))
+
+            (root / "README.md").write_text("# WebP\n\n![Huge](vp8l.webp)\n", encoding="utf-8")
+            findings, _, _ = lint_readme.audit_single_readme(root / "README.md", root)
+            self.assertIn("media/image-oversized-dims", {f.code for f in findings})
+
+    def test_lint_config_override_and_inline_suppression(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / ".readme-craft.json").write_text(
+                json.dumps(
+                    {
+                        "disabled_rules": ["prose/hardcoded-stars"],
+                        "allow_static_shields": True,
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (root / "README.md").write_text(
+                "# Config Demo\n\n"
+                "Over 15k+ stars on GitHub!\n"
+                "![Static](https://img.shields.io/badge/Build-OK-green)\n"
+                "<!-- readme-craft-disable-next-line badge/flaky-external -->\n"
+                "![Banner](https://capsule-render.vercel.app/api?type=wave)\n"
+                "<!-- readme-craft-disable link/deprecated-redirect -->\n"
+                "[Deploy](https://railway.app/button.svg)\n",
+                encoding="utf-8",
+            )
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                rc = lint_readme.main([str(root), "--strict", "--json"])
+            self.assertEqual(rc, 0, buf.getvalue())
+            report = json.loads(buf.getvalue())
+            self.assertEqual(report["findings"], [])
+
+    def test_all_new_v13_lint_rules(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            anim_no_rm = root / "anim.svg"
+            anim_no_rm.write_text(
+                '<svg xmlns="http://www.w3.org/2000/svg"><style>@keyframes spin { to { opacity: 1; } }</style></svg>',
+                encoding="utf-8",
+            )
+            img_a = root / "a.svg"
+            img_b = root / "b.svg"
+            img_c = root / "c.svg"
+            for p in (img_a, img_b, img_c):
+                p.write_text('<svg xmlns="http://www.w3.org/2000/svg"/>', encoding="utf-8")
+
+            (root / "README.md").write_text(
+                "# Demo v1.3.0\n\n"
+                "[中文](README.zh-CN.md)\n\n"
+                "![B64](https://img.shields.io/badge/Logo-Demo-blue?logo=data:image/svg+xml;base64,PHN2Zz4=)\n"
+                "[Cursor](cursor://anysphere.cursor-deeplink/mcp/install)\n"
+                "[OldMCP](https://cursor.com/en/install-mcp)\n"
+                "![Flaky](https://capsule-render.vercel.app/api?type=waving)\n"
+                "Trusted by 12.5k+ stars worldwide.\n"
+                "![Anim](anim.svg)\n"
+                "![A](a.svg) ![B](b.svg) ![C](c.svg)\n\n"
+                "<details>\n<summary>Unclosed details</summary>\n\n"
+                "```bash\n"
+                "gh attestation verify dist/demo.tar.gz\n"
+                "```\n",
+                encoding="utf-8",
+            )
+            (root / "README.zh-CN.md").write_text(
+                "# Demo v1.2.0\n\n"
+                "[English](README.md)\n\n"
+                "```bash\n"
+                "gh attestation verify dist/demo.tar.gz --repo acme/demo --signer-workflow acme/demo/.github/workflows/release.yml\n"
+                "```\n",
+                encoding="utf-8",
+            )
+
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                rc = lint_readme.main([str(root), "--strict", "--json"])
+            self.assertEqual(rc, 1)
+            report = json.loads(buf.getvalue())
+            by_code = {f["code"]: f for f in report["findings"]}
+
+            expected_codes = (
+                "badge/shields-base64",
+                "link/custom-uri-stripped",
+                "link/deprecated-redirect",
+                "badge/flaky-external",
+                "trust/unpinned-attestation",
+                "svg/missing-reduced-motion",
+                "html/unclosed-tag",
+                "prose/hardcoded-stars",
+                "i18n/asset-drift",
+                "i18n/version-drift",
+            )
+            for code in expected_codes:
+                self.assertIn(code, by_code, f"Expected lint rule '{code}' not triggered")
+
+            self.assertEqual(by_code["badge/shields-base64"]["level"], "error")
+            # Verify the properly pinned attestation in README.zh-CN.md did NOT trigger trust/unpinned-attestation
+            zh_unpinned = [
+                f for f in report["findings"]
+                if f["code"] == "trust/unpinned-attestation" and f["file"] == "README.zh-CN.md"
+            ]
+            self.assertEqual(zh_unpinned, [])
+
+    def test_make_contributors_merge_extra_show_types_and_emit_markdown(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            primary = root / "primary.json"
+            primary.write_text(
+                json.dumps([{"login": "alice", "types": ["code"]}, {"login": "bob", "types": ["code"]}]),
+                encoding="utf-8",
+            )
+            extra = root / ".all-contributorsrc"
+            extra.write_text(
+                json.dumps(
+                    {
+                        "contributors": [
+                            {"login": "Alice", "contributions": ["doc", "design"]},
+                            {"login": "dana", "name": "Dana Lin", "contributions": ["translation", "ideas"]},
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+            out_svg = root / "contributors.svg"
+            with redirect_stdout(io.StringIO()):
+                rc = make_contributors.main(
+                    [
+                        "--input",
+                        str(primary),
+                        "--merge-extra",
+                        str(extra),
+                        "--show-types",
+                        "--offline-placeholder",
+                        "--out",
+                        str(out_svg),
+                    ]
+                )
+            self.assertEqual(rc, 0)
+            svg_text = out_svg.read_text(encoding="utf-8")
+            ET.fromstring(svg_text)
+            self.assertIn('data-login="alice"', svg_text)
+            self.assertIn('data-login="dana"', svg_text)
+            # Case-insensitive dedup: alice appears once, with unioned pure-SVG type micro-badges (CD, DC, DS)
+            self.assertEqual(svg_text.count('data-login="alice"'), 1)
+            for badge_code in ("CD", "DC", "DS", "TR", "ID"):
+                self.assertIn(f">{badge_code}</text>", svg_text)
+
+            buf_md = io.StringIO()
+            with redirect_stdout(buf_md):
+                rc_md = make_contributors.main(
+                    [
+                        "--input",
+                        str(primary),
+                        "--merge-extra",
+                        str(extra),
+                        "--show-types",
+                        "--emit-markdown",
+                    ]
+                )
+            self.assertEqual(rc_md, 0)
+            md_out = buf_md.getvalue()
+            self.assertIn("<table>", md_out)
+            self.assertIn("Dana Lin", md_out)
+            self.assertIn("<code>translation</code>", md_out)
+            self.assertIn("<code>design</code>", md_out)
+
+    def test_make_gif_webp_and_mp4_dry_run(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out_webp = Path(tmp) / "demo.webp"
+            buf_w = io.StringIO()
+            with redirect_stdout(buf_w):
+                rc_w = make_gif.main(
+                    ["--input", "in.mp4", "--out", str(out_webp), "--format", "webp", "--profile", "hero", "--dry-run", "--json"]
+                )
+            self.assertEqual(rc_w, 0)
+            payload_w = json.loads(buf_w.getvalue())
+            self.assertTrue(payload_w["webp"]["dryRun"])
+            self.assertEqual(payload_w["webp"]["format"], "webp")
+            self.assertIn("libwebp", " ".join(payload_w["webp"]["commands"][0]))
+            self.assertEqual(payload_w["webp"]["budgetTarget"]["softBudgetMB"], 1.5)
+            self.assertFalse(out_webp.exists())
+
+            out_mp4 = Path(tmp) / "demo-web.mp4"
+            buf_m = io.StringIO()
+            with redirect_stdout(buf_m):
+                rc_m = make_gif.main(
+                    ["--input", "in.mp4", "--out", str(out_mp4), "--format", "mp4", "--profile", "feature", "--dry-run", "--json"]
+                )
+            self.assertEqual(rc_m, 0)
+            payload_m = json.loads(buf_m.getvalue())
+            self.assertTrue(payload_m["mp4"]["dryRun"])
+            self.assertEqual(payload_m["mp4"]["format"], "mp4")
+            cmd_str = " ".join(payload_m["mp4"]["commands"][0])
+            self.assertIn("libx264", cmd_str)
+            self.assertIn("yuv420p", cmd_str)
+            self.assertIn("+faststart", cmd_str)
+            self.assertFalse(out_mp4.exists())
+
+    def test_p1_regressions_comments_toml_extras_init_and_subtitle(self) -> None:
+        # 1. Python 3.10 TOML fallback handles multi-line arrays & PEP 508 extras brackets
+        raw_toml = (
+            "[project]\n"
+            'name = "demo-extra"\n'
+            "dependencies = [\n"
+            '  "requests[socks]>=2.31",\n'
+            '  "pydantic[email]>=2.0",\n'
+            "]\n"
+            "[tool.readme-craft]\n"
+            "disabled_rules = [\n"
+            '  "badge/static-shields",\n'
+            '  "prose/hardcoded-stars",\n'
+            "]\n"
+        )
+        parsed = scan_repo._parse_toml_fallback(raw_toml)
+        self.assertEqual(parsed["project"]["dependencies"], ["requests[socks]>=2.31", "pydantic[email]>=2.0"])
+        lint_cfg = lint_readme._parse_toml_tool_readme_craft_fallback(raw_toml)
+        self.assertEqual(lint_cfg["disabled_rules"], ["badge/static-shields", "prose/hardcoded-stars"])
+
+        # 2. Inline code containing HTML comments & commented-out HTML do not trigger false lint errors
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "README.md").write_text(
+                "# Clean Comments\n\n"
+                "Document inline `<!-- readme-craft-disable-next-line html/unclosed-tag -->` and `<details>` / `<picture>` safely.\n\n"
+                "<!--\n"
+                "<picture><img src=\"docs/assets/does-not-exist.png\" alt=\"commented\" /></picture>\n"
+                "-->\n",
+                encoding="utf-8",
+            )
+            findings, _, _ = lint_readme.audit_single_readme(root / "README.md", root)
+            self.assertEqual(findings, [])
+
+        # 3. init_readme strips dependencies-zero.svg from flagship-visual README when zero_deps is False
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "pyproject.toml").write_text('[project]\nname = "has-deps"\ndependencies = ["httpx>=0.27"]\n', encoding="utf-8")
+            init_readme.scaffold_repo(root, template="flagship-visual", bilingual=True)
+            self.assertNotIn("dependencies-zero.svg", (root / "README.md").read_text(encoding="utf-8"))
+            self.assertNotIn("dependencies-zero.svg", (root / "README.zh-CN.md").read_text(encoding="utf-8"))
+            self.assertFalse((root / "docs" / "assets" / "badges" / "dependencies-zero.svg").exists())
+            # Also verify default scaffold uses frameless brand-mark (fill="none")
+            self.assertIn('fill="none"', (root / "docs" / "assets" / "icon-dark.svg").read_text(encoding="utf-8"))
+
+        # 4. make_icon does not stamp readme-craft's own tagline onto user Social Previews when --subtitle is omitted
+        with tempfile.TemporaryDirectory() as tmp:
+            kit_dir = Path(tmp) / "kit"
+            make_icon.export_brand_kit(kit_dir, preset="prism", palette="cyan", title="UserApp")
+            sp_svg = (kit_dir / "social-preview.svg").read_text(encoding="utf-8")
+            self.assertNotIn("High-conversion, timeout-free GitHub README kit", sp_svg)
 
 
 if __name__ == "__main__":

@@ -53,6 +53,14 @@
 - **流畅交互式终端与快捷键**：支持即时模糊检索与非破坏性 `--dry-run` 预览（[查看交互式演示](#交互式命令演示)）。
 - **开箱即用的 CI 集成**：原生输出结构化 JSON、SARIF 与确定性退出码（[查看工作流与架构](#工作流与架构)）。
 
+## 使用场景与入口
+
+| 使用形态 | 入口命令 | 适用场景 | 参考文档 |
+| :--- | :--- | :--- | :--- |
+| **CLI 命令行管线** | `<project-name> run --verify` | 本地确定性构建与 CI 自动化检查 | [CLI 命令参考](docs/cli.md) |
+| **交互式终端 TUI** | `<project-name> run --watch` | 实时差异预览与模糊检索目标 | [交互式命令演示](#交互式命令演示) |
+| **AI 编程助手 Skill** | `npx skills add <owner>/<repo>` | 接入智能体工作流与 MCP 工具调用 | [Agent 集成指南](docs/agents.md) |
+
 ## 性能基准
 
 <!-- 双主题 Archify 瀑布图性能基准 -->
@@ -93,6 +101,13 @@ uv tool install <project-name>
 
 # Cargo
 cargo install --locked <project-name>
+```
+
+### AI 编程助手 Skill 安装
+
+```bash
+# 直接为 Claude Code、Codex、Cursor 或 Antigravity 安装 Skill
+npx skills add <owner>/<repo>
 ```
 
 <details>
@@ -153,6 +168,12 @@ paru -S <project-name>
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/workflow-light.svg" />
   <img src="docs/assets/workflow-light.svg" width="100%" alt="<project-name> 执行管线与缓存架构图" />
 </picture>
+
+## 遥测与隐私
+
+- **默认零后台遥测**：除非显式调用远端同步或版本检查，`<project-name>` 全程离线运行。
+- **源码与密钥不出本机**：诊断信息仅保存在本地，并遵循 `DO_NOT_TRACK=1` 与 `<PROJECT_NAME>_NO_TELEMETRY=1`。
+- **可校验的发布产物**：每次 GitHub Release 均附带校验和与构建溯源证明（Provenance Attestation）。
 
 ## 参与贡献
 

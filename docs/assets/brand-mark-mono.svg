@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none" role="img" aria-label="readme-craft">
+  <title>readme-craft</title>
+  <g>
+    <path d="M20 14 H74 V48 H108 V114 H20 V14 Z M38 66 V78 H84 V66 Z M38 88 V100 H68 V88 Z" fill-rule="evenodd" fill="currentColor"/>
+    <polygon points="84,14 108,38 84,38" fill="currentColor" fill-opacity="0.38"/>
+  </g>
+</svg>

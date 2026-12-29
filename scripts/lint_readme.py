@@ -37,6 +37,12 @@ import urllib.parse
 import urllib.request
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from typing import Any
+
+try:
+    import tomllib  # type: ignore[import-not-found]
+except ImportError:  # Python 3.10 fallback
+    tomllib = None  # type: ignore[assignment]
 
 HTML_ATTR_RE = re.compile(r"""\b(src|srcset|href)\s*=\s*(?:"([^"]*)"|'([^']*)')""", re.IGNORECASE)
 MD_LINK_RE = re.compile(r"""!?\[[^\]]*\]\(\s*(?:<([^>]+)>|([^\s\)]+))(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)""")
@@ -48,6 +54,37 @@ STATIC_SHIELDS_RE = re.compile(
     r"https?://img\.shields\.io/(?:badge|static)/(?:[^\s\"'<>()]|\([^\s\"'<>()]*\))+",
     re.IGNORECASE,
 )
+SHIELDS_BASE64_RE = re.compile(
+    r"https?://img\.shields\.io/[^\s\"'<>`)]*(?:data:image/|data%3Aimage%2F)",
+    re.IGNORECASE,
+)
+CUSTOM_URI_SCHEME_RE = re.compile(
+    r"^(?:cursor://|vscode:|vscode-insiders:|goose://|raycast://|kiro://|zed://)",
+    re.IGNORECASE,
+)
+DEPRECATED_REDIRECTS: tuple[tuple[re.Pattern[str], str, str], ...] = (
+    (re.compile(r"cursor\.com/en/install-mcp\b", re.IGNORECASE), "cursor.com/en/install-mcp", "cursor.com/install-mcp"),
+    (re.compile(r"railway\.app/button\.svg\b", re.IGNORECASE), "railway.app/button.svg", "railway.com/button.svg"),
+)
+FLAKY_EXTERNAL_RE = re.compile(
+    r"\b(?:capsule-render\.vercel\.app|readme-typing-svg\.demolab\.com|static\.pepy\.tech|badge\.fury\.io)\b",
+    re.IGNORECASE,
+)
+GH_ATTESTATION_RE = re.compile(r"\bgh\s+attestation\s+verify\b")
+HARDCODED_STARS_RE = re.compile(
+    r"\b(?:\d+(?:\.\d+)?[kKmM]\+?|\d{1,3}(?:,\d{3})+\+?)\s+stars?\b",
+    re.IGNORECASE,
+)
+SEMVER_TAG_RE = re.compile(r"\bv(\d+\.\d+\.\d+)\b")
+HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
+DISABLE_COMMENT_RE = re.compile(
+    r"<!--\s*readme-craft-(disable-next-line|disable|enable)\s+([^>]*?)\s*-->",
+    re.IGNORECASE,
+)
+RULE_CODE_ALIASES: dict[str, str] = {
+    "hero/badge-count": "badge/hero-too-many",
+}
+LOCAL_IMAGE_EXTS = frozenset({".svg", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif"})
 HTTPS_URL_RE = re.compile(r"https://[^\s\"')<>`]+")
 HERO_BADGE_RE = re.compile(r"(?:badges/|badgen\.net|shields\.io|/badge\.svg)", re.IGNORECASE)
 
@@ -56,6 +93,8 @@ SVG_EVENT_HANDLER_RE = re.compile(r"""\bon[a-z]+\s*=\s*["']""", re.IGNORECASE)
 SVG_EXT_IMG_RE = re.compile(r'<(?:image|use)\b[^>]*\b(?:xlink:)?href\s*=\s*["\']https?://', re.IGNORECASE)
 SVG_EXT_IMPORT_RE = re.compile(r'@import\s+url\(\s*["\']?https?://', re.IGNORECASE)
 SVG_FOREIGN_OBJ_RE = re.compile(r"<foreignObject\b", re.IGNORECASE)
+SVG_KEYFRAMES_RE = re.compile(r"@keyframes\b", re.IGNORECASE)
+SVG_REDUCED_MOTION_RE = re.compile(r"prefers-reduced-motion", re.IGNORECASE)
 INLINE_CODE_RE = re.compile(r"`[^`\n]+`")
 
 LOCAL_PATH_RE = re.compile(
@@ -71,7 +110,7 @@ SECRET_PREFIX_RE = re.compile(
 SKIP_LINK_HOSTS = frozenset({"linkedin.com", "www.linkedin.com", "x.com", "twitter.com"})
 HEAD_FALLBACK_STATUSES = frozenset({403, 404, 405, 429, 501})
 TRANSIENT_STATUSES = frozenset({429, 500, 502, 503, 504})
-USER_AGENT = "Mozilla/5.0 (compatible; ReadmeCraftLinter/1.2)"
+USER_AGENT = "Mozilla/5.0 (compatible; ReadmeCraftLinter/1.3)"
 
 
 @dataclass
@@ -83,6 +122,142 @@ class Finding:
     line: int | None = None
 
 
+def _normalize_rule_code(code: str) -> str:
+    cleaned = code.strip().lower()
+    return RULE_CODE_ALIASES.get(cleaned, cleaned)
+
+
+def _parse_toml_tool_readme_craft_fallback(text: str) -> dict[str, Any]:
+    """Parse [tool.readme-craft] on Python 3.10 by delegating to scan_repo._parse_toml_fallback()."""
+    script_dir = Path(__file__).resolve().parent
+    if str(script_dir) not in sys.path:
+        sys.path.insert(0, str(script_dir))
+    import scan_repo  # noqa: E402
+
+    parsed = scan_repo._parse_toml_fallback(text)
+    tool_tbl = parsed.get("tool")
+    if isinstance(tool_tbl, dict):
+        cand = tool_tbl.get("readme-craft") or tool_tbl.get("readme_craft")
+        if isinstance(cand, dict):
+            return {str(k).replace("-", "_"): v for k, v in cand.items()}
+    return {}
+
+
+def load_lint_config(repo_root: Path) -> dict[str, Any]:
+    """Load optional lint defaults from [tool.readme-craft] in pyproject.toml and .readme-craft.json."""
+    merged: dict[str, Any] = {}
+    pyproject = repo_root / "pyproject.toml"
+    if pyproject.is_file():
+        try:
+            raw_text = pyproject.read_text(encoding="utf-8")
+            section: dict[str, Any] = {}
+            if tomllib is not None:
+                parsed = tomllib.loads(raw_text)
+                tool_tbl = parsed.get("tool")
+                if isinstance(tool_tbl, dict):
+                    cand = tool_tbl.get("readme-craft") or tool_tbl.get("readme_craft")
+                    if isinstance(cand, dict):
+                        section = cand
+            else:
+                section = _parse_toml_tool_readme_craft_fallback(raw_text)
+            for k, v in section.items():
+                merged[str(k).replace("-", "_")] = v
+        except (OSError, ValueError):
+            pass
+
+    rc_json = repo_root / ".readme-craft.json"
+    if rc_json.is_file():
+        try:
+            parsed_json = json.loads(rc_json.read_text(encoding="utf-8"))
+            if isinstance(parsed_json, dict):
+                # Support nested {"lint": {...}} or flat top-level keys
+                source = parsed_json.get("lint") if isinstance(parsed_json.get("lint"), dict) else parsed_json
+                for k, v in source.items():
+                    merged[str(k).replace("-", "_")] = v
+        except (OSError, ValueError):
+            pass
+
+    if isinstance(merged.get("disabled_rules"), list):
+        merged["disabled_rules"] = [_normalize_rule_code(str(c)) for c in merged["disabled_rules"] if str(c).strip()]
+    return merged
+
+
+def parse_inline_suppressions(md_text: str) -> tuple[set[str], dict[int, set[str]]]:
+    """Parse <!-- readme-craft-disable ... --> comments outside fenced/inline code."""
+    file_wide: set[str] = set()
+    line_codes: dict[int, set[str]] = {}
+    cleaned_lines = [strip_inline_code(ln) for ln in strip_fenced_code(md_text).splitlines()]
+    active_block: set[str] = set()
+
+    enable_lines_by_code: dict[str, list[int]] = {}
+    enable_all_lines: list[int] = []
+    for ln_no, line in enumerate(cleaned_lines, start=1):
+        for m in DISABLE_COMMENT_RE.finditer(line):
+            if m.group(1).lower() != "enable":
+                continue
+            for raw_c in re.split(r"[\s,]+", m.group(2).strip()):
+                c = _normalize_rule_code(raw_c)
+                if not c:
+                    continue
+                if c in ("all", "*"):
+                    enable_all_lines.append(ln_no)
+                else:
+                    enable_lines_by_code.setdefault(c, []).append(ln_no)
+
+    for line_no, line in enumerate(cleaned_lines, start=1):
+        if active_block:
+            line_codes.setdefault(line_no, set()).update(active_block)
+        matches = list(DISABLE_COMMENT_RE.finditer(line))
+        if not matches:
+            continue
+        non_comment = HTML_COMMENT_RE.sub("", line).strip()
+        for m in matches:
+            directive = m.group(1).lower()
+            raw_codes = re.split(r"[\s,]+", m.group(2).strip())
+            codes = {_normalize_rule_code(c) for c in raw_codes if c.strip()}
+            if not codes:
+                continue
+            if directive == "disable-next-line":
+                line_codes.setdefault(line_no + 1, set()).update(codes)
+            elif directive == "enable":
+                if "all" in codes or "*" in codes:
+                    active_block.clear()
+                else:
+                    active_block.difference_update(codes)
+            else:  # disable
+                if non_comment:
+                    line_codes.setdefault(line_no, set()).update(codes)
+                else:
+                    for c in codes:
+                        later_enable = any(el > line_no for el in enable_all_lines) or any(
+                            el > line_no for el in enable_lines_by_code.get(c, [])
+                        )
+                        if later_enable:
+                            active_block.add(c)
+                            line_codes.setdefault(line_no, set()).add(c)
+                        else:
+                            file_wide.add(c)
+    return file_wide, line_codes
+
+
+def strip_prose_code_and_comments(md_text: str) -> str:
+    """Strip fenced code, then inline code, then HTML comments while preserving line counts."""
+    no_fences = strip_fenced_code(md_text)
+    no_inline = "\n".join(strip_inline_code(ln) for ln in no_fences.splitlines())
+    return HTML_COMMENT_RE.sub(lambda m: "\n" * m.group(0).count("\n"), no_inline)
+
+
+def _is_suppressed(finding: Finding, file_wide: set[str], line_codes: dict[int, set[str]]) -> bool:
+    code = _normalize_rule_code(finding.code)
+    if "all" in file_wide or "*" in file_wide or code in file_wide:
+        return True
+    if finding.line is not None:
+        on_line = line_codes.get(finding.line, set())
+        if "all" in on_line or "*" in on_line or code in on_line:
+            return True
+    return False
+
+
 def strip_fenced_code(text: str) -> str:
     return FENCED_CODE_RE.sub(lambda m: "\n" * m.group(0).count("\n"), text)
 
@@ -92,7 +267,7 @@ def strip_inline_code(text: str) -> str:
 
 
 def inspect_image_dimensions(path: Path) -> tuple[int, int] | None:
-    """Parse (width, height) of PNG, GIF, or JPEG headers using pure Python stdlib."""
+    """Parse (width, height) of PNG, GIF, JPEG, or WebP headers using pure Python stdlib."""
     try:
         data = path.read_bytes()
     except OSError:
@@ -109,6 +284,21 @@ def inspect_image_dimensions(path: Path) -> tuple[int, int] | None:
     if data[:6] in (b"GIF87a", b"GIF89a"):
         w, h = struct.unpack("<HH", data[6:10])
         return int(w), int(h)
+
+    # WebP (RIFF....WEBP): VP8X extended, VP8 lossy, or VP8L lossless
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        chunk = data[12:16]
+        if chunk == b"VP8X" and len(data) >= 30:
+            w = 1 + int.from_bytes(data[24:27], "little")
+            h = 1 + int.from_bytes(data[27:30], "little")
+            return int(w), int(h)
+        if chunk == b"VP8 " and len(data) >= 30 and data[23:26] == b"\x9d\x01\x2a":
+            raw_w, raw_h = struct.unpack("<HH", data[26:30])
+            return int(raw_w & 0x3FFF), int(raw_h & 0x3FFF)
+        if chunk == b"VP8L" and len(data) >= 25 and data[20] == 0x2F:
+            bits = struct.unpack("<I", data[21:25])[0]
+            return int((bits & 0x3FFF) + 1), int(((bits >> 14) & 0x3FFF) + 1)
+        return None
 
     # JPEG: walk SOI (0xFFD8) markers until SOF0..SOF3 (0xFFC0..0xFFC3)
     if data[:2] == b"\xff\xd8":
@@ -166,7 +356,7 @@ def collect_anchors(md_text: str) -> set[str]:
 
 
 def extract_refs(md_text: str) -> tuple[list[str], list[str]]:
-    prose = strip_inline_code(strip_fenced_code(md_text))
+    prose = strip_prose_code_and_comments(md_text)
     local_targets: list[str] = []
     anchors: list[str] = []
 
@@ -241,6 +431,7 @@ def audit_single_readme(
     rel_name = readme_path.relative_to(repo_root).as_posix()
     text = readme_path.read_text(encoding="utf-8")
     prose = strip_fenced_code(text)
+    prose_clean = strip_prose_code_and_comments(text)
     anchors_in_file = collect_anchors(text)
 
     # 1. Local file references & internal anchors
@@ -299,7 +490,7 @@ def audit_single_readme(
                             f"{file_part} is {size_bytes / 1024:.1f} KB (> {max_svg_kb:.0f} KB).",
                         )
                     )
-            if suffix in (".png", ".gif", ".jpg", ".jpeg") and resolved not in checked_raster:
+            if suffix in (".png", ".gif", ".jpg", ".jpeg", ".webp") and resolved not in checked_raster:
                 checked_raster.add(resolved)
                 dims = inspect_image_dimensions(resolved)
                 if dims and (dims[0] > max_image_px or dims[1] > max_image_px):
@@ -328,8 +519,8 @@ def audit_single_readme(
         if anc and anc not in anchors_in_file:
             findings.append(Finding("error", "link/missing-anchor", rel_name, f"Internal anchor #{anc} does not match any heading."))
 
-    # 2. <picture> dual-theme check
-    for idx, pm in enumerate(PICTURE_RE.finditer(prose), start=1):
+    # 2. <picture> dual-theme check (ignoring commented-out examples and inline/fenced code)
+    for idx, pm in enumerate(PICTURE_RE.finditer(prose_clean), start=1):
         block = pm.group(1)
         has_dark = bool(re.search(r"prefers-color-scheme\s*:\s*dark", block, re.IGNORECASE))
         img_m = re.search(r'<img\b[^>]*\bsrc\s*=\s*["\']([^"\']+)["\']', block, re.IGNORECASE)
@@ -350,12 +541,23 @@ def audit_single_readme(
                     Finding("warn", "picture/same-src", rel_name, f"<picture> #{idx} uses identical dark and fallback image URLs.")
                 )
 
-    # 3. Static img.shields.io timeout regression check
-    if not allow_static_shields:
-        for line_no, line in enumerate(prose.splitlines(), start=1):
-            if "readme-craft:allow-shields" in line:
-                continue
-            for sm in STATIC_SHIELDS_RE.finditer(strip_inline_code(line)):
+    # 3. Shields.io base64 logos & static timeout regression check
+    prose_raw_lines = prose.splitlines()
+    for line_no, no_code in enumerate(prose_clean.splitlines(), start=1):
+        raw_line = prose_raw_lines[line_no - 1] if line_no - 1 < len(prose_raw_lines) else ""
+        for bm in SHIELDS_BASE64_RE.finditer(no_code):
+            findings.append(
+                Finding(
+                    "error",
+                    "badge/shields-base64",
+                    rel_name,
+                    f"Line {line_no}: shields.io URL embeds a base64 data:image/ logo ({bm.group(0)[:60]}...); "
+                    "self-host the SVG badge via scripts/make_badges.py instead.",
+                    line=line_no,
+                )
+            )
+        if not allow_static_shields and "readme-craft:allow-shields" not in raw_line:
+            for sm in STATIC_SHIELDS_RE.finditer(no_code):
                 findings.append(
                     Finding(
                         "warn",
@@ -366,6 +568,124 @@ def audit_single_readme(
                         line=line_no,
                     )
                 )
+
+    # 3b. Custom URI schemes, deprecated redirects, flaky external badges & hardcoded star boasts
+    for line_no, no_code in enumerate(prose_clean.splitlines(), start=1):
+        # Custom URI schemes stripped by GitHub Markdown sanitizer
+        for md_m in MD_LINK_RE.finditer(no_code):
+            target = (md_m.group(1) if md_m.group(1) is not None else md_m.group(2)).strip()
+            cm = CUSTOM_URI_SCHEME_RE.match(target)
+            if cm:
+                findings.append(
+                    Finding(
+                        "warn",
+                        "link/custom-uri-stripped",
+                        rel_name,
+                        f"Line {line_no}: custom URI scheme '{cm.group(0)}' in Markdown link is stripped by GitHub; "
+                        "use an HTTPS redirect or copyable CLI command.",
+                        line=line_no,
+                    )
+                )
+        for html_m in HTML_ATTR_RE.finditer(no_code):
+            if html_m.group(1).lower() != "href":
+                continue
+            val = (html_m.group(2) if html_m.group(2) is not None else html_m.group(3)).strip()
+            cm = CUSTOM_URI_SCHEME_RE.match(val)
+            if cm:
+                findings.append(
+                    Finding(
+                        "warn",
+                        "link/custom-uri-stripped",
+                        rel_name,
+                        f"Line {line_no}: custom URI scheme '{cm.group(0)}' in href is stripped by GitHub; "
+                        "use an HTTPS redirect or copyable CLI command.",
+                        line=line_no,
+                    )
+                )
+        # Deprecated redirect URLs
+        for pat, old_url, new_url in DEPRECATED_REDIRECTS:
+            if pat.search(no_code):
+                findings.append(
+                    Finding(
+                        "warn",
+                        "link/deprecated-redirect",
+                        rel_name,
+                        f"Line {line_no}: deprecated URL '{old_url}'; update to '{new_url}'.",
+                        line=line_no,
+                    )
+                )
+        # Flaky external dynamic widgets/badges
+        for fm in FLAKY_EXTERNAL_RE.finditer(no_code):
+            findings.append(
+                Finding(
+                    "warn",
+                    "badge/flaky-external",
+                    rel_name,
+                    f"Line {line_no}: flaky third-party widget/badge host '{fm.group(0)}' frequently times out on GitHub Camo; "
+                    "self-host locally or suppress with <!-- readme-craft-disable badge/flaky-external -->.",
+                    line=line_no,
+                )
+            )
+        # Hardcoded star count boasts in prose
+        for star_m in HARDCODED_STARS_RE.finditer(no_code):
+            findings.append(
+                Finding(
+                    "warn",
+                    "prose/hardcoded-stars",
+                    rel_name,
+                    f"Line {line_no}: hardcoded star count '{star_m.group(0)}' goes stale quickly; "
+                    "use a dynamic Star History chart or live badge.",
+                    line=line_no,
+                )
+            )
+
+    # 3c. Balanced HTML <details> and <picture> tags (outside code fences/inline code/comments)
+    for tag in ("details", "picture"):
+        opens = len(re.findall(rf"<{tag}(?:\s[^<>]*?)?(?<!/)>", prose_clean, re.IGNORECASE))
+        closes = len(re.findall(rf"</{tag}\s*>", prose_clean, re.IGNORECASE))
+        if opens != closes:
+            findings.append(
+                Finding(
+                    "warn",
+                    "html/unclosed-tag",
+                    rel_name,
+                    f"Unbalanced <{tag}> tags: {opens} opening vs {closes} closing.",
+                )
+            )
+
+    # 3d. Supply-chain attestation pinning (including inside code fences!)
+    raw_lines = text.splitlines()
+    idx_line = 0
+    while idx_line < len(raw_lines):
+        line = raw_lines[idx_line]
+        m_att = GH_ATTESTATION_RE.search(line)
+        if m_att:
+            tail = line[m_att.end() :].lstrip()
+            if not tail or tail[0] in ("`", ",", ".", ";", ":", ")", "]", "、", "，", "。"):
+                idx_line += 1
+                continue
+            start_line = idx_line + 1
+            cmd_buf = line
+            while cmd_buf.rstrip().endswith("\\") and idx_line + 1 < len(raw_lines):
+                idx_line += 1
+                cmd_buf = cmd_buf.rstrip()[:-1] + " " + raw_lines[idx_line].strip()
+            missing_flags: list[str] = []
+            if "--signer-workflow" not in cmd_buf:
+                missing_flags.append("--signer-workflow")
+            if not re.search(r"(?:--repo\b|-R\s)", cmd_buf):
+                missing_flags.append("--repo")
+            if missing_flags:
+                findings.append(
+                    Finding(
+                        "warn",
+                        "trust/unpinned-attestation",
+                        rel_name,
+                        f"Line {start_line}: 'gh attestation verify' is missing {', '.join(missing_flags)}; "
+                        "pin both --repo and --signer-workflow to prevent workflow spoofing.",
+                        line=start_line,
+                    )
+                )
+        idx_line += 1
 
     # 4. Markdown hygiene checks (hero badge cap & labeled code fences)
     if check_hygiene:
@@ -410,6 +730,10 @@ def audit_single_readme(
         if "<" not in cleaned and ">" not in cleaned:
             external_urls.add(cleaned)
 
+    file_suppressed, line_suppressed = parse_inline_suppressions(text)
+    if file_suppressed or line_suppressed:
+        findings = [f for f in findings if not _is_suppressed(f, file_suppressed, line_suppressed)]
+
     return findings, referenced_svgs, external_urls
 
 
@@ -430,9 +754,42 @@ def audit_referenced_svgs(svgs: set[Path], repo_root: Path) -> list[Finding]:
             findings.append(Finding("warn", "svg/external-import", rel, "SVG contains external @import CSS URL (blocked inside <img> SVGs)."))
         if SVG_FOREIGN_OBJ_RE.search(text):
             findings.append(Finding("warn", "svg/foreign-object", rel, "SVG contains <foreignObject> (inconsistent rendering on GitHub Camo)."))
+        if SVG_KEYFRAMES_RE.search(text) and not SVG_REDUCED_MOTION_RE.search(text):
+            findings.append(
+                Finding(
+                    "warn",
+                    "svg/missing-reduced-motion",
+                    rel,
+                    "Animated SVG defines @keyframes without a @media (prefers-reduced-motion: reduce) fallback.",
+                )
+            )
         if LOCAL_PATH_RE.search(text):
             findings.append(Finding("error", "sanitize/svg-local-path", rel, "SVG contains a local user directory path."))
     return findings
+
+
+def _extract_primary_semver(md_text: str) -> str | None:
+    """Extract the primary vX.Y.Z release tag from the hero (top 40 lines) or headings."""
+    prose = strip_fenced_code(md_text)
+    hero_block = "\n".join(prose.splitlines()[:40])
+    m = SEMVER_TAG_RE.search(hero_block)
+    if m:
+        return m.group(1)
+    for hm in HEADING_RE.finditer(prose):
+        m = SEMVER_TAG_RE.search(hm.group(2))
+        if m:
+            return m.group(1)
+    return None
+
+
+def _count_local_images(md_text: str) -> int:
+    local_targets, _ = extract_refs(md_text)
+    count = 0
+    for raw in local_targets:
+        clean = raw.split("#", 1)[0].split("?", 1)[0].strip()
+        if Path(clean).suffix.lower() in LOCAL_IMAGE_EXTS:
+            count += 1
+    return count
 
 
 def audit_bilingual_parity(readmes: list[Path], repo_root: Path) -> list[Finding]:
@@ -441,6 +798,8 @@ def audit_bilingual_parity(readmes: list[Path], repo_root: Path) -> list[Finding
     findings: list[Finding] = []
     h2_counts: dict[str, int] = {}
     fence_counts: dict[str, int] = {}
+    image_counts: dict[str, int] = {}
+    primary_versions: dict[str, str | None] = {}
     texts: dict[str, str] = {}
     for p in readmes:
         rel = p.relative_to(repo_root).as_posix()
@@ -448,6 +807,8 @@ def audit_bilingual_parity(readmes: list[Path], repo_root: Path) -> list[Finding
         texts[rel] = txt
         h2_counts[rel] = len(re.findall(r"^##\s+", strip_fenced_code(txt), re.MULTILINE))
         fence_counts[rel] = len(FENCED_CODE_RE.findall(txt))
+        image_counts[rel] = _count_local_images(txt)
+        primary_versions[rel] = _extract_primary_semver(txt)
 
     names = sorted(texts)
     primary = "README.md" if "README.md" in texts else names[0]
@@ -482,6 +843,27 @@ def audit_bilingual_parity(readmes: list[Path], repo_root: Path) -> list[Finding
                     "i18n/codeblock-drift",
                     other,
                     f"Code block count differs by {f_diff} ({primary}={fence_counts[primary]}, {other}={fence_counts[other]}).",
+                )
+            )
+        img_diff = abs(image_counts[primary] - image_counts[other])
+        if img_diff > 2:
+            findings.append(
+                Finding(
+                    "warn",
+                    "i18n/asset-drift",
+                    other,
+                    f"Local image reference count differs by {img_diff} ({primary}={image_counts[primary]}, {other}={image_counts[other]}).",
+                )
+            )
+        v_primary = primary_versions[primary]
+        v_other = primary_versions[other]
+        if v_primary and v_other and v_primary != v_other:
+            findings.append(
+                Finding(
+                    "warn",
+                    "i18n/version-drift",
+                    other,
+                    f"Primary semver tag differs between locales ({primary}=v{v_primary}, {other}=v{v_other}).",
                 )
             )
     return findings
@@ -574,12 +956,42 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("repo_root", nargs="?", type=Path, default=Path("."), help="Repository root directory.")
     parser.add_argument("--files", nargs="*", type=Path, help="Explicit README files to lint instead of root README*.md.")
     parser.add_argument("--strict", action="store_true", help="Treat warnings as errors (non-zero exit).")
-    parser.add_argument("--allow-static-shields", action="store_true", help="Disable static img.shields.io timeout warnings.")
+    parser.add_argument(
+        "--allow-static-shields",
+        action="store_true",
+        default=None,
+        help="Disable static img.shields.io timeout warnings.",
+    )
     parser.add_argument("--no-hygiene", action="store_true", help="Skip hero badge count & unlabeled code-fence checks.")
-    parser.add_argument("--no-archify-freshness", action="store_true", help="Skip docs/archify/*.json vs docs/assets/ freshness check.")
-    parser.add_argument("--max-gif-mb", type=float, default=3.0, help="Warn if referenced GIF exceeds this size (MB; > 10 MB is always an error).")
-    parser.add_argument("--max-svg-kb", type=float, default=1024.0, help="Warn if referenced SVG exceeds this size (KB).")
-    parser.add_argument("--max-total-media-mb", type=float, default=25.0, help="Warn if total media under docs/assets exceeds this size (MB).")
+    parser.add_argument(
+        "--no-archify-freshness",
+        action="store_true",
+        help="Skip .archify/*.json and docs/archify/*.json vs docs/assets/ freshness check.",
+    )
+    parser.add_argument(
+        "--max-gif-mb",
+        type=float,
+        default=None,
+        help="Warn if referenced GIF exceeds this size (MB; default 3.0; > 10 MB is always an error).",
+    )
+    parser.add_argument(
+        "--max-svg-kb",
+        type=float,
+        default=None,
+        help="Warn if referenced SVG exceeds this size (KB; default 1024.0).",
+    )
+    parser.add_argument(
+        "--max-total-media-mb",
+        type=float,
+        default=None,
+        help="Warn if total media under docs/assets exceeds this size (MB; default 25.0).",
+    )
+    parser.add_argument(
+        "--max-hero-badges",
+        type=int,
+        default=None,
+        help="Warn if top hero block exceeds this many badges (default 8).",
+    )
     parser.add_argument("--check-links", action="store_true", help="Also probe external HTTPS URLs online (L3).")
     parser.add_argument("--format", choices=("text", "json", "github"), default="text", help="Output format.")
     parser.add_argument("--json", action="store_true", help="Alias for --format json.")
@@ -590,6 +1002,20 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     out_fmt = "json" if args.json else args.format
     repo_root = args.repo_root.resolve()
+    cfg = load_lint_config(repo_root)
+    max_gif_mb = float(args.max_gif_mb if args.max_gif_mb is not None else cfg.get("max_gif_mb", 3.0))
+    max_svg_kb = float(args.max_svg_kb if args.max_svg_kb is not None else cfg.get("max_svg_kb", 1024.0))
+    max_total_media_mb = float(
+        args.max_total_media_mb if args.max_total_media_mb is not None else cfg.get("max_total_media_mb", 25.0)
+    )
+    max_hero_badges = int(args.max_hero_badges if args.max_hero_badges is not None else cfg.get("max_hero_badges", 8))
+    allow_static_shields = bool(
+        args.allow_static_shields if args.allow_static_shields is not None else cfg.get("allow_static_shields", False)
+    )
+    config_disabled: set[str] = {
+        _normalize_rule_code(str(c)) for c in (cfg.get("disabled_rules") or []) if str(c).strip()
+    }
+
     readmes = discover_readmes(repo_root, args.files)
     if not readmes:
         print(f"Error: No README*.md files found in {repo_root}", file=sys.stderr)
@@ -598,14 +1024,20 @@ def main(argv: list[str] | None = None) -> int:
     all_findings: list[Finding] = []
     all_svgs: set[Path] = set()
     all_urls: set[str] = set()
+    file_suppressions_by_rel: dict[str, set[str]] = {}
 
     for rm in readmes:
+        rel_name = rm.relative_to(repo_root).as_posix()
+        rm_file_sup, _ = parse_inline_suppressions(rm.read_text(encoding="utf-8"))
+        if rm_file_sup:
+            file_suppressions_by_rel[rel_name] = rm_file_sup
         f_list, svgs, urls = audit_single_readme(
             rm,
             repo_root,
-            max_gif_mb=args.max_gif_mb,
-            max_svg_kb=args.max_svg_kb,
-            allow_static_shields=args.allow_static_shields,
+            max_gif_mb=max_gif_mb,
+            max_svg_kb=max_svg_kb,
+            max_hero_badges=max_hero_badges,
+            allow_static_shields=allow_static_shields,
             check_hygiene=not args.no_hygiene,
         )
         all_findings.extend(f_list)
@@ -622,19 +1054,21 @@ def main(argv: list[str] | None = None) -> int:
         total_media_bytes = sum(
             p.stat().st_size for p in assets_dir.rglob("*") if p.is_file() and p.suffix.lower() in media_exts
         )
-        if total_media_bytes > args.max_total_media_mb * 1024 * 1024:
+        if total_media_bytes > max_total_media_mb * 1024 * 1024:
             all_findings.append(
                 Finding(
                     "warn",
                     "media/total-budget",
                     "docs/assets",
                     f"Total tracked media in docs/assets is {total_media_bytes / (1024 * 1024):.1f} MB "
-                    f"(> {args.max_total_media_mb:.1f} MB budget); compress GIFs or host large videos via GitHub attachments.",
+                    f"(> {max_total_media_mb:.1f} MB budget); compress GIFs or host large videos via GitHub attachments.",
                 )
             )
 
-    # Optional Archify spec freshness audit (detects stale exported SVGs when docs/archify/*.json changes)
-    if not args.no_archify_freshness and (repo_root / "docs" / "archify").is_dir():
+    # Optional Archify spec freshness audit (scans both .archify/*.json and docs/archify/*.json)
+    if not args.no_archify_freshness and (
+        (repo_root / ".archify").is_dir() or (repo_root / "docs" / "archify").is_dir()
+    ):
         script_dir = Path(__file__).resolve().parent
         if str(script_dir) not in sys.path:
             sys.path.insert(0, str(script_dir))
@@ -646,13 +1080,25 @@ def main(argv: list[str] | None = None) -> int:
                 Finding(
                     item.get("level", "warn"),
                     item.get("code", "archify/spec-stale"),
-                    item.get("spec", "docs/archify"),
+                    item.get("spec", ".archify"),
                     item.get("message", "Archify spec drift detected."),
                 )
             )
 
     if args.check_links and all_urls:
         all_findings.extend(check_external_links(all_urls))
+
+    if config_disabled or file_suppressions_by_rel:
+        filtered: list[Finding] = []
+        for f in all_findings:
+            norm_code = _normalize_rule_code(f.code)
+            if "all" in config_disabled or "*" in config_disabled or norm_code in config_disabled:
+                continue
+            per_file = file_suppressions_by_rel.get(f.file, set())
+            if "all" in per_file or "*" in per_file or norm_code in per_file:
+                continue
+            filtered.append(f)
+        all_findings = filtered
 
     errors = [f for f in all_findings if f.level == "error"]
     warns = [f for f in all_findings if f.level == "warn"]

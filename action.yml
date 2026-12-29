@@ -1,5 +1,5 @@
 name: "readme-craft Lint"
-description: "Audit GitHub READMEs for broken links, Camo/badge timeouts, dual-theme <picture> parity, media hygiene, and pre-publish sanitization."
+description: "Lint GitHub READMEs for broken links, badge timeouts, dual-theme parity, media budgets, and sanitization."
 author: "YOIMIYA66"
 branding:
   icon: "book-open"

@@ -31,9 +31,13 @@ inputs:
     required: false
     default: "false"
   format:
-    description: "Output format for lint mode: github, text, or json (score mode emits Markdown)"
+    description: "Output format for lint mode: github, text, json, or sarif (score mode emits Markdown)"
     required: false
     default: "github"
+  sarif-file:
+    description: "Path to write SARIF 2.1.0 output when format is 'sarif' (defaults to readme-craft.sarif)"
+    required: false
+    default: ""
   max-gif-mb:
     description: "Warn if a referenced GIF exceeds this size in MB (> 10 MB is always an error; empty uses project config or default 3.0)"
     required: false
@@ -63,6 +67,26 @@ inputs:
     required: false
     default: "${{ github.token }}"
 
+outputs:
+  score:
+    description: "0-100 README score (populated in 'score' mode, empty otherwise)"
+    value: ${{ steps.run-readme-craft.outputs.score }}
+  grade:
+    description: "Letter grade S..D (populated in 'score' mode, empty otherwise)"
+    value: ${{ steps.run-readme-craft.outputs.grade }}
+  passed:
+    description: "'true' if the action gate passed (exit code 0), otherwise 'false'"
+    value: ${{ steps.run-readme-craft.outputs.passed }}
+  error-count:
+    description: "Number of lint errors detected (0 when clean)"
+    value: ${{ steps.run-readme-craft.outputs.error-count }}
+  warn-count:
+    description: "Number of lint warnings detected (0 when clean)"
+    value: ${{ steps.run-readme-craft.outputs.warn-count }}
+  sarif-file:
+    description: "Path to written SARIF 2.1.0 file when format is 'sarif' (empty otherwise)"
+    value: ${{ steps.run-readme-craft.outputs.sarif-file }}
+
 runs:
   using: "composite"
   steps:
@@ -72,6 +96,7 @@ runs:
         python-version: ${{ inputs.python-version }}
 
     - name: Run readme-craft
+      id: run-readme-craft
       shell: bash
       env:
         RC_ACTION_PATH: ${{ github.action_path }}
@@ -82,6 +107,7 @@ runs:
         RC_ALLOW_SHIELDS: ${{ inputs.allow-static-shields }}
         RC_CHECK_LINKS: ${{ inputs.check-links }}
         RC_FORMAT: ${{ inputs.format }}
+        RC_SARIF_FILE: ${{ inputs.sarif-file }}
         RC_MAX_GIF_MB: ${{ inputs.max-gif-mb }}
         RC_MAX_SVG_KB: ${{ inputs.max-svg-kb }}
         RC_MAX_TOTAL_MEDIA_MB: ${{ inputs.max-total-media-mb }}
@@ -94,6 +120,11 @@ runs:
           exit 2
         fi
         report=""
+        out_score=""
+        out_grade=""
+        out_error_count="0"
+        out_warn_count="0"
+        out_sarif_file=""
         set +e
         if [ "$RC_MODE" = "score" ]; then
           score_args=("$RC_PATH" "--format" "markdown")
@@ -106,6 +137,13 @@ runs:
           printf '%s\n' "$summary"
           if [ -n "$summary" ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
             printf '%s\n' "$summary" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          metrics_json="$(python "$RC_ACTION_PATH/scripts/score_readme.py" "$RC_PATH" --format json)"
+          if [ -n "$metrics_json" ]; then
+            metrics_line="$(printf '%s' "$metrics_json" | python -c 'import json,sys; r=json.load(sys.stdin); ls=r.get("lint_summary") or {}; print("{}|{}|{}|{}".format(r.get("score",""), r.get("grade",""), ls.get("error_count",0), ls.get("warn_count",0)))')"
+            if [ -n "$metrics_line" ]; then
+              IFS='|' read -r out_score out_grade out_error_count out_warn_count <<< "$metrics_line"
+            fi
           fi
         else
           args=("$RC_PATH" "--format" "$RC_FORMAT")
@@ -130,10 +168,33 @@ runs:
           if [ "$RC_NO_FRESHNESS" = "true" ]; then
             args+=("--no-archify-freshness")
           fi
-          output="$(python "$RC_ACTION_PATH/scripts/lint_readme.py" "${args[@]}")"
-          rc=$?
-          report="$output"
-          printf '%s\n' "$output"
+          if [ "$RC_FORMAT" = "sarif" ]; then
+            sarif_out="${RC_SARIF_FILE:-readme-craft.sarif}"
+            sarif_json="$(python "$RC_ACTION_PATH/scripts/lint_readme.py" "${args[@]}")"
+            rc=$?
+            mkdir -p "$(dirname "$sarif_out")"
+            printf '%s\n' "$sarif_json" > "$sarif_out"
+            counts="$(printf '%s' "$sarif_json" | python -c 'import json,sys; d=json.load(sys.stdin); rs=[r for run in d.get("runs",[]) for r in run.get("results",[])]; print("{}|{}".format(sum(1 for r in rs if str(r.get("level","")).lower()=="error"), sum(1 for r in rs if str(r.get("level","")).lower() in ("warning","warn"))))')"
+            if [ -n "$counts" ]; then
+              IFS='|' read -r out_error_count out_warn_count <<< "$counts"
+            fi
+            out_sarif_file="$sarif_out"
+            report="readme-craft lint (sarif): wrote ${sarif_out} (${out_error_count} error(s), ${out_warn_count} warning(s))"
+            printf '%s\n' "$report"
+          else
+            output="$(python "$RC_ACTION_PATH/scripts/lint_readme.py" "${args[@]}")"
+            rc=$?
+            report="$output"
+            printf '%s\n' "$output"
+            if [ "$RC_FORMAT" = "json" ]; then
+              counts="$(printf '%s' "$output" | python -c 'import json,sys; d=json.load(sys.stdin); print("{}|{}".format(d.get("errorCount",0), d.get("warnCount",0)))')"
+            else
+              counts="$(printf '%s\n' "$output" | python -c 'import re,sys; m=re.search(r"->\s*(\d+)\s+error\(s\),\s*(\d+)\s+warning\(s\)", sys.stdin.read()); print("{}|{}".format(m.group(1), m.group(2)) if m else "0|0")')"
+            fi
+            if [ -n "$counts" ]; then
+              IFS='|' read -r out_error_count out_warn_count <<< "$counts"
+            fi
+          fi
           if [ "$RC_MODE" = "sync-check" ]; then
             sync_output="$(python "$RC_ACTION_PATH/scripts/sync_readme.py" "$RC_PATH" --check)"
             sync_rc=$?
@@ -147,11 +208,21 @@ runs:
           fi
         fi
         set -e
+        passed="false"
+        if [ "$rc" -eq 0 ]; then
+          passed="true"
+        fi
+        if [ -n "${GITHUB_OUTPUT:-}" ]; then
+          {
+            printf 'score=%s\n' "$out_score"
+            printf 'grade=%s\n' "$out_grade"
+            printf 'passed=%s\n' "$passed"
+            printf 'error-count=%s\n' "$out_error_count"
+            printf 'warn-count=%s\n' "$out_warn_count"
+            printf 'sarif-file=%s\n' "$out_sarif_file"
+          } >> "$GITHUB_OUTPUT"
+        fi
         if [ "$RC_COMMENT_PR" = "true" ]; then
-          passed="false"
-          if [ "$rc" -eq 0 ]; then
-            passed="true"
-          fi
           printf '%s\n' "$report" | python "$RC_ACTION_PATH/scripts/pr_comment.py" --mode "$RC_MODE" --passed "$passed" || true
         fi
         exit "$rc"

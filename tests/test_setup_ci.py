@@ -80,7 +80,7 @@ class TestSetupCiDefaultRun(unittest.TestCase):
             )
 
             workflow = (root / WORKFLOW_REL).read_text(encoding="utf-8")
-            self.assertIn("actions/checkout@v4", workflow)
+            self.assertIn("actions/checkout@v7", workflow)
             self.assertIn("YOIMIYA66/readme-craft@v1", workflow)
             self.assertIn('mode: "score"', workflow)
             self.assertIn('min-score: "80"', workflow)

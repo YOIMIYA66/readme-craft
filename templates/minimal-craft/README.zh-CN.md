@@ -1,6 +1,10 @@
 <!-- 模板：minimal-craft（简体中文）| 高信噪比左对齐风格，灵感源自 uv / claude-code / codex -->
 <!-- 发布前请替换 <owner>/<repo>、<project-name> 与占位资源路径。 -->
 
+<p align="right">
+  <a href="README.md">English</a> · <strong>简体中文</strong>
+</p>
+
 # <project-name>
 
 [![CI](https://github.com/<owner>/<repo>/actions/workflows/ci.yml/badge.svg)](https://github.com/<owner>/<repo>/actions/workflows/ci.yml)

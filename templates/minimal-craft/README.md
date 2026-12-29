@@ -1,6 +1,10 @@
 <!-- Template: minimal-craft (English) | High-signal left-aligned style inspired by uv / claude-code / codex -->
 <!-- Replace <owner>/<repo>, <project-name>, and asset placeholders before publishing. -->
 
+<p align="right">
+  <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a>
+</p>
+
 # <project-name>
 
 [![CI](https://github.com/<owner>/<repo>/actions/workflows/ci.yml/badge.svg)](https://github.com/<owner>/<repo>/actions/workflows/ci.yml)

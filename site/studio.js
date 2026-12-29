@@ -296,6 +296,11 @@ const I18N = {
     "scorer.imgAltLight": "README score card light theme preview",
     "scorer.copyPr": "Copy PR Scorecard Markdown",
     "scorer.copyLink": "Copy Share Link",
+    "scorer.dlBadge": "Download Score Badge SVG",
+    "scorer.craftBanner": "Craft Banner in Studio",
+    "scorer.craftMark": "Craft Brand Mark in Studio",
+    "scorer.craftBadge": "Craft Badge in Studio",
+    "scorer.toastCraftPrefilled": "Studio prefilled — customize and download below.",
     "scorer.dimensionsTitle": "Dimension Breakdown",
     "scorer.fixesTitle": "Top Fixes",
     "scorer.cliNote": "Zero backend · Client-side audit",
@@ -474,6 +479,11 @@ const I18N = {
     "scorer.imgAltLight": "README 评分卡浅色主题预览",
     "scorer.copyPr": "复制 PR 评分卡 Markdown",
     "scorer.copyLink": "复制分享链接",
+    "scorer.dlBadge": "下载评分徽章 SVG",
+    "scorer.craftBanner": "在 Studio 制作封面横幅",
+    "scorer.craftMark": "在 Studio 制作品牌图标",
+    "scorer.craftBadge": "在 Studio 制作离线徽章",
+    "scorer.toastCraftPrefilled": "已预填 Studio 参数 —— 可在下方微调并下载。",
     "scorer.dimensionsTitle": "维度明细",
     "scorer.fixesTitle": "优先修复建议",
     "scorer.cliNote": "零后端 · 纯前端评分",
@@ -4653,6 +4663,67 @@ function scorerRenderScoreCardSvg(report, theme) {
   );
 }
 
+function scorerRenderScoreBadgeSvg(report) {
+  const rep = report || {};
+  const score = scorerInt(rep.score);
+  const grade = String(rep.grade || scorerGradeForScore(score));
+  const color = String(rep.grade_color || scorerColorForGrade(grade));
+  return renderBadgeSvg({
+    label: "README Score",
+    message: `${score}/100 · ${grade}`,
+    color,
+    style: "flat-square",
+  }).svg;
+}
+
+function scorerFixStudioTarget(rec, report) {
+  if (!rec) return null;
+  const command = String(rec.command || "").toLowerCase();
+  const summary = String(rec.summary || "").toLowerCase();
+  const rep = report || {};
+  const rawName = String(rep.name || rep.repo || rep.slug || "").trim();
+  const segment = rawName.split(/[\\/]/).filter(Boolean).pop() || "";
+  const projectName = segment.replace(/\.git$/i, "").trim() || "MyProject";
+
+  if (
+    command.includes("banner") ||
+    summary.includes("banner") ||
+    summary.includes("<picture>") ||
+    summary.includes("dark/light")
+  ) {
+    return {
+      tabId: "tab-banner",
+      labelKey: "scorer.craftBanner",
+      prefill: { title: projectName },
+    };
+  }
+  if (
+    command.includes("icon") ||
+    summary.includes("icon") ||
+    summary.includes("brand mark") ||
+    summary.includes("logo")
+  ) {
+    return {
+      tabId: "tab-mark",
+      labelKey: "scorer.craftMark",
+      prefill: { label: projectName },
+    };
+  }
+  if (
+    command.includes("badges") ||
+    command.includes("shields") ||
+    summary.includes("shields.io") ||
+    summary.includes("badge")
+  ) {
+    return {
+      tabId: "tab-badge",
+      labelKey: "scorer.craftBadge",
+      prefill: { label: projectName, message: "verified" },
+    };
+  }
+  return null;
+}
+
 function scorerBuildPictureSnippet(report) {
   const score = scorerInt(report.score);
   const grade = String(report.grade || scorerGradeForScore(score));
@@ -5350,12 +5421,28 @@ function renderScorerStage() {
         cmd.className = "fix-cmd";
         const commandText = String(rec.command || "");
         cmd.textContent = commandText;
+        const actions = document.createElement("div");
+        actions.className = "fix-actions";
         const copyBtn = document.createElement("button");
         copyBtn.type = "button";
         copyBtn.className = "mini-chip fix-copy-btn";
         copyBtn.textContent = t("scorer.copyCmd");
         copyBtn.setAttribute("data-command", commandText);
-        cmdRow.append(cmd, copyBtn);
+        actions.appendChild(copyBtn);
+        const studioTarget = scorerFixStudioTarget(rec, report);
+        if (studioTarget) {
+          const studioBtn = document.createElement("button");
+          studioBtn.type = "button";
+          studioBtn.className = "mini-chip fix-studio-btn";
+          studioBtn.textContent = t(studioTarget.labelKey);
+          studioBtn.setAttribute("data-studio-tab", studioTarget.tabId);
+          studioBtn.setAttribute(
+            "data-studio-title",
+            String(studioTarget.prefill.title || studioTarget.prefill.label || "")
+          );
+          actions.appendChild(studioBtn);
+        }
+        cmdRow.append(cmd, actions);
         li.append(top, summary, cmdRow);
         fixesList.appendChild(li);
       });
@@ -5585,6 +5672,48 @@ function scorerDownloadStem() {
   return String(state.scorer.slug || SCORER_DEFAULT_REPO).replace(/[^A-Za-z0-9_.-]+/g, "-");
 }
 
+function scorerOpenStudioTarget(target) {
+  if (!target || !target.tabId) return;
+  if (typeof activateStudioTabById === "function") activateStudioTabById(target.tabId);
+  const prefill = target.prefill || {};
+  let applied = false;
+  if (target.tabId === "tab-banner") {
+    const title = String(prefill.title || "").trim().slice(0, 64);
+    if (title) {
+      state.banner.title = title;
+      const input = document.getElementById("banner-title");
+      if (input) input.value = title;
+    }
+    renderBannerStage();
+    applied = true;
+  } else if (target.tabId === "tab-mark") {
+    const label = String(prefill.label || "").trim().slice(0, 48);
+    if (label) {
+      state.mark.label = label;
+      const input = document.getElementById("mark-label");
+      if (input) input.value = label;
+    }
+    renderMarkStage();
+    applied = true;
+  } else if (target.tabId === "tab-badge") {
+    const label = String(prefill.label || "").trim().slice(0, 36);
+    const message = String(prefill.message || "").trim().slice(0, 48);
+    if (label) {
+      state.badge.label = label;
+      const input = document.getElementById("badge-label");
+      if (input) input.value = label;
+    }
+    if (message) {
+      state.badge.message = message;
+      const input = document.getElementById("badge-message");
+      if (input) input.value = message;
+    }
+    renderBadgeStage();
+    applied = true;
+  }
+  if (applied) showToast(t("scorer.toastCraftPrefilled"));
+}
+
 function scorerResetBusyControls() {
   const runBtn = document.getElementById("scorer-run");
   if (runBtn) {
@@ -5792,6 +5921,25 @@ function initScorerTab() {
         if (commandText) copyText(commandText, t("toast.copied"));
         return;
       }
+      const studioBtn = target.closest(".fix-studio-btn");
+      if (studioBtn) {
+        const tabId = studioBtn.getAttribute("data-studio-tab") || "";
+        const title = studioBtn.getAttribute("data-studio-title") || "";
+        let openTarget = null;
+        if (tabId === "tab-banner") {
+          openTarget = { tabId, labelKey: "scorer.craftBanner", prefill: { title } };
+        } else if (tabId === "tab-mark") {
+          openTarget = { tabId, labelKey: "scorer.craftMark", prefill: { label: title } };
+        } else if (tabId === "tab-badge") {
+          openTarget = {
+            tabId,
+            labelKey: "scorer.craftBadge",
+            prefill: { label: title, message: "verified" },
+          };
+        }
+        if (openTarget) scorerOpenStudioTarget(openTarget);
+        return;
+      }
       const shareBtn = target.closest(".fix-share-btn");
       if (shareBtn && state.scorer.report) {
         copyText(scorerShareLink(state.scorer.report), t("toast.copied"));
@@ -5863,6 +6011,13 @@ function initScorerTab() {
   });
   document.getElementById("scorer-dl-light")?.addEventListener("click", () => {
     downloadSvg(`readme-score-${scorerDownloadStem()}-light.svg`, state.scorer.lightSvg);
+  });
+  document.getElementById("scorer-dl-badge")?.addEventListener("click", () => {
+    if (!state.scorer.report) return;
+    downloadSvg(
+      `readme-score-badge-${scorerDownloadStem()}.svg`,
+      scorerRenderScoreBadgeSvg(state.scorer.report)
+    );
   });
   document.getElementById("scorer-copy-pic")?.addEventListener("click", () => {
     if (state.scorer.report) copyText(scorerBuildPictureSnippet(state.scorer.report));

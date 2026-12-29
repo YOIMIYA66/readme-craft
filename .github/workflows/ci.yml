@@ -23,7 +23,7 @@ jobs:
           - os: macos-latest
             python-version: "3.12"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v7
@@ -41,10 +41,10 @@ jobs:
   studio-tests:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
 
@@ -57,7 +57,7 @@ jobs:
   wheel-smoke:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Python 3.12
         uses: actions/setup-python@v7
@@ -85,7 +85,7 @@ jobs:
   dogfood-action:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Dogfood Composite GitHub Action (sync-check)
         uses: ./
@@ -96,8 +96,60 @@ jobs:
           format: "github"
 
       - name: Dogfood Composite GitHub Action (score)
+        id: score
         uses: ./
         with:
           path: "."
           mode: "score"
           min-score: "95"
+
+      - name: Dogfood Composite GitHub Action (sarif)
+        id: sarif
+        uses: ./
+        with:
+          path: "."
+          mode: "lint"
+          format: "sarif"
+          sarif-file: "${{ runner.temp }}/readme-craft.sarif"
+
+      - name: Verify action outputs
+        shell: bash
+        env:
+          SCORE_OUT: ${{ steps.score.outputs.score }}
+          GRADE_OUT: ${{ steps.score.outputs.grade }}
+          PASSED_OUT: ${{ steps.score.outputs.passed }}
+          SARIF_OUT: ${{ steps.sarif.outputs.sarif-file }}
+          LINT_PASSED_OUT: ${{ steps.sarif.outputs.passed }}
+          LINT_ERRORS_OUT: ${{ steps.sarif.outputs.error-count }}
+          LINT_WARNS_OUT: ${{ steps.sarif.outputs.warn-count }}
+        run: |
+          if [ -z "$SCORE_OUT" ] || ! printf '%s' "$SCORE_OUT" | grep -Eq '^[0-9]+$'; then
+            echo "::error::Expected numeric score output, got '$SCORE_OUT'"
+            exit 1
+          fi
+          if [ -z "$GRADE_OUT" ]; then
+            echo "::error::Expected non-empty grade output"
+            exit 1
+          fi
+          if [ "$PASSED_OUT" != "true" ]; then
+            echo "::error::Expected passed output 'true', got '$PASSED_OUT'"
+            exit 1
+          fi
+          if [ "$LINT_PASSED_OUT" != "true" ]; then
+            echo "::error::Expected sarif lint passed output 'true', got '$LINT_PASSED_OUT'"
+            exit 1
+          fi
+          if ! printf '%s' "$LINT_ERRORS_OUT" | grep -Eq '^[0-9]+$'; then
+            echo "::error::Expected numeric error-count output, got '$LINT_ERRORS_OUT'"
+            exit 1
+          fi
+          if ! printf '%s' "$LINT_WARNS_OUT" | grep -Eq '^[0-9]+$'; then
+            echo "::error::Expected numeric warn-count output, got '$LINT_WARNS_OUT'"
+            exit 1
+          fi
+          if [ -z "$SARIF_OUT" ] || [ ! -f "$SARIF_OUT" ]; then
+            echo "::error::Expected SARIF file at '$SARIF_OUT'"
+            exit 1
+          fi
+          python3 -c 'import json,sys; d=json.load(open(sys.argv[1], encoding="utf-8")); assert d.get("version")=="2.1.0", d.get("version"); assert isinstance(d.get("runs"), list) and d["runs"], "missing runs"' "$SARIF_OUT"
+          echo "Action outputs verified: score=$SCORE_OUT grade=$GRADE_OUT passed=$PASSED_OUT sarif=$SARIF_OUT"

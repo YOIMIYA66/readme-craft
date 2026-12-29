@@ -120,7 +120,7 @@ def render_workflow(
         "    runs-on: ubuntu-latest\n"
         "    steps:\n"
         "      - name: Checkout repository\n"
-        "        uses: actions/checkout@v4\n"
+        "        uses: actions/checkout@v7\n"
         "\n"
         "      - name: Run readme-craft\n"
         f"        uses: {ACTION_REPO}@{action_ref}\n"

@@ -3,9 +3,13 @@
 
 <div align="center">
 
-<!-- 居中 Hero Logo / 横幅（如区分深浅色可改用 <picture> 标签） -->
+<!-- 居中 Hero 横幅（双主题 <picture>：GitHub 会按用户深浅主题自动切换） -->
 <a href="https://github.com/<owner>/<repo>">
-  <img src="docs/assets/banner.svg" width="680" alt="<project-name> 横幅" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/banner-light.svg" />
+    <img src="docs/assets/banner-light.svg" width="680" alt="<project-name> 双主题封面横幅" />
+  </picture>
 </a>
 
 # ✨ <project-name>
@@ -14,7 +18,7 @@
 
 <p>
   <a href="https://github.com/<owner>/<repo>/releases">
-    <img src="https://flat.badgen.net/github/release/<owner>/<repo>" alt="最新版本" />
+    <img src="https://flat.badgen.net/github/release/<owner>/<repo>" alt="最新版本徽章" />
   </a>
   <a href="LICENSE">
     <img src="docs/assets/badges/license-mit.svg" alt="开源协议：MIT" />
@@ -48,17 +52,17 @@
 <table>
   <tr>
     <td align="center" width="33%">
-      <img src="docs/assets/preview-workspace.gif" width="240" alt="实时工作区" /><br />
+      <img src="docs/assets/preview-workspace.gif" width="240" alt="实时工作区预览" /><br />
       <strong>⚡ 实时工作区</strong><br />
       <sub>输入即预览，所见即所得</sub>
     </td>
     <td align="center" width="33%">
-      <img src="docs/assets/preview-themes.gif" width="240" alt="自适应主题" /><br />
+      <img src="docs/assets/preview-themes.gif" width="240" alt="自适应主题预览" /><br />
       <strong>🌙 自适应主题</strong><br />
       <sub>自动跟随系统浅色 / 深色模式</sub>
     </td>
     <td align="center" width="33%">
-      <img src="docs/assets/preview-shortcuts.gif" width="240" alt="键盘优先" /><br />
+      <img src="docs/assets/preview-shortcuts.gif" width="240" alt="键盘优先演示" /><br />
       <strong>⌨️ 键盘优先</strong><br />
       <sub>命令面板一键直达全部操作</sub>
     </td>
@@ -109,11 +113,11 @@ npm run dev
 <!-- 可选：使用 scripts/make_contributors.py 生成自托管 SVG 后取消注释 -->
 <!--
 <p align="center">
-  <img src="docs/assets/maintainers.svg" width="660" alt="项目维护者" />
+  <img src="docs/assets/maintainers.svg" width="660" alt="项目维护者徽章墙" />
 </p>
 <p align="center">
   <a href="https://github.com/<owner>/<repo>/graphs/contributors">
-    <img src="docs/assets/contributors.svg" width="840" alt="项目贡献者" />
+    <img src="docs/assets/contributors.svg" width="840" alt="项目贡献者徽章墙" />
   </a>
 </p>
 -->

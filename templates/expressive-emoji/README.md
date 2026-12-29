@@ -3,9 +3,13 @@
 
 <div align="center">
 
-<!-- Centered Hero Logo / Banner (use <picture> if your banner has light/dark variants) -->
+<!-- Centered Hero Banner (dual-theme <picture>: GitHub picks dark or light automatically) -->
 <a href="https://github.com/<owner>/<repo>">
-  <img src="docs/assets/banner.svg" width="680" alt="<project-name> banner" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/banner-light.svg" />
+    <img src="docs/assets/banner-light.svg" width="680" alt="<project-name> dual-theme hero banner" />
+  </picture>
 </a>
 
 # ✨ <project-name>

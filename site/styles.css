@@ -1901,6 +1901,24 @@ input[type="color"] {
   padding: 0 10px;
 }
 
+.fix-actions {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.fix-studio-btn {
+  height: 28px;
+  padding: 0 10px;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .fix-empty-card {
   list-style: none;
   padding: 14px;

@@ -85,6 +85,8 @@ function loadStudio() {
       scorerExtractRefs,
       scorerZeroDeps,
       scorerRenderScoreCardSvg,
+      scorerRenderScoreBadgeSvg,
+      scorerFixStudioTarget,
       scorerBuildPrMarkdown,
       scorerBuildCompareMarkdown,
       scorerCompareReports,
@@ -539,6 +541,103 @@ test("scorerRenderScoreCardSvg renders compact safe dark/light SVGs with localiz
   }
 });
 
+test("scorerRenderScoreBadgeSvg emits a Camo-safe flat-square score badge", () => {
+  const svg = studio.scorerRenderScoreBadgeSvg({
+    score: 92,
+    grade: "S",
+    grade_color: "#2ea44f",
+  });
+  assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
+  assert.ok(svg.trimEnd().endsWith("</svg>"), "badge SVG closes properly");
+  assert.ok(svg.includes("README Score"));
+  assert.ok(svg.includes("92/100"));
+  assert.ok(svg.includes("S"));
+  assert.ok(svg.includes("#2ea44f"));
+  assert.ok(svg.includes('shape-rendering="crispEdges"'));
+  assert.equal(/<script/i.test(svg), false);
+  assert.equal(/<(?:image|foreignObject)\b/i.test(svg), false);
+  assert.equal(/\bon\w+\s*=/i.test(svg), false);
+
+  const derived = studio.scorerRenderScoreBadgeSvg({ score: 88 });
+  const derivedGrade = studio.scorerGradeForScore(88);
+  assert.ok(derived.includes("88/100"));
+  assert.ok(derived.includes(derivedGrade));
+
+  const tricky = studio.scorerRenderScoreBadgeSvg({
+    score: 70,
+    grade: 'A<script>&"',
+    grade_color: "#0969da",
+  });
+  assert.equal(tricky.includes("<script"), false);
+  assert.ok(tricky.includes("70/100"));
+  assert.ok(tricky.includes("A&lt;script&gt;&amp;&quot;"));
+});
+
+test("scorerFixStudioTarget maps top fixes to Studio tabs and clean project names", () => {
+  const badge = studio.scorerFixStudioTarget(
+    {
+      summary: "Migrate 2 static shields.io badge(s) to offline self-hosted SVGs.",
+      command: "readme-craft fix --only shields",
+    },
+    { repo: "acme/rocket-kit" }
+  );
+  assert.equal(badge.tabId, "tab-badge");
+  assert.equal(badge.labelKey, "scorer.craftBadge");
+  assert.equal(badge.prefill.label, "rocket-kit");
+  assert.equal(badge.prefill.message, "verified");
+
+  const banner = studio.scorerFixStudioTarget(
+    {
+      summary: "Wrap hero banners and diagrams in dual-theme <picture> blocks.",
+      command: "readme-craft banner --mode cover --theme both",
+    },
+    { name: "rocket-kit" }
+  );
+  assert.equal(banner.tabId, "tab-banner");
+  assert.equal(banner.labelKey, "scorer.craftBanner");
+  assert.equal(banner.prefill.title, "rocket-kit");
+
+  const pictureOnly = studio.scorerFixStudioTarget(
+    {
+      summary: "Wrap the hero in a <picture> dark/light pair.",
+      command: "readme-craft lint .",
+    },
+    { slug: "acme/rocket-kit" }
+  );
+  assert.equal(pictureOnly.tabId, "tab-banner");
+  assert.equal(pictureOnly.prefill.title, "rocket-kit");
+
+  const mark = studio.scorerFixStudioTarget(
+    {
+      summary: "Add a crisp brand mark logo to the README header.",
+      command: "readme-craft icon --preset orbit --out docs/assets/brand-mark",
+    },
+    { name: "acme/rocket-kit" }
+  );
+  assert.equal(mark.tabId, "tab-mark");
+  assert.equal(mark.labelKey, "scorer.craftMark");
+  assert.equal(mark.prefill.label, "rocket-kit");
+
+  const llms = studio.scorerFixStudioTarget(
+    {
+      summary: "Add a concise starter llms.txt so AI coding agents and crawlers can index your repo cleanly.",
+      command: "readme-craft fix --with-llms-txt",
+    },
+    { name: "rocket-kit" }
+  );
+  assert.equal(llms, null);
+
+  const fallback = studio.scorerFixStudioTarget(
+    {
+      summary: "Replace static badge hosts.",
+      command: "readme-craft fix --only badges",
+    },
+    {}
+  );
+  assert.equal(fallback.prefill.label, "MyProject");
+  assert.equal(studio.scorerFixStudioTarget(null, { name: "rocket-kit" }), null);
+});
+
 test("scorerBuildPrMarkdown and comparison helpers compute accurate deltas and winners", () => {
   const high = studio.scorerScoreSnapshot(makeHighSnapshot());
   const low = studio.scorerScoreSnapshot(makeDegradedSnapshot());
@@ -678,6 +777,11 @@ test("I18N provides EN and ZH translations for all scorer and HTML labels", () =
     "scorer.errDraftEmpty",
     "scorer.errDraftFile",
     "scorer.draftLoaded",
+    "scorer.dlBadge",
+    "scorer.craftBanner",
+    "scorer.craftMark",
+    "scorer.craftBadge",
+    "scorer.toastCraftPrefilled",
   ];
   for (const key of [...new Set([...htmlKeys, ...newKeys])]) {
     assert.equal(typeof en[key], "string", `missing EN translation for ${key}`);
@@ -753,6 +857,7 @@ test("site markup and styles expose OG metadata, scorer controls, and motion tok
     'id="scorer-draft-has-bilingual"',
     'id="scorer-draft-run"',
     'id="scorer-draft-sample"',
+    'id="scorer-dl-badge"',
   ]) {
     assert.ok(html.includes(id), `index.html missing ${id}`);
   }

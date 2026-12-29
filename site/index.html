@@ -69,6 +69,9 @@
           <button type="button" role="tab" id="tab-templates" data-panel="panel-templates" aria-selected="false" tabindex="-1">
             <span data-i18n="tabs.templates">7 Templates</span>
           </button>
+          <button type="button" role="tab" id="tab-scorer" data-panel="panel-scorer" aria-selected="false" tabindex="-1">
+            <span data-i18n="tabs.scorer">Live Scorer</span>
+          </button>
         </div>
       </div>
     </nav>
@@ -601,6 +604,113 @@
         </div>
 
         <div class="template-grid" id="template-grid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 6: LIVE SCORER -->
+    <section role="tabpanel" id="panel-scorer" aria-labelledby="tab-scorer" hidden="until-found">
+      <div class="panel-inner studio-grid">
+        <aside class="controls-pane" aria-label="Live Scorer controls">
+          <div class="control-group">
+            <label class="field">
+              <span class="control-label" data-i18n="scorer.repoLabel">GitHub Repository</span>
+              <input type="text" id="scorer-repo-input" value="YOIMIYA66/readme-craft" placeholder="owner/repo or https://github.com/owner/repo" maxlength="160" autocomplete="off" spellcheck="false">
+            </label>
+            <button type="button" class="btn btn-primary scorer-run-btn" id="scorer-run" data-i18n="scorer.run">Score Repository</button>
+            <p class="field-hint" data-i18n="scorer.repoHint">100% client-side via GitHub API · Zero backend · Zero CDN</p>
+          </div>
+
+          <div class="control-group">
+            <span class="control-label" data-i18n="scorer.samples">Quick Samples</span>
+            <div class="quick-chips" id="scorer-samples">
+              <button type="button" class="mini-chip" data-repo="YOIMIYA66/readme-craft">YOIMIYA66/readme-craft</button>
+              <button type="button" class="mini-chip" data-repo="astral-sh/uv">astral-sh/uv</button>
+              <button type="button" class="mini-chip" data-repo="biomejs/biome">biomejs/biome</button>
+              <button type="button" class="mini-chip" data-repo="langgenius/dify">langgenius/dify</button>
+            </div>
+          </div>
+
+          <details class="token-disclosure" id="scorer-token-details">
+            <summary data-i18n="scorer.tokenToggle">Optional GitHub Token — only if rate-limited beyond 60 req/hr</summary>
+            <label class="field">
+              <span class="control-label" data-i18n="scorer.tokenLabel">GitHub Personal Access Token (optional)</span>
+              <input type="password" id="scorer-token-input" placeholder="ghp_… / github_pat_…" autocomplete="off" spellcheck="false" aria-describedby="scorer-token-hint">
+            </label>
+            <p class="field-hint" id="scorer-token-hint" data-i18n="scorer.tokenHint">Kept only in memory for this request. Never stored, logged, or included in share snippets.</p>
+          </details>
+
+          <p class="field-hint" data-i18n="scorer.limitNote">Unauthenticated GitHub API allows 60 requests/hour. Public repositories work without a token.</p>
+        </aside>
+
+        <div class="stage-pane">
+          <div class="stage-header">
+            <div class="stage-meta">
+              <span class="spec-badge">560×230</span>
+              <span class="byte-stat" id="scorer-stats">Dark 0 KB · Light 0 KB</span>
+            </div>
+            <span class="qa-pill" data-i18n="scorer.qaPill">6 Dimensions · 0–100</span>
+          </div>
+
+          <div class="scorer-status" id="scorer-status" role="status" aria-live="polite"></div>
+
+          <div class="dual-surface-row">
+            <figure class="surface-card surface-dark">
+              <figcaption class="surface-bar">
+                <span class="surface-dot dot-dark"></span>
+                <span>GitHub Dark</span>
+                <code>#0d1117</code>
+              </figcaption>
+              <div class="surface-viewport score-viewport">
+                <img id="scorer-img-dark" class="svg-preview score-preview-img" width="560" height="230" alt="README score card dark preview">
+              </div>
+            </figure>
+
+            <figure class="surface-card surface-light">
+              <figcaption class="surface-bar">
+                <span class="surface-dot dot-light"></span>
+                <span>GitHub Light</span>
+                <code>#ffffff</code>
+              </figcaption>
+              <div class="surface-viewport score-viewport">
+                <img id="scorer-img-light" class="svg-preview score-preview-img" width="560" height="230" alt="README score card light preview">
+              </div>
+            </figure>
+          </div>
+
+          <div class="action-bar">
+            <button type="button" class="btn btn-primary" id="scorer-dl-dark" data-i18n="actions.dlDark">Download Dark SVG</button>
+            <button type="button" class="btn" id="scorer-dl-light" data-i18n="actions.dlLight">Download Light SVG</button>
+            <button type="button" class="btn" id="scorer-copy-pic" data-i18n="actions.copyPicture">Copy &lt;picture&gt; Markdown</button>
+            <button type="button" class="btn" id="scorer-copy-pr" data-i18n="scorer.copyPr">Copy PR Scorecard Markdown</button>
+            <button type="button" class="btn" id="scorer-copy-link" data-i18n="scorer.copyLink">Copy Share Link</button>
+          </div>
+
+          <div class="score-results-grid">
+            <section class="score-panel" aria-labelledby="scorer-dims-title">
+              <div class="score-panel-head">
+                <h2 class="score-panel-title" id="scorer-dims-title" data-i18n="scorer.dimensionsTitle">Dimension Breakdown</h2>
+                <span class="score-total-pill" id="scorer-total-pill">0/100</span>
+              </div>
+              <div class="dim-list" id="scorer-dimensions"></div>
+            </section>
+
+            <section class="score-panel" aria-labelledby="scorer-fixes-title">
+              <div class="score-panel-head">
+                <h2 class="score-panel-title" id="scorer-fixes-title" data-i18n="scorer.fixesTitle">Top Fixes</h2>
+                <span class="score-fixes-count" id="scorer-fixes-count"></span>
+              </div>
+              <ol class="fix-list" id="scorer-fixes"></ol>
+            </section>
+          </div>
+
+          <div class="code-box">
+            <div class="code-box-head">
+              <span class="code-box-title" data-i18n="common.cliCommand">CLI Command</span>
+              <span class="code-box-note" data-i18n="scorer.cliNote">Zero backend · Client-side audit</span>
+            </div>
+            <pre><code id="scorer-cli-code"></code></pre>
+          </div>
+        </div>
       </div>
     </section>
   </main>

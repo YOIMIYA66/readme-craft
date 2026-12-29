@@ -53,7 +53,7 @@ class TestMCPProtocol(unittest.TestCase):
         res = resp_supported["result"]
         self.assertEqual(res["protocolVersion"], "2025-03-26")
         self.assertEqual(res["capabilities"], {"tools": {}})
-        self.assertEqual(res["serverInfo"], {"name": "readme-craft", "version": "1.5.1"})
+        self.assertEqual(res["serverInfo"], {"name": "readme-craft", "version": "1.6.0"})
 
         resp_fallback = self.server.handle_message(
             {
@@ -413,7 +413,7 @@ class TestMCPStreamAndCLI(unittest.TestCase):
             check=False,
         )
         self.assertEqual(proc_ver.returncode, 0)
-        self.assertEqual(proc_ver.stdout.strip(), "readme-craft 1.5.1")
+        self.assertEqual(proc_ver.stdout.strip(), "readme-craft 1.6.0")
 
     def test_real_stdio_subprocess_roundtrip(self) -> None:
         stdin_payload = (

@@ -27,7 +27,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/install-pill-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="docs/assets/install-pill-light.svg" />
-    <img src="docs/assets/install-pill-light.svg" alt="$ readme-craft scan . && readme-craft lint ." width="462" />
+    <img src="docs/assets/install-pill-light.svg" alt="$ pip install readme-craft-kit" width="462" />
   </picture>
 </a>
 
@@ -126,8 +126,9 @@ Every template ships in both **English (`README.md`)** and **Simplified Chinese 
 All scripts require only **Python 3.10+ standard library** (`dependencies = []`). Install from PyPI (`pip install readme-craft-kit`, exposes the `readme-craft` CLI), run scripts locally, or add our Composite GitHub Action in 4 lines.
 
 ```bash
-# 0. Install standalone zero-dependency CLI & check optional local toolchains
+# 0. Install standalone zero-dependency CLI (or run zero-install via uvx) & check toolchains
 pip install readme-craft-kit
+uvx --from readme-craft-kit readme-craft score .
 readme-craft doctor
 
 # 1. Score any local or remote GitHub README (0-100 across 6 dimensions) & safely auto-fix
@@ -162,22 +163,33 @@ readme-craft lint . --strict --format github
 readme-craft mcp --list-tools
 ```
 
-### Add to GitHub Actions in 4 Lines (`action.yml`)
+### Add to GitHub Actions (with Sticky PR Comments) & `pre-commit`
 
 ```yaml
+# .github/workflows/readme-audit.yml (optional sticky PR comment requires pull-requests: write)
 - uses: actions/checkout@v4
 - uses: YOIMIYA66/readme-craft@v1
   with:
-    mode: "sync-check"   # lint | sync-check | score (writes Markdown scorecard to Step Summary)
-    strict: "true"
-    format: "github"
+    mode: "score"        # lint | sync-check | score (writes Markdown scorecard to Step Summary)
+    min-score: "80"
+    comment-pr: "true"   # upserts a single sticky PR comment (gracefully skips on fork PRs)
+```
+
+```yaml
+# .pre-commit-config.yaml
+repos:
+  - repo: https://github.com/YOIMIYA66/readme-craft
+    rev: v1.6.0
+    hooks:
+      - id: readme-craft-lint
+      - id: readme-craft-sync-check
 ```
 
 ---
 
 ## Quick Start, Interactive Studio, MCP Server & Agent Skill
 
-Try dual-theme Cover Banners, Brand Marks (`16px` B&W silhouette QA), Install Pills, Sponsor Cards, Offline Badges, and all 7 templates right in your browser at **[Live Studio (`yoimiya66.github.io/readme-craft`)](https://yoimiya66.github.io/readme-craft/)** (100% static, zero CDN), connect **`readme-craft mcp`** (6 stdlib stdio JSON-RPC 2.0 tools, `fix_readme` defaults to `dry_run=true`) to Cursor / Claude Code / Codex CLI / VS Code / Antigravity via [docs/MCP_INTEGRATION.md](docs/MCP_INTEGRATION.md), or install the cross-CLI Agent Skill:
+Score any GitHub `owner/repo` live in your browser at **[Live Scorer (`?tab=score`)](https://yoimiya66.github.io/readme-craft/?tab=score)** or craft dual-theme Cover Banners, Brand Marks (`16px` B&W silhouette QA), Install Pills, Sponsor Cards, Offline Badges, and all 7 templates at **[Live Studio (`yoimiya66.github.io/readme-craft`)](https://yoimiya66.github.io/readme-craft/)** (100% static, zero backend, zero CDN), connect **`readme-craft mcp`** (6 stdlib stdio JSON-RPC 2.0 tools, `fix_readme` defaults to `dry_run=true`) to Cursor / Claude Code / Codex CLI / VS Code / Antigravity via [docs/MCP_INTEGRATION.md](docs/MCP_INTEGRATION.md), or install the cross-CLI Agent Skill:
 
 ```bash
 # Universal (~/.agents/skills)

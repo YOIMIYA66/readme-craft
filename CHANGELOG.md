@@ -2,6 +2,22 @@
 
 All notable changes to `readme-craft` are documented in this file.
 
+## [1.6.0] - 2026-12-29
+
+### Added
+- **Studio Tab 6 — Client-Side Live GitHub README Scorer (`site/index.html`, `site/styles.css`, `site/studio.js`)**:
+  - Zero-backend, zero-CDN browser scorer for any public `owner/repo` (or GitHub URL) across all 6 CLI scoring dimensions (`0–100`, `S`–`D` grades), with instant default demo card, 4 quick sample chips, optional in-memory GitHub PAT (never persisted), dual-theme `560×230` Camo-safe Score Card SVGs (`Blob` `<img>` previews, zero `innerHTML`), PR Scorecard Markdown copy, shareable deep links (`?tab=score&repo=owner/repo`), and full EN/ZH localization.
+- **Sticky PR Comment Support in Composite Action (`scripts/pr_comment.py`, `action.yml`, `tests/test_pr_comment.py`)**:
+  - Added `comment-pr` and `github-token` inputs to `action.yml` backed by zero-dependency stdlib `scripts/pr_comment.py` (upserts a single `<!-- readme-craft:pr-comment -->` comment, truncates cleanly under 60k chars, wraps raw lint output in fenced blocks, preserves exact exit codes, and skips gracefully on fork PRs with read-only tokens).
+- **Standard `pre-commit` Hooks (`.pre-commit-hooks.yaml`)**:
+  - Shipped 3 out-of-the-box hooks: `readme-craft-lint`, `readme-craft-sync-check`, and `readme-craft-score`.
+
+### Changed
+- **GitHub Actions Node 24 Readiness (`.github/workflows/{ci,pages,release}.yml`, `action.yml`)**:
+  - Upgraded `actions/setup-python@v7`, `actions/configure-pages@v6`, `actions/upload-pages-artifact@v5`, `actions/deploy-pages@v5`, and `actions/download-artifact@v8`.
+- **Hero Install Pill & Quickstart (`docs/assets/install-pill-{dark,light}.svg`, `README.md`, `README.zh-CN.md`)**:
+  - Refreshed the hero install pill to `$ pip install readme-craft-kit` and added zero-install `uvx --from readme-craft-kit readme-craft score .` quickstart guidance.
+
 ## [1.5.1] - 2026-12-29
 
 ### Changed

@@ -27,7 +27,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/install-pill-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="docs/assets/install-pill-light.svg" />
-    <img src="docs/assets/install-pill-light.svg" alt="$ readme-craft scan . && readme-craft lint ." width="462" />
+    <img src="docs/assets/install-pill-light.svg" alt="$ pip install readme-craft-kit" width="462" />
   </picture>
 </a>
 
@@ -126,8 +126,9 @@
 全部脚本仅依赖 **Python 3.10+ 标准库**（`dependencies = []`）。支持直接通过 PyPI 安装独立 Wheel（`pip install readme-craft-kit`，安装后直接运行 `readme-craft` 命令）、单文件直跑，或 4 行接入 GitHub Actions：
 
 ```bash
-# 0. 安装独立零依赖 CLI 并体检本机可选工具链
+# 0. 安装独立零依赖 CLI（或通过 uvx 零安装直接体验）并体检本机工具链
 pip install readme-craft-kit
+uvx --from readme-craft-kit readme-craft score .
 readme-craft doctor
 
 # 1. 给本地或任意远程 GitHub 仓库打 0-100 分体检，并安全自动修复机械问题
@@ -162,22 +163,33 @@ readme-craft lint . --strict --format github
 readme-craft mcp --list-tools
 ```
 
-### 4 行接入 GitHub Actions（`action.yml`）
+### 接入 GitHub Actions（支持 Sticky PR 评分评论）与 `pre-commit`
 
 ```yaml
+# .github/workflows/readme-audit.yml（开启 sticky PR 评论需 pull-requests: write）
 - uses: actions/checkout@v4
 - uses: YOIMIYA66/readme-craft@v1
   with:
-    mode: "sync-check"   # lint | sync-check | score（自动向 Step Summary 写入评分卡）
-    strict: "true"
-    format: "github"
+    mode: "score"        # lint | sync-check | score（自动向 Step Summary 写入评分卡）
+    min-score: "80"
+    comment-pr: "true"   # 原位更新单条 PR 评论（fork PR 只读 token 自动优雅跳过）
+```
+
+```yaml
+# .pre-commit-config.yaml
+repos:
+  - repo: https://github.com/YOIMIYA66/readme-craft
+    rev: v1.6.0
+    hooks:
+      - id: readme-craft-lint
+      - id: readme-craft-sync-check
 ```
 
 ---
 
 ## 快速上手、在线交互 Studio、MCP Server 与 Agent Skill
 
-零安装浏览器直出双主题封面图、无框 Brand Mark（`16px` 黑白剪影体检）、安装胶囊、赞助卡、离线徽章与 7 套模板预览：**[打开在线交互 Studio（`yoimiya66.github.io/readme-craft`）](https://yoimiya66.github.io/readme-craft/)**（100% 静态零 CDN）；也可按 [docs/MCP_INTEGRATION.md](docs/MCP_INTEGRATION.md) 将零依赖 **`readme-craft mcp`**（6 个工具，`fix_readme` 默认 `dry_run=true`）接入 Cursor / Claude Code / Codex CLI / VS Code / Antigravity，或安装跨 CLI Agent Skill：
+零安装浏览器直测任意 GitHub 仓库 0–100 分体检：**[在线评分 Live Scorer（`?tab=score`）](https://yoimiya66.github.io/readme-craft/?tab=score)**，或直出双主题封面图、无框 Brand Mark（`16px` 黑白剪影体检）、安装胶囊、赞助卡、离线徽章与 7 套模板预览：**[打开在线交互 Studio（`yoimiya66.github.io/readme-craft`）](https://yoimiya66.github.io/readme-craft/)**（100% 静态零后端零 CDN）；也可按 [docs/MCP_INTEGRATION.md](docs/MCP_INTEGRATION.md) 将零依赖 **`readme-craft mcp`**（6 个工具，`fix_readme` 默认 `dry_run=true`）接入 Cursor / Claude Code / Codex CLI / VS Code / Antigravity，或安装跨 CLI Agent Skill：
 
 ```bash
 # 通用路径（~/.agents/skills）

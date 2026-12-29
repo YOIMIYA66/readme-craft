@@ -54,12 +54,20 @@ inputs:
     description: "Python version to use"
     required: false
     default: "3.12"
+  comment-pr:
+    description: "Post or update a sticky PR comment with score/lint results (requires pull-requests: write; gracefully skips on forks)"
+    required: false
+    default: "false"
+  github-token:
+    description: "GitHub token used when comment-pr is true"
+    required: false
+    default: "${{ github.token }}"
 
 runs:
   using: "composite"
   steps:
     - name: Set up Python
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@v7
       with:
         python-version: ${{ inputs.python-version }}
 
@@ -78,49 +86,72 @@ runs:
         RC_MAX_SVG_KB: ${{ inputs.max-svg-kb }}
         RC_MAX_TOTAL_MEDIA_MB: ${{ inputs.max-total-media-mb }}
         RC_NO_FRESHNESS: ${{ inputs.no-archify-freshness }}
+        RC_COMMENT_PR: ${{ inputs.comment-pr }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
       run: |
         if [ "$RC_MODE" != "lint" ] && [ "$RC_MODE" != "sync-check" ] && [ "$RC_MODE" != "score" ]; then
           echo "::error::Unsupported readme-craft action mode '$RC_MODE' (expected 'lint', 'sync-check', or 'score')."
           exit 2
         fi
+        report=""
+        set +e
         if [ "$RC_MODE" = "score" ]; then
           score_args=("$RC_PATH" "--format" "markdown")
           if [ -n "$RC_MIN_SCORE" ]; then
             score_args+=("--min-score" "$RC_MIN_SCORE")
           fi
-          set +e
           summary="$(python "$RC_ACTION_PATH/scripts/score_readme.py" "${score_args[@]}")"
           rc=$?
-          set -e
+          report="$summary"
           printf '%s\n' "$summary"
           if [ -n "$summary" ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
             printf '%s\n' "$summary" >> "$GITHUB_STEP_SUMMARY"
           fi
-          exit "$rc"
+        else
+          args=("$RC_PATH" "--format" "$RC_FORMAT")
+          if [ -n "$RC_MAX_GIF_MB" ]; then
+            args+=("--max-gif-mb" "$RC_MAX_GIF_MB")
+          fi
+          if [ -n "$RC_MAX_SVG_KB" ]; then
+            args+=("--max-svg-kb" "$RC_MAX_SVG_KB")
+          fi
+          if [ -n "$RC_MAX_TOTAL_MEDIA_MB" ]; then
+            args+=("--max-total-media-mb" "$RC_MAX_TOTAL_MEDIA_MB")
+          fi
+          if [ "$RC_STRICT" = "true" ]; then
+            args+=("--strict")
+          fi
+          if [ "$RC_ALLOW_SHIELDS" = "true" ]; then
+            args+=("--allow-static-shields")
+          fi
+          if [ "$RC_CHECK_LINKS" = "true" ]; then
+            args+=("--check-links")
+          fi
+          if [ "$RC_NO_FRESHNESS" = "true" ]; then
+            args+=("--no-archify-freshness")
+          fi
+          output="$(python "$RC_ACTION_PATH/scripts/lint_readme.py" "${args[@]}")"
+          rc=$?
+          report="$output"
+          printf '%s\n' "$output"
+          if [ "$RC_MODE" = "sync-check" ]; then
+            sync_output="$(python "$RC_ACTION_PATH/scripts/sync_readme.py" "$RC_PATH" --check)"
+            sync_rc=$?
+            printf '%s\n' "$sync_output"
+            if [ -n "$sync_output" ]; then
+              report="${report}"$'\n'"${sync_output}"
+            fi
+            if [ "$sync_rc" -ne 0 ]; then
+              rc="$sync_rc"
+            fi
+          fi
         fi
-        args=("$RC_PATH" "--format" "$RC_FORMAT")
-        if [ -n "$RC_MAX_GIF_MB" ]; then
-          args+=("--max-gif-mb" "$RC_MAX_GIF_MB")
+        set -e
+        if [ "$RC_COMMENT_PR" = "true" ]; then
+          passed="false"
+          if [ "$rc" -eq 0 ]; then
+            passed="true"
+          fi
+          printf '%s\n' "$report" | python "$RC_ACTION_PATH/scripts/pr_comment.py" --mode "$RC_MODE" --passed "$passed" || true
         fi
-        if [ -n "$RC_MAX_SVG_KB" ]; then
-          args+=("--max-svg-kb" "$RC_MAX_SVG_KB")
-        fi
-        if [ -n "$RC_MAX_TOTAL_MEDIA_MB" ]; then
-          args+=("--max-total-media-mb" "$RC_MAX_TOTAL_MEDIA_MB")
-        fi
-        if [ "$RC_STRICT" = "true" ]; then
-          args+=("--strict")
-        fi
-        if [ "$RC_ALLOW_SHIELDS" = "true" ]; then
-          args+=("--allow-static-shields")
-        fi
-        if [ "$RC_CHECK_LINKS" = "true" ]; then
-          args+=("--check-links")
-        fi
-        if [ "$RC_NO_FRESHNESS" = "true" ]; then
-          args+=("--no-archify-freshness")
-        fi
-        python "$RC_ACTION_PATH/scripts/lint_readme.py" "${args[@]}"
-        if [ "$RC_MODE" = "sync-check" ]; then
-          python "$RC_ACTION_PATH/scripts/sync_readme.py" "$RC_PATH" --check
-        fi
+        exit "$rc"

@@ -1,0 +1,23 @@
+- id: readme-craft-lint
+  name: readme-craft lint
+  description: Lint README files and architecture assets with readme-craft
+  entry: readme-craft lint . --strict
+  language: python
+  pass_filenames: false
+  files: (^README.*\.md$|^docs/assets/.*\.svg$|^\.archify/.*\.json$|^docs/archify/.*\.json$)
+
+- id: readme-craft-sync-check
+  name: readme-craft sync --check
+  description: Verify README sync consistency with readme-craft
+  entry: readme-craft sync . --check
+  language: python
+  pass_filenames: false
+  files: (^README.*\.md$|^docs/assets/badges\.json$)
+
+- id: readme-craft-score
+  name: readme-craft score (>=80)
+  description: Enforce a minimum readme-craft score of 80
+  entry: readme-craft score . --min-score 80
+  language: python
+  pass_filenames: false
+  files: (^README.*\.md$|^llms\.txt$|^docs/assets/.*\.svg$)

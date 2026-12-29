@@ -283,6 +283,45 @@ const I18N = {
     "scorer.gainPts": "+{gain} pts",
     "scorer.autoFix": "auto-fix",
     "scorer.manualFix": "manual",
+    "scorer.copyCmd": "Copy",
+    "scorer.comparing": "Comparing…",
+    "scorer.compareToggle": "Compare A vs B",
+    "scorer.compareRepoLabel": "Repository B",
+    "scorer.compareRun": "Compare Both",
+    "scorer.compareTitle": "Head-to-Head Comparison",
+    "scorer.compareSubtitle": "Side-by-side README health audit across all 6 dimensions.",
+    "scorer.copyCompare": "Copy Comparison Markdown",
+    "scorer.compareDimension": "Dimension",
+    "scorer.compareSideA": "Repository A",
+    "scorer.compareSideB": "Repository B",
+    "scorer.compareWinnerA": "A leads · {repo}",
+    "scorer.compareWinnerB": "B leads · {repo}",
+    "scorer.compareTie": "Tie",
+    "scorer.compareWinLabel": "Dimension winner",
+    "scorer.compareDeltaCaption": "A − B delta",
+    "scorer.compareDeltaLabel": "Score difference {delta}",
+    "scorer.statusCompared": "Compared {a} ({scoreA}/100) vs {b} ({scoreB}/100) · A − B: {delta}",
+    "scorer.stageMeta": "Fetching repository metadata…",
+    "scorer.stageTree": "Scanning file tree & READMEs…",
+    "scorer.stageAudit": "Auditing SVGs & scoring…",
+    "scorer.modeLive": "Live",
+    "scorer.modePreview": "Preview",
+    "scorer.metaStars": "{n} stars",
+    "scorer.metaLicense": "License {license}",
+    "scorer.metaBranch": "Branch {branch}",
+    "scorer.metaReadmes": "{n} READMEs audited",
+    "scorer.metaSvgs": "{n} SVGs audited",
+    "scorer.heroRingLabel": "README score {score} out of 100, grade {grade}",
+    "scorer.verdictFlagship": "Flagship README — ready to ship and showcase.",
+    "scorer.verdictStrong": "Strong README — polish {n} remaining check(s) to reach flagship.",
+    "scorer.verdictSolid": "Solid README — {n} high-impact fixes will lift the score.",
+    "scorer.verdictNeedsWork": "Needs work — start with the top {n} prioritized fixes.",
+    "scorer.verdictLeak": "Security issue detected — remove the leaked credential prefix immediately.",
+    "scorer.verdictCapped": "Score capped — resolve the flagged trust issue to unlock full points.",
+    "scorer.expandAll": "Expand all",
+    "scorer.collapseAll": "Collapse all",
+    "scorer.allPassedTitle": "All checks passed",
+    "scorer.allPassedBody": "This README scores {score}/100 — share the scorecard.",
     "scorer.dim.first_screen": "First-Screen Conversion",
     "scorer.dim.visual_craft": "Dark/Light & Visual Craft",
     "scorer.dim.camo_media": "Camo & Media Hygiene",
@@ -400,6 +439,45 @@ const I18N = {
     "scorer.gainPts": "+{gain} 分",
     "scorer.autoFix": "自动修复",
     "scorer.manualFix": "手动优化",
+    "scorer.copyCmd": "复制",
+    "scorer.comparing": "对比中…",
+    "scorer.compareToggle": "双仓对比 PK",
+    "scorer.compareRepoLabel": "对比仓库 B",
+    "scorer.compareRun": "开始双仓对比",
+    "scorer.compareTitle": "双仓对比结果",
+    "scorer.compareSubtitle": "6 大维度并排对比，一眼看出差距与赢家。",
+    "scorer.copyCompare": "复制对比 Markdown",
+    "scorer.compareDimension": "维度",
+    "scorer.compareSideA": "仓库 A",
+    "scorer.compareSideB": "仓库 B",
+    "scorer.compareWinnerA": "A 领先 · {repo}",
+    "scorer.compareWinnerB": "B 领先 · {repo}",
+    "scorer.compareTie": "平局",
+    "scorer.compareWinLabel": "本维度胜出",
+    "scorer.compareDeltaCaption": "A − B 分差",
+    "scorer.compareDeltaLabel": "分差 {delta}",
+    "scorer.statusCompared": "已完成 {a}（{scoreA}/100）与 {b}（{scoreB}/100）对比 · A − B 分差 {delta}",
+    "scorer.stageMeta": "正在获取仓库元数据…",
+    "scorer.stageTree": "正在扫描文件树与 README…",
+    "scorer.stageAudit": "正在审查 SVG 并计算得分…",
+    "scorer.modeLive": "实时",
+    "scorer.modePreview": "预览",
+    "scorer.metaStars": "{n} Stars",
+    "scorer.metaLicense": "协议 {license}",
+    "scorer.metaBranch": "分支 {branch}",
+    "scorer.metaReadmes": "已审 {n} 个 README",
+    "scorer.metaSvgs": "已审 {n} 个 SVG",
+    "scorer.heroRingLabel": "README 得分 {score}/100，评级 {grade}",
+    "scorer.verdictFlagship": "旗舰级 README —— 可直接发布展示。",
+    "scorer.verdictStrong": "优秀 README —— 再优化 {n} 项即可达到旗舰。",
+    "scorer.verdictSolid": "稳健 README —— 完成 {n} 项高收益修复即可提分。",
+    "scorer.verdictNeedsWork": "仍需打磨 —— 优先处理前 {n} 项修复建议。",
+    "scorer.verdictLeak": "检测到安全问题 —— 请立即移除泄露的凭证前缀。",
+    "scorer.verdictCapped": "得分已封顶 —— 处理被标记的信任问题即可解锁完整分数。",
+    "scorer.expandAll": "全部展开",
+    "scorer.collapseAll": "全部收起",
+    "scorer.allPassedTitle": "全部检查通过",
+    "scorer.allPassedBody": "该 README 获得 {score}/100 分 —— 一键分享评分卡。",
     "scorer.dim.first_screen": "首屏转化力",
     "scorer.dim.visual_craft": "深浅色与视觉工艺",
     "scorer.dim.camo_media": "Camo 与媒体规范",
@@ -1509,6 +1587,11 @@ const state = {
     lightSvg: "",
     requestId: 0,
     status: null,
+    stage: null,
+    compareMode: false,
+    compareRequestId: 0,
+    compare: null,
+    openDims: new Set(),
   },
 };
 
@@ -1578,6 +1661,14 @@ function applyLanguage(lang) {
   renderPillStage();
   renderTemplatesGallery();
   renderScorerStage();
+  const runBtn = document.getElementById("scorer-run");
+  if (runBtn && runBtn.getAttribute("aria-busy") === "true") {
+    runBtn.textContent = t("scorer.scoring");
+  }
+  const compareBtn = document.getElementById("scorer-compare-run");
+  if (compareBtn && compareBtn.getAttribute("aria-busy") === "true") {
+    compareBtn.textContent = t("scorer.comparing");
+  }
 }
 
 /* ─── Accessible Tablist (modern-web-guidance pattern) ─── */
@@ -4127,13 +4218,18 @@ function scorerFindRootPath(treePaths, filename) {
   return null;
 }
 
-async function scorerFetchSnapshot(slug, token) {
+async function scorerFetchSnapshot(slug, token, onStage) {
+  const notifyStage = (stage) => {
+    if (typeof onStage === "function") onStage(stage);
+  };
   const headers = { Accept: "application/vnd.github+json" };
   if (token) headers.Authorization = `Bearer ${token}`;
 
+  notifyStage("meta");
   const meta = await scorerFetchJson(`${SCORER_API_BASE}/repos/${slug}`, headers);
   if (!meta || typeof meta !== "object" || Array.isArray(meta)) throw scorerError("unknown");
   const branch = scorerValidateBranch(meta.default_branch || "main");
+  notifyStage("tree");
 
   const treePaths = new Set();
   const treeDirs = new Set();
@@ -4198,6 +4294,7 @@ async function scorerFetchSnapshot(slug, token) {
     }
   }
 
+  notifyStage("audit");
   const referencedSvgs = new Set();
   for (const rm of readmes) {
     const { local } = scorerExtractRefs(rm.text);
@@ -4353,6 +4450,127 @@ function scorerShareLink(report) {
   return `${SCORER_SHARE_BASE}?tab=score&repo=${slug}`;
 }
 
+function scorerFormatStars(count) {
+  if (typeof count !== "number" || !Number.isFinite(count) || count < 0) return "";
+  if (count < 1000) return String(Math.trunc(count));
+  if (count < 1000000) {
+    const k = Math.round((count / 1000) * 10) / 10;
+    return `${String(k).replace(/\.0$/, "")}k`;
+  }
+  const m = Math.round((count / 1000000) * 10) / 10;
+  return `${String(m).replace(/\.0$/, "")}M`;
+}
+
+function scorerAttachSnapshotMeta(report, snapshot, slug) {
+  report.slug = slug;
+  report.stars = typeof snapshot.stars === "number" ? snapshot.stars : null;
+  report.license = snapshot.license || null;
+  report.branch = snapshot.branch || null;
+  report.htmlUrl = snapshot.htmlUrl || `https://github.com/${slug}`;
+  if (!report.repo) report.repo = snapshot.repo || slug;
+  if (!report.name) report.name = snapshot.name || slug.split("/")[1] || slug;
+  return report;
+}
+
+function scorerCompareDeltaText(delta) {
+  const value = scorerInt(delta);
+  if (value > 0) return `+${value}`;
+  return String(value);
+}
+
+function scorerCompareReports(reportA, reportB) {
+  const scoreA = scorerInt(reportA.score);
+  const scoreB = scorerInt(reportB.score);
+  const delta = scoreA - scoreB;
+  const winner = delta > 0 ? "a" : delta < 0 ? "b" : "tie";
+  const wrapSide = (report, score) => {
+    const grade = String(report.grade || scorerGradeForScore(score));
+    return {
+      repo: String(report.repo || report.slug || report.target || "Repository"),
+      slug: String(report.slug || report.target || report.repo || ""),
+      score,
+      grade,
+      color: normalizeHex(report.grade_color, scorerColorForGrade(grade)),
+    };
+  };
+  const dimsA = Array.isArray(reportA.dimensions) ? reportA.dimensions : [];
+  const dimsB = Array.isArray(reportB.dimensions) ? reportB.dimensions : [];
+  const mapB = new Map(dimsB.map((d) => [String(d.id || d.label || ""), d]));
+  const seen = new Set();
+  const rows = [];
+  const pushRow = (dimA, dimB) => {
+    const aScore = dimA ? scorerInt(dimA.score) : 0;
+    const aMax = Math.max(1, dimA ? scorerInt(dimA.max) : 1);
+    const bScore = dimB ? scorerInt(dimB.score) : 0;
+    const bMax = Math.max(1, dimB ? scorerInt(dimB.max) : 1);
+    const ratioA = aScore / aMax;
+    const ratioB = bScore / bMax;
+    let rowWinner = "tie";
+    if (Math.abs(ratioA - ratioB) > 1e-9) rowWinner = ratioA > ratioB ? "a" : "b";
+    rows.push({
+      id: String((dimA && dimA.id) || (dimB && dimB.id) || ""),
+      label: String((dimA && dimA.label) || (dimB && dimB.label) || ""),
+      aScore,
+      aMax,
+      bScore,
+      bMax,
+      ratioA,
+      ratioB,
+      winner: rowWinner,
+    });
+  };
+  for (const dim of dimsA) {
+    const key = String(dim.id || dim.label || "");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    pushRow(dim, mapB.get(key) || null);
+  }
+  for (const dim of dimsB) {
+    const key = String(dim.id || dim.label || "");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    pushRow(null, dim);
+  }
+  return {
+    a: wrapSide(reportA, scoreA),
+    b: wrapSide(reportB, scoreB),
+    scoreA,
+    scoreB,
+    delta,
+    winner,
+    rows,
+  };
+}
+
+function scorerBuildCompareMarkdown(cmp) {
+  const a = cmp.a;
+  const b = cmp.b;
+  const deltaTxt = scorerCompareDeltaText(cmp.delta);
+  const leader = cmp.winner === "a" ? a.repo : cmp.winner === "b" ? b.repo : "Tie";
+  const lines = [
+    `## README Health Head-to-Head — \`${a.repo}\` vs \`${b.repo}\``,
+    "",
+    `| | A · \`${a.repo}\` | B · \`${b.repo}\` |`,
+    "| :--- | :---: | :---: |",
+    `| **Score** | **${a.score}/100** (Grade **${a.grade}**) | **${b.score}/100** (Grade **${b.grade}**) |`,
+    `| **Delta (A − B)** | **${deltaTxt}** | Winner: **${leader}** |`,
+    "",
+    "### Dimension Breakdown",
+    "",
+    "| Dimension | A | B | Winner |",
+    "| :--- | :---: | :---: | :--- |",
+  ];
+  for (const row of cmp.rows) {
+    const win = row.winner === "a" ? "A" : row.winner === "b" ? "B" : "Tie";
+    lines.push(`| ${row.label || row.id} | ${row.aScore}/${row.aMax} | ${row.bScore}/${row.bMax} | ${win} |`);
+  }
+  lines.push("");
+  lines.push(
+    `<sub>Scored by [readme-craft](${SCORER_SHARE_BASE}?tab=score&repo=${encodeURIComponent(a.slug || a.repo)}&compare=${encodeURIComponent(b.slug || b.repo)})</sub>`
+  );
+  return lines.join("\n");
+}
+
 function scorerBuildPrMarkdown(report) {
   const score = scorerInt(report.score);
   const grade = String(report.grade || scorerGradeForScore(score));
@@ -4409,9 +4627,320 @@ function scorerRenderStatus() {
   el.className = `scorer-status${st.kind ? ` is-${st.kind}` : ""}`;
 }
 
+function scorerRenderProgress() {
+  const box = document.getElementById("scorer-progress");
+  if (!box) return;
+  const st = state.scorer.status;
+  const loading = Boolean(st && st.kind === "loading");
+  box.hidden = !loading;
+  if (!loading) return;
+  const stages = ["meta", "tree", "audit"];
+  const keys = {
+    meta: "scorer.stageMeta",
+    tree: "scorer.stageTree",
+    audit: "scorer.stageAudit",
+  };
+  const active = stages.includes(state.scorer.stage) ? state.scorer.stage : "meta";
+  const activeIdx = stages.indexOf(active);
+  box.querySelectorAll("[data-stage]").forEach((el) => {
+    const key = el.getAttribute("data-stage");
+    const idx = stages.indexOf(key);
+    if (idx < 0) return;
+    el.textContent = t(keys[key]);
+    el.className = `hero-step${idx === activeIdx ? " is-active" : ""}${idx < activeIdx ? " is-done" : ""}`;
+    if (idx === activeIdx) el.setAttribute("aria-current", "step");
+    else el.removeAttribute("aria-current");
+  });
+}
+
 function scorerSetStatus(kind, key, vars = {}) {
   state.scorer.status = { kind, key, vars };
+  if (kind !== "loading") state.scorer.stage = null;
   scorerRenderStatus();
+  scorerRenderProgress();
+}
+
+function scorerSetStage(stage) {
+  const keys = {
+    meta: "scorer.stageMeta",
+    tree: "scorer.stageTree",
+    audit: "scorer.stageAudit",
+  };
+  state.scorer.stage = stage;
+  state.scorer.status = { kind: "loading", key: keys[stage] || "scorer.statusScoring", vars: {} };
+  scorerRenderStatus();
+  scorerRenderProgress();
+}
+
+function scorerVerdictKey(report) {
+  const score = scorerInt(report.score);
+  if (report.score_cap === 50) return "scorer.verdictLeak";
+  if (report.score_cap != null) return "scorer.verdictCapped";
+  if (score >= 95) return "scorer.verdictFlagship";
+  if (score >= 90) return "scorer.verdictStrong";
+  if (score >= 78) return "scorer.verdictSolid";
+  return "scorer.verdictNeedsWork";
+}
+
+function scorerSetMetaPill(id, text) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (text) {
+    el.textContent = text;
+    el.hidden = false;
+  } else {
+    el.textContent = "";
+    el.hidden = true;
+  }
+}
+
+function scorerRenderHero(report) {
+  const hero = document.getElementById("scorer-hero");
+  if (!hero) return;
+  if (!report) {
+    hero.hidden = true;
+    return;
+  }
+  hero.hidden = false;
+  const score = scorerClamp(scorerInt(report.score), 0, 100);
+  const grade = String(report.grade || scorerGradeForScore(score));
+  const gradeColor = normalizeHex(report.grade_color, scorerColorForGrade(grade));
+  hero.style.setProperty("--grade-color", gradeColor);
+  const ring = document.getElementById("scorer-hero-ring");
+  if (ring) {
+    ring.style.setProperty("--pct", String(score));
+    ring.style.setProperty("--ring-color", gradeColor);
+    ring.setAttribute("aria-label", tf("scorer.heroRingLabel", { score, grade }));
+  }
+  const scoreEl = document.getElementById("scorer-hero-score");
+  if (scoreEl) scoreEl.textContent = String(score);
+  const gradeEl = document.getElementById("scorer-hero-grade");
+  if (gradeEl) gradeEl.textContent = `${t("scorer.gradePrefix")} ${grade}`;
+  const slug =
+    scorerParseSlug(report.slug || report.target || "") ||
+    scorerParseSlug(report.repo || "") ||
+    SCORER_DEFAULT_REPO;
+  const repoEl = document.getElementById("scorer-hero-repo");
+  if (repoEl) {
+    repoEl.textContent = String(report.repo || slug);
+    repoEl.setAttribute("href", `https://github.com/${slug}`);
+    repoEl.setAttribute("target", "_blank");
+    repoEl.setAttribute("rel", "noopener noreferrer");
+  }
+  const modeEl = document.getElementById("scorer-hero-mode");
+  if (modeEl) {
+    const live = !report.demo;
+    modeEl.textContent = t(live ? "scorer.modeLive" : "scorer.modePreview");
+    modeEl.className = `hero-mode-pill ${live ? "is-live" : "is-preview"}`;
+  }
+  const verdictEl = document.getElementById("scorer-hero-verdict");
+  if (verdictEl) {
+    const recCount = Array.isArray(report.recommendations) ? report.recommendations.length : 0;
+    verdictEl.textContent = tf(scorerVerdictKey(report), { n: recCount });
+  }
+  const starsText = scorerFormatStars(report.stars);
+  scorerSetMetaPill("scorer-meta-stars", starsText ? tf("scorer.metaStars", { n: starsText }) : "");
+  scorerSetMetaPill(
+    "scorer-meta-license",
+    report.license ? tf("scorer.metaLicense", { license: report.license }) : ""
+  );
+  scorerSetMetaPill(
+    "scorer-meta-branch",
+    report.branch ? tf("scorer.metaBranch", { branch: report.branch }) : ""
+  );
+  const ls = report.lint_summary || {};
+  const readmeCount = Array.isArray(ls.files_checked) ? ls.files_checked.length : null;
+  scorerSetMetaPill(
+    "scorer-meta-readmes",
+    readmeCount !== null ? tf("scorer.metaReadmes", { n: readmeCount }) : ""
+  );
+  const svgCount =
+    typeof ls.svgs_audited === "number" && Number.isFinite(ls.svgs_audited) ? ls.svgs_audited : null;
+  scorerSetMetaPill("scorer-meta-svgs", svgCount !== null ? tf("scorer.metaSvgs", { n: svgCount }) : "");
+  scorerRenderProgress();
+}
+
+function scorerBuildCompareSide(side, info) {
+  const el = document.createElement("div");
+  el.className = `compare-side compare-side-${side}`;
+  const kicker = document.createElement("span");
+  kicker.className = "compare-side-kicker";
+  kicker.textContent = t(side === "a" ? "scorer.compareSideA" : "scorer.compareSideB");
+  const slug = scorerParseSlug(info.slug || info.repo || "");
+  let repoEl;
+  if (slug) {
+    repoEl = document.createElement("a");
+    repoEl.className = "compare-side-repo";
+    repoEl.href = `https://github.com/${slug}`;
+    repoEl.target = "_blank";
+    repoEl.rel = "noopener noreferrer";
+    repoEl.textContent = info.repo;
+  } else {
+    repoEl = document.createElement("span");
+    repoEl.className = "compare-side-repo";
+    repoEl.textContent = info.repo;
+  }
+  const top = document.createElement("div");
+  top.className = "compare-side-top";
+  const grade = document.createElement("span");
+  grade.className = "compare-grade";
+  grade.style.setProperty("--grade-color", info.color);
+  grade.textContent = `${t("scorer.gradePrefix")} ${info.grade}`;
+  const score = document.createElement("span");
+  score.className = "compare-side-score";
+  score.textContent = `${info.score}/100`;
+  top.append(grade, score);
+  el.append(kicker, repoEl, top);
+  return el;
+}
+
+function scorerBuildCompareDelta(cmp) {
+  const wrap = document.createElement("div");
+  wrap.className = "compare-delta";
+  const deltaTxt = scorerCompareDeltaText(cmp.delta);
+  const pill = document.createElement("span");
+  pill.className = `compare-delta-pill ${cmp.winner === "a" ? "is-a" : cmp.winner === "b" ? "is-b" : "is-tie"}`;
+  pill.textContent = deltaTxt;
+  pill.setAttribute("aria-label", tf("scorer.compareDeltaLabel", { delta: deltaTxt }));
+  const caption = document.createElement("span");
+  caption.className = "compare-delta-caption";
+  caption.textContent = t("scorer.compareDeltaCaption");
+  const leader = document.createElement("span");
+  leader.className = "compare-delta-text";
+  leader.textContent =
+    cmp.winner === "tie"
+      ? t("scorer.compareTie")
+      : cmp.winner === "a"
+        ? tf("scorer.compareWinnerA", { repo: cmp.a.repo })
+        : tf("scorer.compareWinnerB", { repo: cmp.b.repo });
+  wrap.append(pill, caption, leader);
+  return wrap;
+}
+
+function scorerBuildCompareCell(row, side) {
+  const td = document.createElement("td");
+  const score = side === "a" ? row.aScore : row.bScore;
+  const max = side === "a" ? row.aMax : row.bMax;
+  const ratio = scorerClamp(side === "a" ? row.ratioA : row.ratioB, 0, 1);
+  const isWin = row.winner === side;
+  td.className = `compare-cell compare-col-score${isWin ? " is-win" : ""}`;
+  const scoreEl = document.createElement("span");
+  scoreEl.className = "compare-cell-score";
+  scoreEl.textContent = `${score}/${max}`;
+  const bar = document.createElement("span");
+  bar.className = "compare-cell-bar";
+  const fill = document.createElement("span");
+  fill.className = `compare-cell-fill tone-${scorerToneForRatio(ratio)}`;
+  fill.style.width = `${Math.round(ratio * 100)}%`;
+  bar.appendChild(fill);
+  td.append(scoreEl, bar);
+  if (isWin) {
+    const flag = document.createElement("span");
+    flag.className = "compare-win-flag";
+    flag.textContent = side === "a" ? "A" : "B";
+    flag.setAttribute("aria-label", t("scorer.compareWinLabel"));
+    td.appendChild(flag);
+  }
+  return td;
+}
+
+function scorerRenderCompare() {
+  const card = document.getElementById("scorer-compare-card");
+  if (!card) return;
+  const cmp = state.scorer.compare;
+  const sub = document.getElementById("scorer-compare-sub");
+  const summary = document.getElementById("scorer-compare-summary");
+  const thead = document.getElementById("scorer-compare-thead");
+  const tbody = document.getElementById("scorer-compare-tbody");
+  if (!cmp) {
+    card.hidden = true;
+    if (sub) sub.textContent = "";
+    if (summary) summary.textContent = "";
+    if (thead) thead.textContent = "";
+    if (tbody) tbody.textContent = "";
+    return;
+  }
+  card.hidden = false;
+  if (sub) sub.textContent = t("scorer.compareSubtitle");
+  if (summary) {
+    summary.textContent = "";
+    summary.append(
+      scorerBuildCompareSide("a", cmp.a),
+      scorerBuildCompareDelta(cmp),
+      scorerBuildCompareSide("b", cmp.b)
+    );
+  }
+  if (thead) {
+    thead.textContent = "";
+    const tr = document.createElement("tr");
+    const cols = [
+      t("scorer.compareDimension"),
+      `${t("scorer.compareSideA")} · ${cmp.a.repo}`,
+      `${t("scorer.compareSideB")} · ${cmp.b.repo}`,
+    ];
+    cols.forEach((txt, idx) => {
+      const th = document.createElement("th");
+      th.scope = "col";
+      th.textContent = txt;
+      if (idx > 0) th.className = "compare-col-score";
+      tr.appendChild(th);
+    });
+    thead.appendChild(tr);
+  }
+  if (tbody) {
+    tbody.textContent = "";
+    for (const row of cmp.rows) {
+      const tr = document.createElement("tr");
+      tr.className = row.winner === "a" ? "is-winner-a" : row.winner === "b" ? "is-winner-b" : "is-tie";
+      const th = document.createElement("th");
+      th.scope = "row";
+      th.className = "compare-dim";
+      th.textContent = scorerDimLabel({ id: row.id, label: row.label });
+      tr.append(th, scorerBuildCompareCell(row, "a"), scorerBuildCompareCell(row, "b"));
+      tbody.appendChild(tr);
+    }
+  }
+}
+
+function scorerDimsAllOpen() {
+  const report = state.scorer.report;
+  const dims = report && Array.isArray(report.dimensions) ? report.dimensions : [];
+  return dims.length > 0 && dims.every((d) => state.scorer.openDims.has(String(d.id || "")));
+}
+
+function scorerUpdateDimsToggle() {
+  const btn = document.getElementById("scorer-dims-toggle");
+  if (!btn) return;
+  const allOpen = scorerDimsAllOpen();
+  btn.textContent = t(allOpen ? "scorer.collapseAll" : "scorer.expandAll");
+  btn.setAttribute("aria-pressed", allOpen ? "true" : "false");
+}
+
+function scorerSyncSamples() {
+  const samples = document.getElementById("scorer-samples");
+  if (!samples) return;
+  const active = String(state.scorer.slug || "").toLowerCase();
+  samples.querySelectorAll("[data-repo]").forEach((btn) => {
+    const repo = String(btn.getAttribute("data-repo") || "").toLowerCase();
+    const isActive = Boolean(active && repo === active);
+    btn.classList.toggle("is-active", isActive);
+    btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+  });
+}
+
+function scorerSetCompareMode(enabled) {
+  state.scorer.compareMode = Boolean(enabled);
+  const toggle = document.getElementById("scorer-compare-toggle");
+  const fields = document.getElementById("scorer-compare-fields");
+  if (toggle) {
+    toggle.classList.toggle("is-active", state.scorer.compareMode);
+    toggle.setAttribute("aria-pressed", state.scorer.compareMode ? "true" : "false");
+  }
+  if (fields) fields.hidden = !state.scorer.compareMode;
+  if (!state.scorer.compareMode && state.scorer.compare) {
+    state.scorer.compare = null;
+    scorerRenderCompare();
+  }
 }
 
 function scorerToneForRatio(ratio) {
@@ -4424,7 +4953,11 @@ function scorerToneForRatio(ratio) {
 function renderScorerStage() {
   const report = state.scorer.report;
   if (!report) {
+    scorerRenderHero(null);
+    scorerRenderCompare();
     scorerRenderStatus();
+    scorerRenderProgress();
+    scorerUpdateDimsToggle();
     return;
   }
   const darkSvg = scorerRenderScoreCardSvg(report, "dark");
@@ -4444,6 +4977,10 @@ function renderScorerStage() {
 
   const repoInput = document.getElementById("scorer-repo-input");
   if (repoInput) repoInput.placeholder = t("scorer.repoPlaceholder");
+  const repoBInput = document.getElementById("scorer-repo-b-input");
+  if (repoBInput) repoBInput.placeholder = t("scorer.repoPlaceholder");
+
+  scorerRenderHero(report);
 
   const totalPill = document.getElementById("scorer-total-pill");
   if (totalPill) totalPill.textContent = `${scorerInt(report.score)}/100 · ${t("scorer.gradePrefix")} ${report.grade}`;
@@ -4452,24 +4989,39 @@ function renderScorerStage() {
   if (dimsWrap) {
     dimsWrap.textContent = "";
     (report.dimensions || []).forEach((dim) => {
+      const dimId = String(dim.id || "");
       const dScore = scorerInt(dim.score);
       const dMax = Math.max(1, scorerInt(dim.max));
       const ratio = scorerClamp(dScore / dMax, 0, 1);
       const labelText = scorerDimLabel(dim);
 
-      const row = document.createElement("div");
-      row.className = "dim-row";
-      const head = document.createElement("div");
-      head.className = "dim-head";
+      const details = document.createElement("details");
+      details.className = "dim-detail";
+      details.setAttribute("data-dim", dimId);
+      if (dimId && state.scorer.openDims.has(dimId)) details.open = true;
+      details.addEventListener("toggle", () => {
+        if (!dimId) return;
+        if (details.open) state.scorer.openDims.add(dimId);
+        else state.scorer.openDims.delete(dimId);
+        scorerUpdateDimsToggle();
+      });
+
+      const summary = document.createElement("summary");
+      summary.className = "dim-summary";
+      const head = document.createElement("span");
+      head.className = "dim-summary-top";
       const label = document.createElement("span");
       label.className = "dim-label";
       label.textContent = labelText;
       const val = document.createElement("span");
       val.className = "dim-score";
       val.textContent = `${dScore}/${dMax}`;
-      head.append(label, val);
+      const chevron = document.createElement("span");
+      chevron.className = "dim-chevron";
+      chevron.setAttribute("aria-hidden", "true");
+      head.append(label, val, chevron);
 
-      const track = document.createElement("div");
+      const track = document.createElement("span");
       track.className = "dim-bar";
       track.setAttribute("role", "progressbar");
       track.setAttribute("aria-label", labelText);
@@ -4480,11 +5032,43 @@ function renderScorerStage() {
       fill.className = `dim-fill tone-${scorerToneForRatio(ratio)}`;
       fill.style.width = `${Math.round(ratio * 100)}%`;
       track.appendChild(fill);
+      summary.append(head, track);
+      details.appendChild(summary);
 
-      row.append(head, track);
-      dimsWrap.appendChild(row);
+      const checks = Array.isArray(dim.checks) ? dim.checks : [];
+      if (checks.length) {
+        const checkList = document.createElement("ul");
+        checkList.className = "dim-checks";
+        checks.forEach((check) => {
+          const earned = scorerInt(check.earned);
+          const max = Math.max(1, scorerInt(check.max));
+          const status = check.passed === true || earned >= max ? "pass" : earned > 0 ? "partial" : "miss";
+          const item = document.createElement("li");
+          item.className = "dim-check";
+          const dot = document.createElement("span");
+          dot.className = `check-dot ${status}`;
+          dot.setAttribute("aria-hidden", "true");
+          const main = document.createElement("span");
+          main.className = "check-main";
+          const checkLabel = document.createElement("span");
+          checkLabel.className = "check-label";
+          checkLabel.textContent = String(check.label || check.id || "");
+          const checkDetail = document.createElement("span");
+          checkDetail.className = "check-detail";
+          checkDetail.textContent = String(check.detail || "");
+          main.append(checkLabel, checkDetail);
+          const points = document.createElement("span");
+          points.className = "check-points";
+          points.textContent = `${earned}/${max}`;
+          item.append(dot, main, points);
+          checkList.appendChild(item);
+        });
+        details.appendChild(checkList);
+      }
+      dimsWrap.appendChild(details);
     });
   }
+  scorerUpdateDimsToggle();
 
   const fixesList = document.getElementById("scorer-fixes");
   const fixesCount = document.getElementById("scorer-fixes-count");
@@ -4494,8 +5078,18 @@ function renderScorerStage() {
     if (fixesCount) fixesCount.textContent = tf("scorer.fixesCount", { n: recs.length });
     if (!recs.length) {
       const empty = document.createElement("li");
-      empty.className = "fix-empty";
-      empty.textContent = t("scorer.noFixes");
+      empty.className = "fix-empty-card";
+      const title = document.createElement("p");
+      title.className = "fix-empty-title";
+      title.textContent = t("scorer.allPassedTitle");
+      const body = document.createElement("p");
+      body.className = "fix-empty-body";
+      body.textContent = tf("scorer.allPassedBody", { score: scorerInt(report.score) });
+      const shareBtn = document.createElement("button");
+      shareBtn.type = "button";
+      shareBtn.className = "btn btn-primary fix-share-btn";
+      shareBtn.textContent = t("scorer.copyLink");
+      empty.append(title, body, shareBtn);
       fixesList.appendChild(empty);
     } else {
       recs.slice(0, 5).forEach((rec) => {
@@ -4513,10 +5107,19 @@ function renderScorerStage() {
         const summary = document.createElement("p");
         summary.className = "fix-summary";
         summary.textContent = String(rec.summary || "");
+        const cmdRow = document.createElement("div");
+        cmdRow.className = "fix-cmd-row";
         const cmd = document.createElement("code");
         cmd.className = "fix-cmd";
-        cmd.textContent = String(rec.command || "");
-        li.append(top, summary, cmd);
+        const commandText = String(rec.command || "");
+        cmd.textContent = commandText;
+        const copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.className = "mini-chip fix-copy-btn";
+        copyBtn.textContent = t("scorer.copyCmd");
+        copyBtn.setAttribute("data-command", commandText);
+        cmdRow.append(cmd, copyBtn);
+        li.append(top, summary, cmdRow);
         fixesList.appendChild(li);
       });
     }
@@ -4524,7 +5127,10 @@ function renderScorerStage() {
 
   const cliCode = document.getElementById("scorer-cli-code");
   if (cliCode) cliCode.textContent = scorerBuildCli(report);
+  scorerSyncSamples();
+  scorerRenderCompare();
   scorerRenderStatus();
+  scorerRenderProgress();
 }
 
 function scorerErrorMessageKey(err) {
@@ -4549,6 +5155,13 @@ async function runScorer(explicitRepo) {
   const runBtn = document.getElementById("scorer-run");
   const requestId = state.scorer.requestId + 1;
   state.scorer.requestId = requestId;
+  state.scorer.compareRequestId += 1;
+  const staleCompareBtn = document.getElementById("scorer-compare-run");
+  if (staleCompareBtn) {
+    staleCompareBtn.disabled = false;
+    staleCompareBtn.textContent = t("scorer.compareRun");
+    staleCompareBtn.removeAttribute("aria-busy");
+  }
   let slugForError = state.scorer.slug || SCORER_DEFAULT_REPO;
   try {
     const input = document.getElementById("scorer-repo-input");
@@ -4568,15 +5181,21 @@ async function runScorer(explicitRepo) {
       runBtn.textContent = t("scorer.scoring");
       runBtn.setAttribute("aria-busy", "true");
     }
-    scorerSetStatus("loading", "scorer.statusScoring", { repo: slug });
+    scorerSetStage("meta");
 
-    const snapshot = await scorerFetchSnapshot(slug, token);
+    const snapshot = await scorerFetchSnapshot(slug, token, (stage) => {
+      if (requestId !== state.scorer.requestId) return;
+      if (stage === "meta" || stage === "tree" || stage === "audit") scorerSetStage(stage);
+    });
+    if (requestId !== state.scorer.requestId) return;
+    scorerSetStage("audit");
     const report = scorerScoreSnapshot(snapshot);
     if (requestId !== state.scorer.requestId) return;
 
-    report.slug = slug;
+    scorerAttachSnapshotMeta(report, snapshot, slug);
     state.scorer.report = report;
     state.scorer.slug = slug;
+    state.scorer.compare = null;
     const capKey = report.score_cap === 50 ? "scorer.capSecret" : report.score_cap === 74 ? "scorer.capPath" : null;
     const readmeCount =
       report.lint_summary && Array.isArray(report.lint_summary.files_checked)
@@ -4589,15 +5208,20 @@ async function runScorer(explicitRepo) {
       capKey,
       cap: report.score_cap,
     };
+    state.scorer.stage = null;
     renderScorerStage();
   } catch (err) {
     if (requestId !== state.scorer.requestId) return;
     scorerSetStatus("error", scorerErrorMessageKey(err), scorerErrorVars(err, slugForError));
   } finally {
-    if (requestId === state.scorer.requestId && runBtn) {
-      runBtn.disabled = false;
-      runBtn.textContent = t("scorer.run");
-      runBtn.removeAttribute("aria-busy");
+    if (requestId === state.scorer.requestId) {
+      if (runBtn) {
+        runBtn.disabled = false;
+        runBtn.textContent = t("scorer.run");
+        runBtn.removeAttribute("aria-busy");
+      }
+      state.scorer.stage = null;
+      scorerRenderProgress();
     }
   }
 }
@@ -4614,6 +5238,112 @@ function scorerTriggerRun(repo) {
   });
 }
 
+async function runScorerCompare(explicitA, explicitB) {
+  const compareBtn = document.getElementById("scorer-compare-run");
+  const requestId = state.scorer.compareRequestId + 1;
+  state.scorer.compareRequestId = requestId;
+  state.scorer.requestId += 1;
+  const staleRunBtn = document.getElementById("scorer-run");
+  if (staleRunBtn) {
+    staleRunBtn.disabled = false;
+    staleRunBtn.textContent = t("scorer.run");
+    staleRunBtn.removeAttribute("aria-busy");
+  }
+  let failingSlug = state.scorer.slug || SCORER_DEFAULT_REPO;
+  try {
+    const inputA = document.getElementById("scorer-repo-input");
+    const inputB = document.getElementById("scorer-repo-b-input");
+    const rawA = explicitA != null ? explicitA : inputA ? inputA.value : "";
+    const rawB = explicitB != null ? explicitB : inputB ? inputB.value : "";
+    const slugA = scorerParseSlug(rawA);
+    const slugB = scorerParseSlug(rawB);
+    if (!slugA || !slugB) {
+      scorerSetStatus("error", "scorer.errInvalid");
+      return;
+    }
+    if (inputA) inputA.value = slugA;
+    if (inputB) inputB.value = slugB;
+    const tokenInput = document.getElementById("scorer-token-input");
+    const token = tokenInput ? tokenInput.value.trim() : "";
+
+    if (compareBtn) {
+      compareBtn.disabled = true;
+      compareBtn.textContent = t("scorer.comparing");
+      compareBtn.setAttribute("aria-busy", "true");
+    }
+    state.scorer.compare = null;
+    scorerRenderCompare();
+
+    failingSlug = slugA;
+    scorerSetStage("meta");
+    const snapA = await scorerFetchSnapshot(slugA, token, (stage) => {
+      if (requestId !== state.scorer.compareRequestId) return;
+      if (stage === "meta" || stage === "tree" || stage === "audit") scorerSetStage(stage);
+    });
+    if (requestId !== state.scorer.compareRequestId) return;
+    scorerSetStage("audit");
+    const reportA = scorerScoreSnapshot(snapA);
+    if (requestId !== state.scorer.compareRequestId) return;
+    scorerAttachSnapshotMeta(reportA, snapA, slugA);
+
+    failingSlug = slugB;
+    scorerSetStage("meta");
+    const snapB = await scorerFetchSnapshot(slugB, token, (stage) => {
+      if (requestId !== state.scorer.compareRequestId) return;
+      if (stage === "meta" || stage === "tree" || stage === "audit") scorerSetStage(stage);
+    });
+    if (requestId !== state.scorer.compareRequestId) return;
+    scorerSetStage("audit");
+    const reportB = scorerScoreSnapshot(snapB);
+    if (requestId !== state.scorer.compareRequestId) return;
+    scorerAttachSnapshotMeta(reportB, snapB, slugB);
+
+    const cmp = scorerCompareReports(reportA, reportB);
+    if (state.scorer.compareMode) state.scorer.compare = cmp;
+    state.scorer.report = reportA;
+    state.scorer.slug = slugA;
+    const deltaTxt = scorerCompareDeltaText(cmp.delta);
+    state.scorer.status = {
+      kind: "ok",
+      key: "scorer.statusCompared",
+      vars: {
+        a: cmp.a.repo,
+        b: cmp.b.repo,
+        scoreA: cmp.scoreA,
+        scoreB: cmp.scoreB,
+        delta: deltaTxt,
+      },
+    };
+    state.scorer.stage = null;
+    renderScorerStage();
+  } catch (err) {
+    if (requestId !== state.scorer.compareRequestId) return;
+    scorerSetStatus("error", scorerErrorMessageKey(err), scorerErrorVars(err, failingSlug));
+  } finally {
+    if (requestId === state.scorer.compareRequestId) {
+      if (compareBtn) {
+        compareBtn.disabled = false;
+        compareBtn.textContent = t("scorer.compareRun");
+        compareBtn.removeAttribute("aria-busy");
+      }
+      state.scorer.stage = null;
+      scorerRenderProgress();
+    }
+  }
+}
+
+function scorerTriggerCompare(explicitA, explicitB) {
+  runScorerCompare(explicitA, explicitB).catch(() => {
+    scorerSetStatus("error", "scorer.errUnknown", { repo: state.scorer.slug || SCORER_DEFAULT_REPO });
+    const compareBtn = document.getElementById("scorer-compare-run");
+    if (compareBtn) {
+      compareBtn.disabled = false;
+      compareBtn.textContent = t("scorer.compareRun");
+      compareBtn.removeAttribute("aria-busy");
+    }
+  });
+}
+
 function scorerDownloadStem() {
   return String(state.scorer.slug || SCORER_DEFAULT_REPO).replace(/[^A-Za-z0-9_.-]+/g, "-");
 }
@@ -4622,10 +5352,16 @@ function initScorerTab() {
   state.scorer.report = scorerDemoReport();
   state.scorer.slug = SCORER_DEFAULT_REPO;
   state.scorer.status = { kind: "demo", key: "scorer.statusDemo", vars: { repo: SCORER_DEFAULT_REPO } };
+  state.scorer.openDims = new Set();
 
   const input = document.getElementById("scorer-repo-input");
+  const inputB = document.getElementById("scorer-repo-b-input");
   const runBtn = document.getElementById("scorer-run");
+  const compareToggle = document.getElementById("scorer-compare-toggle");
+  const compareRun = document.getElementById("scorer-compare-run");
   const samples = document.getElementById("scorer-samples");
+  const fixesList = document.getElementById("scorer-fixes");
+  const dimsToggle = document.getElementById("scorer-dims-toggle");
   if (input) {
     if (!input.value.trim()) input.value = SCORER_DEFAULT_REPO;
     input.addEventListener("keydown", (e) => {
@@ -4635,8 +5371,25 @@ function initScorerTab() {
       }
     });
   }
+  if (inputB) {
+    if (!inputB.value.trim()) inputB.value = "astral-sh/uv";
+    inputB.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        if (state.scorer.compareMode) scorerTriggerCompare();
+      }
+    });
+  }
   if (runBtn) {
     runBtn.addEventListener("click", () => scorerTriggerRun());
+  }
+  if (compareToggle) {
+    compareToggle.addEventListener("click", () => {
+      scorerSetCompareMode(!state.scorer.compareMode);
+    });
+  }
+  if (compareRun) {
+    compareRun.addEventListener("click", () => scorerTriggerCompare());
   }
   if (samples) {
     samples.addEventListener("click", (e) => {
@@ -4645,6 +5398,43 @@ function initScorerTab() {
       const repo = btn.getAttribute("data-repo") || "";
       if (input) input.value = repo;
       scorerTriggerRun(repo);
+    });
+  }
+  if (dimsToggle) {
+    dimsToggle.addEventListener("click", () => {
+      const report = state.scorer.report;
+      const dims = report && Array.isArray(report.dimensions) ? report.dimensions : [];
+      if (!dims.length) return;
+      const expand = !scorerDimsAllOpen();
+      dims.forEach((dim) => {
+        const dimId = String(dim.id || "");
+        if (!dimId) return;
+        if (expand) state.scorer.openDims.add(dimId);
+        else state.scorer.openDims.delete(dimId);
+      });
+      const wrap = document.getElementById("scorer-dimensions");
+      if (wrap) {
+        wrap.querySelectorAll("details.dim-detail").forEach((el) => {
+          el.open = expand;
+        });
+      }
+      scorerUpdateDimsToggle();
+    });
+  }
+  if (fixesList) {
+    fixesList.addEventListener("click", (e) => {
+      const target = e.target && typeof e.target.closest === "function" ? e.target : null;
+      if (!target) return;
+      const copyBtn = target.closest(".fix-copy-btn");
+      if (copyBtn) {
+        const commandText = copyBtn.getAttribute("data-command") || "";
+        if (commandText) copyText(commandText, t("toast.copied"));
+        return;
+      }
+      const shareBtn = target.closest(".fix-share-btn");
+      if (shareBtn && state.scorer.report) {
+        copyText(scorerShareLink(state.scorer.report), t("toast.copied"));
+      }
     });
   }
 
@@ -4663,6 +5453,9 @@ function initScorerTab() {
   document.getElementById("scorer-copy-link")?.addEventListener("click", () => {
     if (state.scorer.report) copyText(scorerShareLink(state.scorer.report));
   });
+  document.getElementById("scorer-compare-copy")?.addEventListener("click", () => {
+    if (state.scorer.compare) copyText(scorerBuildCompareMarkdown(state.scorer.compare));
+  });
 
   renderScorerStage();
 }
@@ -4676,9 +5469,20 @@ function handleScorerDeepLink() {
   }
   const tabParam = String(params.get("tab") || "").toLowerCase();
   const repoParam = params.get("repo") || "";
+  const compareParam = params.get("compare") || "";
   const slug = scorerParseSlug(repoParam);
-  if (tabParam === "score" || tabParam === "scorer" || slug) {
+  const compareSlug = scorerParseSlug(compareParam);
+  if (tabParam === "score" || tabParam === "scorer" || slug || compareSlug) {
     if (typeof activateStudioTabById === "function") activateStudioTabById("tab-scorer");
+  }
+  if (compareSlug) {
+    scorerSetCompareMode(true);
+    const inputA = document.getElementById("scorer-repo-input");
+    const inputB = document.getElementById("scorer-repo-b-input");
+    if (inputA && slug) inputA.value = slug;
+    if (inputB) inputB.value = compareSlug;
+    scorerTriggerCompare(slug || null, compareSlug);
+    return;
   }
   if (slug) {
     const input = document.getElementById("scorer-repo-input");

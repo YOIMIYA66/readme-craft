@@ -24,6 +24,7 @@ SUBCOMMANDS: dict[str, tuple[str, str]] = {
     "lint": ("lint_readme.py", "Run strict README integrity, Camo safety, badge, freshness, and media checks"),
     "doctor": ("doctor.py", "Check optional local toolchains (git, gh, ffmpeg, archify, Chromium/PNG) & API key presence"),
     "mcp": ("mcp_server.py", "Start the zero-dependency stdio JSON-RPC 2.0 MCP server (6 tools) for AI coding clients"),
+    "setup-ci": ("setup_ci.py", "Generate ready-to-run GitHub Actions workflow & .pre-commit-config.yaml"),
 }
 
 

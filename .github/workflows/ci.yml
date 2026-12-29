@@ -38,6 +38,22 @@ jobs:
           python -m readme_craft.cli --version
           python -m readme_craft.cli badges --list-icons
 
+  studio-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Syntax check studio script
+        run: node --check site/studio.js
+
+      - name: Run studio tests
+        run: node --test tests/test_studio.mjs
+
   wheel-smoke:
     runs-on: ubuntu-latest
     steps:
@@ -52,7 +68,7 @@ jobs:
         shell: bash
         run: |
           python -m venv "$RUNNER_TEMP/wheel-venv"
-          "$RUNNER_TEMP/wheel-venv/bin/python" -m pip install --upgrade pip "setuptools>=68"
+          "$RUNNER_TEMP/wheel-venv/bin/python" -m pip install --upgrade pip "setuptools>=77"
           "$RUNNER_TEMP/wheel-venv/bin/python" -m pip install --no-build-isolation --no-deps "$GITHUB_WORKSPACE"
 
       - name: Verify non-editable wheel install outside repo checkout

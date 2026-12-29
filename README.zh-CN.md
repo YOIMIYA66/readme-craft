@@ -49,7 +49,7 @@
 
 市面上大多数 README 模板库只停留在简陋的静态占位符。真实开源项目的 README 往往会在同一批工程细节上翻车：`img.shields.io` 徽章经过 GitHub `camo.githubusercontent.com` 代理频频超时裂图；暗色 2.5D 方框图标贴在白色文档上格格不入；架构图在深色模式下刺眼发白且很快与源码脱节；演示 GIF 素颜裸录动辄超过 10 MB；SVG 里的外链 `<image>` 被 GitHub CSP 静默拦截；中英文 README 更新几轮后彻底漂移。
 
-`readme-craft` 横向实测拆解了 **70 个真实开源旗舰与爆款仓库**——覆盖海外大厂与顶级 DevTools（`Linear`、`Vercel`、`Supabase`、`Stripe`、`Anthropic`、`OpenAI`、`Astral`、`Biome`、`Playwright`）、国内大厂旗舰（`Tencent/WeKnora`、`PaddleOCR`、`Qwen3`、`DeepSeek-R1`、`deer-flow`、`Rspack`）、2026 近期黑马（`Kettu`、`open-ui`、`Arke`、`FreeHand`）与非 AI 系统/TUI/自托管标杆（`photocraft`、`Argus`、`tailremote`、`immich`、`bat`、`yazi`、`glance`）——沉淀为 **1 个在线交互式 GitHub Pages Studio**、**1 个零依赖 stdio MCP Server**、**1 个跨 CLI Agent Skill**、**1 个 4 行接入的 Composite GitHub Action** 与 **15 个零依赖 Python 3 子命令**（详见 [docs/README_PATTERNS_CORPUS.md](docs/README_PATTERNS_CORPUS.md)）。
+`readme-craft` 横向实测拆解了 **70 个真实开源旗舰与爆款仓库**——覆盖海外大厂与顶级 DevTools（`Linear`、`Vercel`、`Supabase`、`Stripe`、`Anthropic`、`OpenAI`、`Astral`、`Biome`、`Playwright`）、国内大厂旗舰（`Tencent/WeKnora`、`PaddleOCR`、`Qwen3`、`DeepSeek-R1`、`deer-flow`、`Rspack`）、2026 近期黑马（`Kettu`、`open-ui`、`Arke`、`FreeHand`）与非 AI 系统/TUI/自托管标杆（`photocraft`、`Argus`、`tailremote`、`immich`、`bat`、`yazi`、`glance`）——沉淀为 **1 个在线交互式 GitHub Pages Studio**、**1 个零依赖 stdio MCP Server**、**1 个跨 CLI Agent Skill**、**1 个 4 行接入的 Composite GitHub Action** 与 **16 个零依赖 Python 3 子命令**（详见 [docs/README_PATTERNS_CORPUS.md](docs/README_PATTERNS_CORPUS.md)）。
 
 <p align="center">
   <picture>
@@ -165,6 +165,8 @@ readme-craft mcp --list-tools
 
 ### 接入 GitHub Actions（支持 Sticky PR 评分评论）与 `pre-commit`
 
+支持一行命令自动生成 `.github/workflows/readme-audit.yml` 与 `.pre-commit-config.yaml`（先跑 `readme-craft setup-ci --dry-run` 预览），也可直接复制配置：
+
 ```yaml
 # .github/workflows/readme-audit.yml（开启 sticky PR 评论需 pull-requests: write）
 - uses: actions/checkout@v4
@@ -179,7 +181,7 @@ readme-craft mcp --list-tools
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/YOIMIYA66/readme-craft
-    rev: v1.6.0
+    rev: v1.7.0
     hooks:
       - id: readme-craft-lint
       - id: readme-craft-sync-check
@@ -189,7 +191,7 @@ repos:
 
 ## 快速上手、在线交互 Studio、MCP Server 与 Agent Skill
 
-零安装浏览器直测任意 GitHub 仓库 0–100 分体检：**[在线评分 Live Scorer（`?tab=score`）](https://yoimiya66.github.io/readme-craft/?tab=score)**，或直出双主题封面图、无框 Brand Mark（`16px` 黑白剪影体检）、安装胶囊、赞助卡、离线徽章与 7 套模板预览：**[打开在线交互 Studio（`yoimiya66.github.io/readme-craft`）](https://yoimiya66.github.io/readme-craft/)**（100% 静态零后端零 CDN）；也可按 [docs/MCP_INTEGRATION.md](docs/MCP_INTEGRATION.md) 将零依赖 **`readme-craft mcp`**（6 个工具，`fix_readme` 默认 `dry_run=true`）接入 Cursor / Claude Code / Codex CLI / VS Code / Antigravity，或安装跨 CLI Agent Skill：
+零安装浏览器直测任意 GitHub 仓库 0–100 分或双仓 PK 对比：**[在线评分 Live Scorer（`?tab=score`）](https://yoimiya66.github.io/readme-craft/?tab=score)**（支持细分检查项展开、修复命令一键复制与双仓 A vs B 对比），或直出双主题封面图、无框 Brand Mark（`16px` 黑白剪影体检）、安装胶囊、赞助卡、离线徽章与 7 套模板预览：**[打开在线交互 Studio（`yoimiya66.github.io/readme-craft`）](https://yoimiya66.github.io/readme-craft/)**（100% 静态零后端零 CDN）；也可按 [docs/MCP_INTEGRATION.md](docs/MCP_INTEGRATION.md) 将零依赖 **`readme-craft mcp`**（6 个工具，`fix_readme` 默认 `dry_run=true`）接入 Cursor / Claude Code / Codex CLI / VS Code / Antigravity，或安装跨 CLI Agent Skill：
 
 ```bash
 # 通用路径（~/.agents/skills）
@@ -233,7 +235,7 @@ claude mcp add readme-craft -- readme-craft mcp
 ## 命令速查（按需展开）
 
 <details>
-<summary><strong>全部 15 个脚本与统一 CLI 子命令一览</strong></summary>
+<summary><strong>全部 16 个脚本与统一 CLI 子命令一览</strong></summary>
 
 | 子命令 / 脚本 | 常用参数 | 用途 |
 | :--- | :--- | :--- |
@@ -251,6 +253,7 @@ claude mcp add readme-craft -- readme-craft mcp
 | `sync` / `scripts/sync_readme.py` | `[repo_root]`, `--only {toc,badges,install,contributors,star-history}`, `--dry-run`, `--check`, `--json` | 基于 `<!-- readme-craft:<id>:start/end -->` 的原位刷新与 CI 漂移检查 |
 | `doctor` / `scripts/doctor.py` | `--json` | 一键体检 Python、`git`、`gh`、`ffmpeg`/`libwebp`、`vhs`、`archify`、PNG 光栅器与 API Key 存在性 |
 | `lint` / `scripts/lint_readme.py` | `[repo_root]`, `--strict`, `--format {text,json,github}`, `--max-hero-badges`, `--max-gif-mb`, `--check-links` | L1/L2/L3 完整性、Camo/WebP/自定义协议/attestation/reduced-motion 规则、双语一致性与脱敏门禁 |
+| `setup-ci` / `scripts/setup_ci.py` | `[target]`, `--only {all,workflow,pre-commit}`, `--mode {score,lint,sync-check}`, `--min-score`, `--no-pr-comment`, `--force`, `--dry-run`, `--json` | 一键生成 `.github/workflows/readme-audit.yml` 与 `.pre-commit-config.yaml`（默认不覆盖已有配置） |
 | `mcp` / `scripts/mcp_server.py` | `--list-tools`, `--version`（默认启动 stdio JSON-RPC 2.0 服务） | 零依赖 stdio MCP Server，暴露 6 个工具（`scan_repo`、`score_readme`、`lint_readme`、`fix_readme`、`generate_banner`、`generate_brand_mark`） |
 
 </details>

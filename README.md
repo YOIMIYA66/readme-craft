@@ -49,7 +49,7 @@
 
 Most README template repos stop at plain Markdown placeholders. Real-world open-source READMEs fail in predictable ways: `img.shields.io` badges time out behind GitHub's `camo.githubusercontent.com` proxy, dark-box app icons clash on white docs, diagrams blind dark-mode visitors or rot away from source code, raw demo GIFs bloat past 10 MB, external `<image>` tags inside SVGs are silently blocked by GitHub CSP, and bilingual docs drift out of sync.
 
-`readme-craft` distills empirical patterns from **70 real-world repositories**—spanning Global Big-Tech & DevTools (`Linear`, `Vercel`, `Supabase`, `Stripe`, `Anthropic`, `OpenAI`, `Astral`, `Biome`, `Playwright`), Chinese Big-Tech (`Tencent/WeKnora`, `PaddleOCR`, `Qwen3`, `DeepSeek-R1`, `deer-flow`, `Rspack`), late-2026 breakouts (`Kettu`, `open-ui`, `Arke`, `FreeHand`), and non-AI systems/TUI/self-hosted leaders (`photocraft`, `Argus`, `tailremote`, `immich`, `bat`, `yazi`, `glance`)—into **1 interactive GitHub Pages Studio**, **1 zero-dependency stdio MCP server**, **1 cross-CLI Agent Skill**, **1 Composite GitHub Action**, and **15 zero-dependency Python 3 commands** (see [docs/README_PATTERNS_CORPUS.md](docs/README_PATTERNS_CORPUS.md)).
+`readme-craft` distills empirical patterns from **70 real-world repositories**—spanning Global Big-Tech & DevTools (`Linear`, `Vercel`, `Supabase`, `Stripe`, `Anthropic`, `OpenAI`, `Astral`, `Biome`, `Playwright`), Chinese Big-Tech (`Tencent/WeKnora`, `PaddleOCR`, `Qwen3`, `DeepSeek-R1`, `deer-flow`, `Rspack`), late-2026 breakouts (`Kettu`, `open-ui`, `Arke`, `FreeHand`), and non-AI systems/TUI/self-hosted leaders (`photocraft`, `Argus`, `tailremote`, `immich`, `bat`, `yazi`, `glance`)—into **1 interactive GitHub Pages Studio**, **1 zero-dependency stdio MCP server**, **1 cross-CLI Agent Skill**, **1 Composite GitHub Action**, and **16 zero-dependency Python 3 commands** (see [docs/README_PATTERNS_CORPUS.md](docs/README_PATTERNS_CORPUS.md)).
 
 <p align="center">
   <picture>
@@ -165,6 +165,8 @@ readme-craft mcp --list-tools
 
 ### Add to GitHub Actions (with Sticky PR Comments) & `pre-commit`
 
+Generate both `.github/workflows/readme-audit.yml` and `.pre-commit-config.yaml` in one command (`readme-craft setup-ci --dry-run` to preview), or copy them directly:
+
 ```yaml
 # .github/workflows/readme-audit.yml (optional sticky PR comment requires pull-requests: write)
 - uses: actions/checkout@v4
@@ -179,7 +181,7 @@ readme-craft mcp --list-tools
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/YOIMIYA66/readme-craft
-    rev: v1.6.0
+    rev: v1.7.0
     hooks:
       - id: readme-craft-lint
       - id: readme-craft-sync-check
@@ -189,7 +191,7 @@ repos:
 
 ## Quick Start, Interactive Studio, MCP Server & Agent Skill
 
-Score any GitHub `owner/repo` live in your browser at **[Live Scorer (`?tab=score`)](https://yoimiya66.github.io/readme-craft/?tab=score)** or craft dual-theme Cover Banners, Brand Marks (`16px` B&W silhouette QA), Install Pills, Sponsor Cards, Offline Badges, and all 7 templates at **[Live Studio (`yoimiya66.github.io/readme-craft`)](https://yoimiya66.github.io/readme-craft/)** (100% static, zero backend, zero CDN), connect **`readme-craft mcp`** (6 stdlib stdio JSON-RPC 2.0 tools, `fix_readme` defaults to `dry_run=true`) to Cursor / Claude Code / Codex CLI / VS Code / Antigravity via [docs/MCP_INTEGRATION.md](docs/MCP_INTEGRATION.md), or install the cross-CLI Agent Skill:
+Score or compare any two GitHub `owner/repo` READMEs head-to-head in your browser at **[Live Scorer (`?tab=score`)](https://yoimiya66.github.io/readme-craft/?tab=score)** (with expandable sub-checks, 1-click fix command copy, and Compare A vs B mode) or craft dual-theme Cover Banners, Brand Marks (`16px` B&W silhouette QA), Install Pills, Sponsor Cards, Offline Badges, and all 7 templates at **[Live Studio (`yoimiya66.github.io/readme-craft`)](https://yoimiya66.github.io/readme-craft/)** (100% static, zero backend, zero CDN), connect **`readme-craft mcp`** (6 stdlib stdio JSON-RPC 2.0 tools, `fix_readme` defaults to `dry_run=true`) to Cursor / Claude Code / Codex CLI / VS Code / Antigravity via [docs/MCP_INTEGRATION.md](docs/MCP_INTEGRATION.md), or install the cross-CLI Agent Skill:
 
 ```bash
 # Universal (~/.agents/skills)
@@ -233,7 +235,7 @@ We avoid reinventing specialized tools—delegate directly to these upstreams wh
 ## CLI Reference (Collapsible)
 
 <details>
-<summary><strong>All 15 scripts & CLI subcommands</strong></summary>
+<summary><strong>All 16 scripts & CLI subcommands</strong></summary>
 
 | Subcommand / Script | Key Flags | Purpose |
 | :--- | :--- | :--- |
@@ -251,6 +253,7 @@ We avoid reinventing specialized tools—delegate directly to these upstreams wh
 | `sync` / `scripts/sync_readme.py` | `[repo_root]`, `--only {toc,badges,install,contributors,star-history}`, `--dry-run`, `--check`, `--json` | Marker-delimited (`<!-- readme-craft:<id>:start/end -->`) in-place README sync & CI drift check |
 | `doctor` / `scripts/doctor.py` | `--json` | Check Python, `git`, `gh`, `ffmpeg`/`libwebp`, `vhs`, `archify`, PNG rasterizers & API key presence |
 | `lint` / `scripts/lint_readme.py` | `[repo_root]`, `--strict`, `--format {text,json,github}`, `--max-hero-badges`, `--max-gif-mb`, `--check-links` | L1/L2/L3 README integrity, Camo/WebP/URI/attestation/reduced-motion rules, bilingual parity & sanitization |
+| `setup-ci` / `scripts/setup_ci.py` | `[target]`, `--only {all,workflow,pre-commit}`, `--mode {score,lint,sync-check}`, `--min-score`, `--no-pr-comment`, `--force`, `--dry-run`, `--json` | Generate ready-to-run `.github/workflows/readme-audit.yml` & `.pre-commit-config.yaml` without clobbering existing configs |
 | `mcp` / `scripts/mcp_server.py` | `--list-tools`, `--version` (default: stdio JSON-RPC 2.0 server) | Zero-dependency stdio MCP server exposing 6 tools (`scan_repo`, `score_readme`, `lint_readme`, `fix_readme`, `generate_banner`, `generate_brand_mark`) |
 
 </details>

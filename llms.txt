@@ -1,6 +1,6 @@
 # readme-craft
 
-> High-conversion, timeout-free GitHub README engineering kit: 7 bilingual templates, 5 Studio Demo/GIF recipes, 27+ optional OSS blocks & workflows, a zero-CDN interactive GitHub Pages Studio (`site/`), a zero-dependency stdio MCP server (`readme-craft mcp`), a cross-CLI Agent Skill, a Composite GitHub Action (`action.yml`), and 15 zero-dependency Python 3 CLI tools (including `score`, `fix`, and `mcp`).
+> High-conversion, timeout-free GitHub README engineering kit: 7 bilingual templates, 5 Studio Demo/GIF recipes, 27+ optional OSS blocks & workflows, a zero-CDN interactive GitHub Pages Studio (`site/`), a zero-dependency stdio MCP server (`readme-craft mcp`), a cross-CLI Agent Skill, a Composite GitHub Action (`action.yml`), and 16 zero-dependency Python 3 CLI tools (including `score`, `fix`, `setup-ci`, and `mcp`).
 
 ## Core Skill & Playbooks
 - [SKILL.md](SKILL.md): End-to-end 6-step Agent Skill for authoring, syncing, and auditing GitHub READMEs.
@@ -34,6 +34,7 @@
 - `scripts/archify_bridge.py` (`readme-craft archify`): Deep Archify bridge (`export-svg` across 10 types, 7-template preset mapping, `story --mode svg|video|stage|gif`, 107 offline `brands`, repo-evidenced `draft`, and `.archify/` + `docs/archify/` `check-freshness`).
 - `scripts/sync_readme.py` (`readme-craft sync`): Refresh `<!-- readme-craft:<section>:start/end -->` marker blocks (`toc`, `badges`, `install`, `contributors`, `star-history`) with `--dry-run` and `--check`.
 - `scripts/lint_readme.py` (`readme-craft lint` / `action.yml`): Strict L1/L2/L3 linter with `.readme-craft.json` / `[tool.readme-craft]` config, inline suppressions, `--format github` PR annotations, Camo/CSP/reduced-motion checks, flaky-widget/base64-shields/attestation checks, Archify freshness, media budgets, bilingual parity, and sanitization.
+- `scripts/setup_ci.py` (`readme-craft setup-ci`): One-command generator for `.github/workflows/readme-audit.yml` (sticky PR comments) and `.pre-commit-config.yaml` with safe `--dry-run` / `--force` guards.
 - `scripts/mcp_server.py` (`readme-craft mcp`): Zero-dependency stdlib stdio JSON-RPC 2.0 MCP server exposing 6 tools (`scan_repo`, `score_readme`, `lint_readme`, `fix_readme` [safe `dry_run=true` default], `generate_banner`, `generate_brand_mark`) plus `--list-tools` and `--version`.
 - `scripts/pr_comment.py` + `action.yml` + `.pre-commit-hooks.yaml`: Zero-dependency sticky PR comment helper (`comment-pr: "true"`, gracefully skips fork PRs) and 3 standard `pre-commit` hooks (`readme-craft-lint`, `readme-craft-sync-check`, `readme-craft-score`).
-- `site/` (`https://yoimiya66.github.io/readme-craft/`): Zero-backend, zero-CDN interactive GitHub Pages Studio with 6 tabs including client-side Live Scorer (`?tab=score&repo=owner/repo`).
+- `site/` (`https://yoimiya66.github.io/readme-craft/`): Zero-backend, zero-CDN interactive GitHub Pages Studio with 6 tabs including flagship Live Scorer (`?tab=score&repo=owner/repo&compare=owner/b`), expandable sub-checks, and Open Graph `social-preview.png`.

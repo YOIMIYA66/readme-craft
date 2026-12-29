@@ -37,7 +37,7 @@ import scan_repo  # noqa: E402
 import score_readme  # noqa: E402
 
 SERVER_NAME = "readme-craft"
-SERVER_VERSION = "1.6.0"
+SERVER_VERSION = "1.7.0"
 DEFAULT_PROTOCOL_VERSION = "2024-11-05"
 SUPPORTED_PROTOCOL_VERSIONS: frozenset[str] = frozenset(
     {

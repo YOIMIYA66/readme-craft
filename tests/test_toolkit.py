@@ -370,7 +370,7 @@ class TestInitReadmeAndCli(unittest.TestCase):
         with redirect_stdout(buf):
             rc = rc_cli.main(["--version"])
         self.assertEqual(rc, 0)
-        self.assertIn("1.6.0", buf.getvalue())
+        self.assertIn("1.7.0", buf.getvalue())
 
         expected_subcommands = {
             "scan",
@@ -387,6 +387,7 @@ class TestInitReadmeAndCli(unittest.TestCase):
             "fix",
             "doctor",
             "lint",
+            "setup-ci",
             "mcp",
         }
         self.assertEqual(set(rc_cli.SUBCOMMANDS.keys()), expected_subcommands)
@@ -395,7 +396,7 @@ class TestInitReadmeAndCli(unittest.TestCase):
             rc_help = rc_cli.main(["--help"])
         self.assertEqual(rc_help, 0)
         help_text = buf_help.getvalue()
-        self.assertIn("1.6.0", help_text)
+        self.assertIn("1.7.0", help_text)
         for sub in expected_subcommands:
             self.assertIn(sub, help_text)
 

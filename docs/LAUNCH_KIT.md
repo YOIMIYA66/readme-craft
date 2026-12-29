@@ -54,8 +54,8 @@ archify
 3. **Tag, Release & Verify Clean Install:**
    - Ensure `pyproject.toml` and `readme_craft/__init__.py` match the release tag, then push the tag:
      ```bash
-     git tag v1.6.0
-     git push origin v1.6.0
+     git tag v1.7.0
+     git push origin v1.7.0
      ```
    - Watch the `Release` workflow (`build-and-verify` clean-venv wheel smoke test -> `publish-pypi`) and confirm `pip install readme-craft-kit && readme-craft --version` works outside the repo.
 

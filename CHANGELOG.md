@@ -2,6 +2,23 @@
 
 All notable changes to `readme-craft` are documented in this file.
 
+## [1.7.0] - 2026-12-29
+
+### Added
+- **Live Scorer Flagship Redesign, Head-to-Head Compare Mode & Open Graph Cards (`site/`)**:
+  - Added an Audit Hero Summary card (radial score ring, color-coded grade pill, safe external GitHub link, Live vs. Preview badge, Stars/License/Branch/README/SVG metadata pills, and staged fetch progress).
+  - Expanded Quick Samples to 6 curated open-source benchmarks and added **Compare Mode (`A vs B`)** with side-by-side 6-dimension delta table, winner highlights, Markdown export, and `?tab=score&repo=owner/a&compare=owner/b` deep-links.
+  - Upgraded Dimension Breakdown into expandable `<details>` rows revealing exact passed/partial/missed sub-checks (with Expand/Collapse all toggle), and added inline 1-click Copy Command buttons on every Top Fix card.
+  - Added `site/social-preview.png` (`1280×640`) with full `og:image` / `twitter:card` metadata and Emil Kowalski motion/interaction polish (`cubic-bezier(0.23, 1, 0.32, 1)`, `:active` press scale, hover-capable media gating, `tabular-nums`).
+- **One-Command CI & `pre-commit` Scaffolding (`scripts/setup_ci.py`, `readme-craft setup-ci`, `tests/test_setup_ci.py`)**:
+  - Added the 16th zero-dependency CLI subcommand `readme-craft setup-ci` to scaffold `.github/workflows/readme-audit.yml` (with sticky PR comments) and `.pre-commit-config.yaml` with safe non-clobbering defaults (`--dry-run`, `--force`, `--only`, `--mode`, `--min-score`, `--no-pr-comment`, `--json`).
+- **Zero-Dependency Browser Studio Unit Tests (`tests/test_studio.mjs`, `.github/workflows/ci.yml`)**:
+  - Added 8 `node --test` behavioral & security assertions verifying slug parsing, 6-dimension scoring, SVG escaping/i18n fonts, Compare delta logic, and zero `innerHTML`/PAT leakage, wired directly into CI (`studio-tests` job).
+
+### Changed
+- **Zero-Warning Setuptools 84 Packaging (`pyproject.toml`, `.github/workflows/ci.yml`)**:
+  - Upgraded to `setuptools>=77`, SPDX string `license = "MIT"` + `license-files = ["LICENSE"]`, and explicit namespace package configuration to eliminate all setuptools deprecation and discovery warnings during wheel builds.
+
 ## [1.6.0] - 2026-12-29
 
 ### Added

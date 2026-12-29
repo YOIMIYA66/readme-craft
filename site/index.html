@@ -14,6 +14,19 @@
   </script>
   <title>readme-craft Studio — Interactive GitHub README Visual Playground</title>
   <meta name="description" content="Zero-dependency interactive studio for Camo-safe dual-theme GitHub README cover banners, frameless brand marks, install pills, sponsor cards, offline badges, and 7 proven templates.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="readme-craft Studio">
+  <meta property="og:url" content="https://yoimiya66.github.io/readme-craft/">
+  <meta property="og:title" content="readme-craft Studio — Interactive GitHub README Visual Playground">
+  <meta property="og:description" content="Draft dual-theme README banners, badges, and templates offline, then audit any public GitHub repository with the flagship Live Scorer.">
+  <meta property="og:image" content="https://yoimiya66.github.io/readme-craft/social-preview.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="readme-craft Studio — Live README Scorer and dual-theme visual playground">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="readme-craft Studio — Interactive GitHub README Visual Playground">
+  <meta name="twitter:description" content="Draft dual-theme README banners, badges, and templates offline, then audit any public GitHub repository with the flagship Live Scorer.">
+  <meta name="twitter:image" content="https://yoimiya66.github.io/readme-craft/social-preview.png">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cpath d='M20 14 H74 V48 H108 V114 H20 V14 Z M38 66 V78 H84 V66 Z M38 88 V100 H68 V88 Z' fill-rule='evenodd' fill='%230284c7'/%3E%3Cpolygon points='84,14 108,38 84,38' fill='%23059669'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -617,16 +630,27 @@
               <input type="text" id="scorer-repo-input" value="YOIMIYA66/readme-craft" placeholder="owner/repo or https://github.com/owner/repo" maxlength="160" autocomplete="off" spellcheck="false">
             </label>
             <button type="button" class="btn btn-primary scorer-run-btn" id="scorer-run" data-i18n="scorer.run">Score Repository</button>
+            <button type="button" class="mini-chip compare-toggle" id="scorer-compare-toggle" aria-pressed="false" data-i18n="scorer.compareToggle">Compare A vs B</button>
             <p class="field-hint" data-i18n="scorer.repoHint">100% client-side via GitHub API · Zero backend · Zero CDN</p>
+          </div>
+
+          <div class="field-stack" id="scorer-compare-fields" hidden>
+            <label class="field">
+              <span class="control-label" data-i18n="scorer.compareRepoLabel">Repository B</span>
+              <input type="text" id="scorer-repo-b-input" value="astral-sh/uv" placeholder="owner/repo or https://github.com/owner/repo" maxlength="160" autocomplete="off" spellcheck="false">
+            </label>
+            <button type="button" class="btn scorer-run-btn" id="scorer-compare-run" data-i18n="scorer.compareRun">Compare Both</button>
           </div>
 
           <div class="control-group">
             <span class="control-label" data-i18n="scorer.samples">Quick Samples</span>
             <div class="quick-chips" id="scorer-samples">
-              <button type="button" class="mini-chip" data-repo="YOIMIYA66/readme-craft">YOIMIYA66/readme-craft</button>
-              <button type="button" class="mini-chip" data-repo="astral-sh/uv">astral-sh/uv</button>
-              <button type="button" class="mini-chip" data-repo="biomejs/biome">biomejs/biome</button>
-              <button type="button" class="mini-chip" data-repo="langgenius/dify">langgenius/dify</button>
+              <button type="button" class="mini-chip is-active" data-repo="YOIMIYA66/readme-craft" aria-pressed="true">YOIMIYA66/readme-craft</button>
+              <button type="button" class="mini-chip" data-repo="astral-sh/uv" aria-pressed="false">astral-sh/uv</button>
+              <button type="button" class="mini-chip" data-repo="biomejs/biome" aria-pressed="false">biomejs/biome</button>
+              <button type="button" class="mini-chip" data-repo="langgenius/dify" aria-pressed="false">langgenius/dify</button>
+              <button type="button" class="mini-chip" data-repo="charmbracelet/vhs" aria-pressed="false">charmbracelet/vhs</button>
+              <button type="button" class="mini-chip" data-repo="vercel/next.js" aria-pressed="false">vercel/next.js</button>
             </div>
           </div>
 
@@ -650,6 +674,37 @@
             </div>
             <span class="qa-pill" data-i18n="scorer.qaPill">6 Dimensions · 0–100</span>
           </div>
+
+          <section class="audit-hero" id="scorer-hero" aria-label="README audit summary">
+            <div class="hero-ring-col">
+              <div class="hero-ring" id="scorer-hero-ring" role="img" aria-label="README health score">
+                <div class="hero-ring-inner">
+                  <span class="hero-ring-score" id="scorer-hero-score">100</span>
+                  <span class="hero-ring-max">/100</span>
+                </div>
+              </div>
+              <span class="hero-grade" id="scorer-hero-grade">Grade S</span>
+            </div>
+            <div class="hero-body">
+              <div class="hero-topline">
+                <a class="hero-repo" id="scorer-hero-repo" href="https://github.com/YOIMIYA66/readme-craft" target="_blank" rel="noopener noreferrer">YOIMIYA66/readme-craft</a>
+                <span class="hero-mode-pill is-preview" id="scorer-hero-mode">Preview</span>
+              </div>
+              <p class="hero-verdict" id="scorer-hero-verdict"></p>
+              <div class="hero-meta" id="scorer-hero-meta">
+                <span class="meta-pill" id="scorer-meta-stars" hidden></span>
+                <span class="meta-pill" id="scorer-meta-license" hidden></span>
+                <span class="meta-pill" id="scorer-meta-branch" hidden></span>
+                <span class="meta-pill" id="scorer-meta-readmes" hidden></span>
+                <span class="meta-pill" id="scorer-meta-svgs" hidden></span>
+              </div>
+              <div class="hero-progress" id="scorer-progress" hidden>
+                <span class="hero-step" data-stage="meta">Fetching repository metadata…</span>
+                <span class="hero-step" data-stage="tree">Scanning file tree &amp; READMEs…</span>
+                <span class="hero-step" data-stage="audit">Auditing SVGs &amp; scoring…</span>
+              </div>
+            </div>
+          </section>
 
           <div class="scorer-status" id="scorer-status" role="status" aria-live="polite"></div>
 
@@ -685,11 +740,31 @@
             <button type="button" class="btn" id="scorer-copy-link" data-i18n="scorer.copyLink">Copy Share Link</button>
           </div>
 
+          <section class="compare-card" id="scorer-compare-card" aria-labelledby="scorer-compare-title" hidden>
+            <div class="compare-head">
+              <div class="compare-head-text">
+                <h2 class="compare-title" id="scorer-compare-title" data-i18n="scorer.compareTitle">Head-to-Head Comparison</h2>
+                <p class="compare-sub" id="scorer-compare-sub"></p>
+              </div>
+              <button type="button" class="btn" id="scorer-compare-copy" data-i18n="scorer.copyCompare">Copy Comparison Markdown</button>
+            </div>
+            <div class="compare-summary" id="scorer-compare-summary"></div>
+            <div class="compare-table-wrap">
+              <table class="compare-table">
+                <thead id="scorer-compare-thead"></thead>
+                <tbody id="scorer-compare-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+
           <div class="score-results-grid">
             <section class="score-panel" aria-labelledby="scorer-dims-title">
               <div class="score-panel-head">
                 <h2 class="score-panel-title" id="scorer-dims-title" data-i18n="scorer.dimensionsTitle">Dimension Breakdown</h2>
-                <span class="score-total-pill" id="scorer-total-pill">0/100</span>
+                <div class="score-panel-actions">
+                  <span class="score-total-pill" id="scorer-total-pill">0/100</span>
+                  <button type="button" class="mini-chip dims-toggle" id="scorer-dims-toggle" aria-pressed="false">Expand all</button>
+                </div>
               </div>
               <div class="dim-list" id="scorer-dimensions"></div>
             </section>

@@ -2,7 +2,7 @@
 
 A repository's `README.md` is its landing page, onboarding runbook, and trust contract rolled into one document. High-conversion open-source READMEs are engineered—not improvised—around how developers and AI agents scan repositories in under 30 seconds.
 
-This playbook defines the anatomy of high-star GitHub READMEs, how to pick among the **7 templates**, and the 6-step end-to-end engineering workflow powered by `readme-craft`'s **14 CLI commands**.
+This playbook defines the anatomy of high-star GitHub READMEs, how to pick among the **7 templates**, and the 6-step end-to-end engineering workflow powered by `readme-craft`'s **15 CLI commands**.
 
 ---
 
@@ -40,10 +40,12 @@ Pick **one** base template from `templates/` before drafting (see [README_PATTER
 
 ---
 
-## 3. The 12-Command CLI Reference
+## 3. The 15-Command CLI Reference
 
 | Command | Script | Purpose |
 |---|---|---|
+| `readme-craft score` | `scripts/score_readme.py` | Score local or remote GitHub (`owner/repo`) READMEs (0–100 across 6 dimensions), export dual-theme Score Card SVGs & enforce `--min-score` |
+| `readme-craft fix` | `scripts/fix_readme.py` | Safely auto-fix mechanical README defects (`shields`, `motion`, `sync`, `llms`) with Before→After score delta (dry-run first) |
 | `readme-craft scan` | `scripts/scan_repo.py` | Extract strictly repo-evidenced metadata, runtimes, CLI entrypoints (`--probe-cli`), and install channels |
 | `readme-craft doctor` | `scripts/doctor.py` | Audit local Python, `git`, `gh`, `ffmpeg`, `vhs`, `archify`, Chromium/PNG rasterizers & API key readiness |
 | `readme-craft init` | `scripts/init_readme.py` | Scaffold any of the 7 templates (`--interactive` or `--dry-run`), dual-surface icons, badges & optional `llms.txt` |
@@ -56,6 +58,7 @@ Pick **one** base template from `templates/` before drafting (see [README_PATTER
 | `readme-craft archify` | `scripts/archify_bridge.py` | Export Archify SVGs/Stories/GIFs across 10 diagram types, query 107 brands, `draft` from code, and `check-freshness` |
 | `readme-craft sync` | `scripts/sync_readme.py` | Refresh `<!-- readme-craft:<section>:start/end -->` marker blocks (`toc`, `badges`, `install`, `contributors`, `star-history`) |
 | `readme-craft lint` | `scripts/lint_readme.py` | Run strict L1/L2/L3 quality, Camo/CSP, freshness, media-budget, supply-chain & sanitization checks |
+| `readme-craft mcp` | `scripts/mcp_server.py` | Start the zero-dependency stdio JSON-RPC 2.0 MCP server (6 tools) for Cursor, Claude Code, Codex CLI, VS Code & Antigravity |
 
 ---
 

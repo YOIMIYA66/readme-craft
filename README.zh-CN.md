@@ -19,7 +19,7 @@
   <!-- readme-craft:badges:end -->
 </p>
 
-[English](README.md) · **简体中文** · [品牌与 Logo 指南](docs/BRAND_AND_LOGO_GUIDE.md) · [工作流指南](docs/WORKFLOW.md) · [动图与 GIF 手册](docs/DEMO_GIF_PLAYBOOK.md) · [70 仓库模式库](docs/README_PATTERNS_CORPUS.md) · [SVG 手册](docs/SVG_PLAYBOOK.md) · [Agent Skill](SKILL.md)
+[English](README.md) · **简体中文** · [在线交互 Studio](https://yoimiya66.github.io/readme-craft/) · [MCP 接入指南](docs/MCP_INTEGRATION.md) · [品牌与 Logo 指南](docs/BRAND_AND_LOGO_GUIDE.md) · [工作流指南](docs/WORKFLOW.md) · [动图与 GIF 手册](docs/DEMO_GIF_PLAYBOOK.md) · [70 仓库模式库](docs/README_PATTERNS_CORPUS.md) · [Agent Skill](SKILL.md)
 
 <br />
 
@@ -49,7 +49,7 @@
 
 市面上大多数 README 模板库只停留在简陋的静态占位符。真实开源项目的 README 往往会在同一批工程细节上翻车：`img.shields.io` 徽章经过 GitHub `camo.githubusercontent.com` 代理频频超时裂图；暗色 2.5D 方框图标贴在白色文档上格格不入；架构图在深色模式下刺眼发白且很快与源码脱节；演示 GIF 素颜裸录动辄超过 10 MB；SVG 里的外链 `<image>` 被 GitHub CSP 静默拦截；中英文 README 更新几轮后彻底漂移。
 
-`readme-craft` 横向实测拆解了 **70 个真实开源旗舰与爆款仓库**——覆盖海外大厂与顶级 DevTools（`Linear`、`Vercel`、`Supabase`、`Stripe`、`Anthropic`、`OpenAI`、`Astral`、`Biome`、`Playwright`）、国内大厂旗舰（`Tencent/WeKnora`、`PaddleOCR`、`Qwen3`、`DeepSeek-R1`、`deer-flow`、`Rspack`）、2026 近期黑马（`Kettu`、`open-ui`、`Arke`、`FreeHand`）与非 AI 系统/TUI/自托管标杆（`photocraft`、`Argus`、`tailremote`、`immich`、`bat`、`yazi`、`glance`）——沉淀为 **1 个跨 CLI Agent Skill**、**1 个 4 行接入的 Composite GitHub Action** 与 **14 个零依赖 Python 3 子命令**（详见 [docs/README_PATTERNS_CORPUS.md](docs/README_PATTERNS_CORPUS.md)）。
+`readme-craft` 横向实测拆解了 **70 个真实开源旗舰与爆款仓库**——覆盖海外大厂与顶级 DevTools（`Linear`、`Vercel`、`Supabase`、`Stripe`、`Anthropic`、`OpenAI`、`Astral`、`Biome`、`Playwright`）、国内大厂旗舰（`Tencent/WeKnora`、`PaddleOCR`、`Qwen3`、`DeepSeek-R1`、`deer-flow`、`Rspack`）、2026 近期黑马（`Kettu`、`open-ui`、`Arke`、`FreeHand`）与非 AI 系统/TUI/自托管标杆（`photocraft`、`Argus`、`tailremote`、`immich`、`bat`、`yazi`、`glance`）——沉淀为 **1 个在线交互式 GitHub Pages Studio**、**1 个零依赖 stdio MCP Server**、**1 个跨 CLI Agent Skill**、**1 个 4 行接入的 Composite GitHub Action** 与 **15 个零依赖 Python 3 子命令**（详见 [docs/README_PATTERNS_CORPUS.md](docs/README_PATTERNS_CORPUS.md)）。
 
 <p align="center">
   <picture>
@@ -154,11 +154,12 @@ readme-craft badges --migrate README.md --out-dir docs/assets/badges --dry-run
 readme-craft gif --stage-spec templates/demos/studio-hero-stage.json --stage-svg docs/assets/demo-dark.svg
 readme-craft gif --input recording.mp4 --out docs/assets/demo.webp --format webp --profile hero --dry-run
 
-# 6. Archify 桥接、非代码贡献者墙（.all-contributorsrc）、Star 曲线、锚点同步与严格体检
+# 6. Archify 桥接、非代码贡献者墙（.all-contributorsrc）、Star 曲线、锚点同步、MCP 与严格体检
 readme-craft archify workflow .archify/workflow-zh.json docs/assets/workflow-zh --template flagship-visual --animate-flow
 readme-craft contributors --repo <owner>/<repo> --merge-extra .all-contributorsrc --show-types --out docs/assets/contributors.svg
 readme-craft sync . --check
 readme-craft lint . --strict --format github
+readme-craft mcp --list-tools
 ```
 
 ### 4 行接入 GitHub Actions（`action.yml`）
@@ -174,9 +175,9 @@ readme-craft lint . --strict --format github
 
 ---
 
-## 快速上手与跨 CLI Agent Skill
+## 快速上手、在线交互 Studio、MCP Server 与 Agent Skill
 
-直接将本仓库克隆到 Agent 的 Skill 目录，即可让 `SKILL.md`、`scripts/`、`templates/` 与 `docs/` 完整自包含（兼容 **Antigravity、Claude Code、Codex CLI、Cursor 与 OpenCode**）：
+零安装浏览器直出双主题封面图、无框 Brand Mark（`16px` 黑白剪影体检）、安装胶囊、赞助卡、离线徽章与 7 套模板预览：**[打开在线交互 Studio（`yoimiya66.github.io/readme-craft`）](https://yoimiya66.github.io/readme-craft/)**（100% 静态零 CDN）；也可按 [docs/MCP_INTEGRATION.md](docs/MCP_INTEGRATION.md) 将零依赖 **`readme-craft mcp`**（6 个工具，`fix_readme` 默认 `dry_run=true`）接入 Cursor / Claude Code / Codex CLI / VS Code / Antigravity，或安装跨 CLI Agent Skill：
 
 ```bash
 # 通用路径（~/.agents/skills）
@@ -184,6 +185,9 @@ git clone https://github.com/YOIMIYA66/readme-craft.git ~/.agents/skills/readme-
 
 # Antigravity 全局 Skill 路径（~/.gemini/config/skills）
 git clone https://github.com/YOIMIYA66/readme-craft.git ~/.gemini/config/skills/readme-craft
+
+# Claude Code 一键接入 stdio MCP Server
+claude mcp add readme-craft -- readme-craft mcp
 ```
 
 ### 一键复制给 AI 辅助接入与体检
@@ -217,7 +221,7 @@ git clone https://github.com/YOIMIYA66/readme-craft.git ~/.gemini/config/skills/
 ## 命令速查（按需展开）
 
 <details>
-<summary><strong>全部 14 个脚本与统一 CLI 子命令一览</strong></summary>
+<summary><strong>全部 15 个脚本与统一 CLI 子命令一览</strong></summary>
 
 | 子命令 / 脚本 | 常用参数 | 用途 |
 | :--- | :--- | :--- |
@@ -235,6 +239,7 @@ git clone https://github.com/YOIMIYA66/readme-craft.git ~/.gemini/config/skills/
 | `sync` / `scripts/sync_readme.py` | `[repo_root]`, `--only {toc,badges,install,contributors,star-history}`, `--dry-run`, `--check`, `--json` | 基于 `<!-- readme-craft:<id>:start/end -->` 的原位刷新与 CI 漂移检查 |
 | `doctor` / `scripts/doctor.py` | `--json` | 一键体检 Python、`git`、`gh`、`ffmpeg`/`libwebp`、`vhs`、`archify`、PNG 光栅器与 API Key 存在性 |
 | `lint` / `scripts/lint_readme.py` | `[repo_root]`, `--strict`, `--format {text,json,github}`, `--max-hero-badges`, `--max-gif-mb`, `--check-links` | L1/L2/L3 完整性、Camo/WebP/自定义协议/attestation/reduced-motion 规则、双语一致性与脱敏门禁 |
+| `mcp` / `scripts/mcp_server.py` | `--list-tools`, `--version`（默认启动 stdio JSON-RPC 2.0 服务） | 零依赖 stdio MCP Server，暴露 6 个工具（`scan_repo`、`score_readme`、`lint_readme`、`fix_readme`、`generate_banner`、`generate_brand_mark`） |
 
 </details>
 

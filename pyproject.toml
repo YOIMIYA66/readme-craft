@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "readme-craft"
-version = "1.4.0"
-description = "High-conversion, timeout-free GitHub README kit — 14 zero-dependency commands (score, fix, lint, scan, init, sync, badges, icon, banner, gif, contributors, star-history, archify, doctor), 7 bilingual templates, Brand Kit & Cover Banners, and Archify dual-theme SVGs."
+version = "1.5.0"
+description = "High-conversion, timeout-free GitHub README kit — 15 zero-dependency commands (score, fix, lint, scan, init, sync, badges, icon, banner, gif, contributors, star-history, archify, doctor, mcp), 7 bilingual templates, interactive Studio, stdio MCP server, and Archify dual-theme SVGs."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
@@ -23,6 +23,8 @@ keywords = [
   "github-actions",
   "cli",
   "readme-score",
+  "mcp",
+  "mcp-server",
 ]
 classifiers = [
   "Development Status :: 4 - Beta",
@@ -38,6 +40,7 @@ classifiers = [
 
 [project.urls]
 Homepage = "https://github.com/YOIMIYA66/readme-craft"
+Studio = "https://yoimiya66.github.io/readme-craft/"
 Repository = "https://github.com/YOIMIYA66/readme-craft"
 Issues = "https://github.com/YOIMIYA66/readme-craft/issues"
 

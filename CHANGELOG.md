@@ -2,6 +2,18 @@
 
 All notable changes to `readme-craft` are documented in this file.
 
+## [1.5.0] - 2026-12-29
+
+### Added
+- **Interactive GitHub Pages Visual Studio Playground (`site/`, `.github/workflows/pages.yml`)**:
+  - Zero-backend, zero-CDN interactive workbench (`site/index.html`, `site/styles.css`, `site/studio.js`, `site/.nojekyll`) deployed automatically via GitHub Actions Pages workflow (`pages.yml`).
+  - Live GitHub Dark (`#0d1117`) & Light (`#ffffff`) preview across **5 interactive studio tabs**: `Cover Banner` (`1200×300`, 4 styles, 6 palettes, EN/ZH), `Brand Mark` (9 geometric presets, 3 icon modes, live `128 / 32 / 16px` monochrome B&W silhouette legibility QA), `Install Pill & Sponsor Card` (`462×62` animated reduced-motion-safe pill + `270×94` sponsor/placeholder card), `Offline Badge` (20 built-in icons, WCAG contrast), and `7 Templates` blueprint gallery.
+  - One-click Download Dark/Light SVG, Copy `<picture>` Markdown, Copy reproducible `readme-craft` CLI command, bilingual EN/中文 switcher, and Modern Web Guidance patterns (`light-dark()` + `<meta name="color-scheme">` FOUC-free toggle with cross-tab `storage` sync, single-row accessible tabs with `hidden="until-found"` + `beforematch`, and XSS-safe `Blob` `<img>` previews).
+- **Zero-Dependency Stdio MCP Server (`scripts/mcp_server.py`, `readme-craft mcp`, `tests/test_mcp_server.py`)**:
+  - Pure Python 3.10+ stdlib newline-delimited JSON-RPC 2.0 MCP server (15th CLI subcommand) exposing **6 tools**: `scan_repo`, `score_readme`, `lint_readme`, `fix_readme` (critical safety default `dry_run=true`), `generate_banner`, and `generate_brand_mark`, plus `--list-tools` and `--version`.
+- **MCP Integration & Launch Distribution Guides (`docs/MCP_INTEGRATION.md`, `docs/LAUNCH_KIT.md`)**:
+  - Ready-to-paste MCP setup snippets for Cursor (with GitHub HTTPS redirect safety note), Claude Code, Codex CLI, VS Code, Antigravity, and `npx skills add YOIMIYA66/readme-craft`, plus a verified Launch & Distribution Kit for GitHub About/Topics, PyPI Trusted Publishing, GitHub Pages, `awesome-readme`, Show HN, Reddit, and Chinese developer communities.
+
 ## [1.4.0] - 2026-12-29
 
 ### Added

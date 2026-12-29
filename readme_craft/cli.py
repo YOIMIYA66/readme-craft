@@ -23,6 +23,7 @@ SUBCOMMANDS: dict[str, tuple[str, str]] = {
     "fix": ("fix_readme.py", "Safely auto-fix mechanical README issues (shields migration, motion guards, markers, llms.txt)"),
     "lint": ("lint_readme.py", "Run strict README integrity, Camo safety, badge, freshness, and media checks"),
     "doctor": ("doctor.py", "Check optional local toolchains (git, gh, ffmpeg, archify, Chromium/PNG) & API key presence"),
+    "mcp": ("mcp_server.py", "Start the zero-dependency stdio JSON-RPC 2.0 MCP server (6 tools) for AI coding clients"),
 }
 
 

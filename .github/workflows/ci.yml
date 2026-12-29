@@ -64,6 +64,7 @@ jobs:
           "$RUNNER_TEMP/wheel-venv/bin/readme-craft" lint "$GITHUB_WORKSPACE" --strict
           "$RUNNER_TEMP/wheel-venv/bin/readme-craft" score "$GITHUB_WORKSPACE" --min-score 95
           "$RUNNER_TEMP/wheel-venv/bin/readme-craft" fix "$GITHUB_WORKSPACE" --dry-run
+          "$RUNNER_TEMP/wheel-venv/bin/readme-craft" mcp --list-tools
 
   dogfood-action:
     runs-on: ubuntu-latest

@@ -48,6 +48,19 @@ def _find_templates_dir() -> Path:
 
 def detect_repo_metadata(target: Path) -> dict[str, Any]:
     target = target.resolve()
+    if not target.exists():
+        project_name = target.name or "my-project"
+        return {
+            "repo": f"<owner>/{project_name}",
+            "name": project_name,
+            "license": "MIT",
+            "runtime": None,
+            "zero_deps": False,
+            "ci_workflow": "ci.yml",
+            "description": "",
+            "version": None,
+            "distributions": [],
+        }
     facts = scan_repo.scan_repository(target)
     project_name = facts["name"] or target.name
     return {

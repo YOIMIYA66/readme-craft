@@ -1,10 +1,12 @@
 # readme-craft
 
-> High-conversion, timeout-free GitHub README engineering kit: 7 bilingual templates, 5 Studio Demo/GIF recipes, 27+ optional OSS blocks & workflows, a cross-CLI Agent Skill, a Composite GitHub Action (`action.yml`), and 14 zero-dependency Python 3 CLI tools (including `score` and `fix`).
+> High-conversion, timeout-free GitHub README engineering kit: 7 bilingual templates, 5 Studio Demo/GIF recipes, 27+ optional OSS blocks & workflows, a zero-CDN interactive GitHub Pages Studio (`site/`), a zero-dependency stdio MCP server (`readme-craft mcp`), a cross-CLI Agent Skill, a Composite GitHub Action (`action.yml`), and 15 zero-dependency Python 3 CLI tools (including `score`, `fix`, and `mcp`).
 
 ## Core Skill & Playbooks
 - [SKILL.md](SKILL.md): End-to-end 6-step Agent Skill for authoring, syncing, and auditing GitHub READMEs.
-- [docs/WORKFLOW.md](docs/WORKFLOW.md): 6-step README engineering SOP, 7-template decision table, 12-command CLI reference, `.readme-craft.json` lint config, and PR-safe `sync-readme.yml`.
+- [docs/WORKFLOW.md](docs/WORKFLOW.md): 6-step README engineering SOP, 7-template decision table, 15-command CLI reference, `.readme-craft.json` lint config, and PR-safe `sync-readme.yml`.
+- [docs/MCP_INTEGRATION.md](docs/MCP_INTEGRATION.md): Zero-dependency stdio MCP server (`readme-craft mcp`, 6 tools) & cross-CLI Agent Skill configuration for Cursor, Claude Code, Codex CLI, VS Code, and Antigravity.
+- [docs/LAUNCH_KIT.md](docs/LAUNCH_KIT.md): Honest distribution checklist & copy for GitHub About/Topics, PyPI Trusted Publishing, GitHub Pages Studio, `awesome-readme`, Show HN, Reddit, and Chinese developer communities.
 - [docs/BRAND_AND_LOGO_GUIDE.md](docs/BRAND_AND_LOGO_GUIDE.md): 4 Big-Tech & DevTools logo consensus rules (Brand Mark vs. App Icon vs. Zero-Logo H1, 2–4 geometric primitives, 16x16px monochrome silhouette QA, 4-asset Brand Kit + 1280x640 PNG Social Preview + Cover Banner) and ready-to-run CLI recipes.
 - [docs/README_PATTERNS_CORPUS.md](docs/README_PATTERNS_CORPUS.md): 70-repository empirical corpus across 5 cohorts mapped to all 7 templates and drop-in blocks.
 - [docs/DEMO_GIF_PLAYBOOK.md](docs/DEMO_GIF_PLAYBOOK.md): 4-tier motion decision matrix, Clawd-inspired 1040x500 Studio Stage anatomy, Archify Story SVG/MP4/GIF pipeline, FFmpeg two-pass `palettegen` tuning, VHS recipes, and media size budgets.
@@ -32,3 +34,4 @@
 - `scripts/archify_bridge.py` (`readme-craft archify`): Deep Archify bridge (`export-svg` across 10 types, 7-template preset mapping, `story --mode svg|video|stage|gif`, 107 offline `brands`, repo-evidenced `draft`, and `.archify/` + `docs/archify/` `check-freshness`).
 - `scripts/sync_readme.py` (`readme-craft sync`): Refresh `<!-- readme-craft:<section>:start/end -->` marker blocks (`toc`, `badges`, `install`, `contributors`, `star-history`) with `--dry-run` and `--check`.
 - `scripts/lint_readme.py` (`readme-craft lint` / `action.yml`): Strict L1/L2/L3 linter with `.readme-craft.json` / `[tool.readme-craft]` config, inline suppressions, `--format github` PR annotations, Camo/CSP/reduced-motion checks, flaky-widget/base64-shields/attestation checks, Archify freshness, media budgets, bilingual parity, and sanitization.
+- `scripts/mcp_server.py` (`readme-craft mcp`): Zero-dependency stdlib stdio JSON-RPC 2.0 MCP server exposing 6 tools (`scan_repo`, `score_readme`, `lint_readme`, `fix_readme` [safe `dry_run=true` default], `generate_banner`, `generate_brand_mark`) plus `--list-tools` and `--version`.

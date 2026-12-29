@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const s = localStorage.getItem("color-scheme");
+      if (s === "light" || s === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = s;
+      }
+    } catch {}
+  </script>
+  <title>readme-craft Studio — Interactive GitHub README Visual Playground</title>
+  <meta name="description" content="Zero-dependency interactive studio for Camo-safe dual-theme GitHub README cover banners, frameless brand marks, install pills, sponsor cards, offline badges, and 7 proven templates.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cpath d='M20 14 H74 V48 H108 V114 H20 V14 Z M38 66 V78 H84 V66 Z M38 88 V100 H68 V88 Z' fill-rule='evenodd' fill='%230284c7'/%3E%3Cpolygon points='84,14 108,38 84,38' fill='%23059669'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <svg class="brand-logo" viewBox="0 0 128 128" width="26" height="26" fill="none" aria-hidden="true">
+          <path d="M20 14 H74 V48 H108 V114 H20 V14 Z M38 66 V78 H84 V66 Z M38 88 V100 H68 V88 Z" fill-rule="evenodd" fill="var(--accent)"/>
+          <polygon points="84,14 108,38 84,38" fill="var(--emerald)"/>
+        </svg>
+        <span class="brand-name">readme-craft</span>
+        <span class="brand-tag" data-i18n="header.studio">Studio</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" id="lang-toggle" class="icon-btn" aria-label="Switch language">
+          <span class="lang-pill" id="lang-label">EN / 中文</span>
+        </button>
+        <button type="button" id="theme-toggle" class="icon-btn" aria-label="Switch color theme" title="System / Light / Dark">
+          <svg class="theme-icon" id="theme-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+          </svg>
+          <span id="theme-label" data-i18n="theme.system">System</span>
+        </button>
+        <a class="icon-btn repo-link" href="https://github.com/YOIMIYA66/readme-craft" target="_blank" rel="noopener noreferrer" aria-label="GitHub repository">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+            <path d="M12 2C6.48 2 2 6.58 2 12.23c0 4.52 2.87 8.35 6.84 9.7.5.1.68-.22.68-.49 0-.24-.01-.88-.01-1.73-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.62.07-.62 1 .07 1.53 1.06 1.53 1.06.9 1.57 2.35 1.12 2.92.86.09-.66.35-1.12.64-1.38-2.22-.26-4.56-1.14-4.56-5.06 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05a9.35 9.35 0 0 1 5 0c1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.93-2.34 4.8-4.57 5.05.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.81 0 .27.18.59.69.49A10.22 10.22 0 0 0 22 12.23C22 6.58 17.52 2 12 2z"/>
+          </svg>
+          <span class="repo-text">GitHub</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="workbench">
+    <nav class="tablist-bar" aria-label="Studio workspace">
+      <div class="tablist-scroll">
+        <div role="tablist" aria-label="Studio tools" class="tablist" id="studio-tablist">
+          <button type="button" role="tab" id="tab-banner" data-panel="panel-banner" aria-selected="true" tabindex="0">
+            <span data-i18n="tabs.banner">Cover Banner</span>
+          </button>
+          <button type="button" role="tab" id="tab-mark" data-panel="panel-mark" aria-selected="false" tabindex="-1">
+            <span data-i18n="tabs.mark">Brand Mark</span>
+          </button>
+          <button type="button" role="tab" id="tab-pill" data-panel="panel-pill" aria-selected="false" tabindex="-1">
+            <span data-i18n="tabs.pill">Install Pill &amp; Sponsor</span>
+          </button>
+          <button type="button" role="tab" id="tab-badge" data-panel="panel-badge" aria-selected="false" tabindex="-1">
+            <span data-i18n="tabs.badge">Offline Badge</span>
+          </button>
+          <button type="button" role="tab" id="tab-templates" data-panel="panel-templates" aria-selected="false" tabindex="-1">
+            <span data-i18n="tabs.templates">7 Templates</span>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- TAB 1: COVER BANNER -->
+    <section role="tabpanel" id="panel-banner" aria-labelledby="tab-banner">
+      <div class="panel-inner studio-grid">
+        <aside class="controls-pane" aria-label="Cover Banner controls">
+          <div class="control-group">
+            <span class="control-label" data-i18n="banner.style">Cover Style</span>
+            <div class="chip-grid cols-2" id="banner-style-group" role="radiogroup" aria-label="Cover Style">
+              <button type="button" class="chip is-active" data-value="editorial-glass" aria-checked="true" role="radio">editorial-glass</button>
+              <button type="button" class="chip" data-value="blueprint-grid" aria-checked="false" role="radio">blueprint-grid</button>
+              <button type="button" class="chip" data-value="minimal-mono" aria-checked="false" role="radio">minimal-mono</button>
+              <button type="button" class="chip" data-value="signal-wave" aria-checked="false" role="radio">signal-wave</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span class="control-label" data-i18n="common.palette">Palette</span>
+            <div class="palette-row" id="banner-palette-group" role="radiogroup" aria-label="Color Palette"></div>
+          </div>
+
+          <div class="control-row-2">
+            <label class="field">
+              <span class="control-label" data-i18n="banner.preset">Brand Mark</span>
+              <select id="banner-preset">
+                <option value="readme">readme</option>
+                <option value="none">none</option>
+                <option value="flow">flow</option>
+                <option value="shield">shield</option>
+                <option value="terminal">terminal</option>
+                <option value="spark">spark</option>
+                <option value="monogram">monogram</option>
+                <option value="dotgrid">dotgrid</option>
+                <option value="prism">prism</option>
+                <option value="orbit">orbit</option>
+              </select>
+            </label>
+            <label class="field">
+              <span class="control-label" data-i18n="banner.svgLang">Typography</span>
+              <select id="banner-lang">
+                <option value="en">EN (Latin)</option>
+                <option value="zh">ZH (CJK)</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="field" id="banner-mono-field" hidden>
+            <span class="control-label" data-i18n="common.monogram">Monogram (1–3 chars)</span>
+            <input type="text" id="banner-monogram" maxlength="3" value="RC" autocomplete="off">
+          </label>
+
+          <label class="field">
+            <span class="control-label" data-i18n="banner.title">Title</span>
+            <input type="text" id="banner-title" value="readme-craft" maxlength="64" autocomplete="off">
+          </label>
+
+          <label class="field">
+            <span class="control-label" data-i18n="banner.subtitle">Subtitle</span>
+            <input type="text" id="banner-subtitle" value="Camo-safe GitHub README assets, diagrams & CI linting" maxlength="110" autocomplete="off">
+          </label>
+
+          <label class="field">
+            <span class="control-label" data-i18n="banner.pills">Pills (comma-separated, max 3)</span>
+            <input type="text" id="banner-pills" value="Zero Deps, Dual Theme, MIT" maxlength="90" autocomplete="off">
+          </label>
+        </aside>
+
+        <div class="stage-pane">
+          <div class="stage-header">
+            <div class="stage-meta">
+              <span class="spec-badge">1200×300</span>
+              <span class="byte-stat" id="banner-stats">Dark 0 KB · Light 0 KB</span>
+            </div>
+            <div class="seg-control" id="banner-view-mode" role="group" aria-label="Preview surface">
+              <button type="button" class="seg-btn is-active" data-view="both" data-i18n="stage.both">Both</button>
+              <button type="button" class="seg-btn" data-view="dark" data-i18n="stage.dark">Dark</button>
+              <button type="button" class="seg-btn" data-view="light" data-i18n="stage.light">Light</button>
+            </div>
+          </div>
+
+          <div class="preview-stack" id="banner-stage">
+            <figure class="surface-card surface-dark" data-surface="dark">
+              <figcaption class="surface-bar">
+                <span class="surface-dot dot-dark"></span>
+                <span>GitHub Dark</span>
+                <code>#0d1117</code>
+              </figcaption>
+              <div class="surface-viewport">
+                <img id="banner-img-dark" class="svg-preview banner-img" alt="Cover banner dark preview">
+              </div>
+            </figure>
+
+            <figure class="surface-card surface-light" data-surface="light">
+              <figcaption class="surface-bar">
+                <span class="surface-dot dot-light"></span>
+                <span>GitHub Light</span>
+                <code>#ffffff</code>
+              </figcaption>
+              <div class="surface-viewport">
+                <img id="banner-img-light" class="svg-preview banner-img" alt="Cover banner light preview">
+              </div>
+            </figure>
+          </div>
+
+          <div class="action-bar">
+            <button type="button" class="btn btn-primary" id="banner-dl-dark" data-i18n="actions.dlDark">Download Dark SVG</button>
+            <button type="button" class="btn" id="banner-dl-light" data-i18n="actions.dlLight">Download Light SVG</button>
+            <button type="button" class="btn" id="banner-copy-pic" data-i18n="actions.copyPicture">Copy &lt;picture&gt; Markdown</button>
+            <button type="button" class="btn" id="banner-copy-cli" data-i18n="actions.copyCli">Copy CLI Command</button>
+          </div>
+
+          <div class="code-box">
+            <div class="code-box-head">
+              <span class="code-box-title" data-i18n="common.cliCommand">CLI Command</span>
+              <span class="code-box-note" data-i18n="common.camoSafe">Camo-safe · Pure Vector SVG</span>
+            </div>
+            <pre><code id="banner-cli-code"></code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: BRAND MARK -->
+    <section role="tabpanel" id="panel-mark" aria-labelledby="tab-mark" hidden="until-found">
+      <div class="panel-inner studio-grid">
+        <aside class="controls-pane" aria-label="Brand Mark controls">
+          <div class="control-group">
+            <span class="control-label" data-i18n="mark.preset">Geometric Preset (9)</span>
+            <div class="chip-grid cols-3" id="mark-preset-group" role="radiogroup" aria-label="Brand Mark Preset">
+              <button type="button" class="chip is-active" data-value="readme" aria-checked="true" role="radio">readme</button>
+              <button type="button" class="chip" data-value="flow" aria-checked="false" role="radio">flow</button>
+              <button type="button" class="chip" data-value="shield" aria-checked="false" role="radio">shield</button>
+              <button type="button" class="chip" data-value="terminal" aria-checked="false" role="radio">terminal</button>
+              <button type="button" class="chip" data-value="spark" aria-checked="false" role="radio">spark</button>
+              <button type="button" class="chip" data-value="monogram" aria-checked="false" role="radio">monogram</button>
+              <button type="button" class="chip" data-value="dotgrid" aria-checked="false" role="radio">dotgrid</button>
+              <button type="button" class="chip" data-value="prism" aria-checked="false" role="radio">prism</button>
+              <button type="button" class="chip" data-value="orbit" aria-checked="false" role="radio">orbit</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span class="control-label" data-i18n="mark.mode">Icon Mode</span>
+            <div class="chip-grid cols-3" id="mark-mode-group" role="radiogroup" aria-label="Icon Mode">
+              <button type="button" class="chip is-active" data-value="brand-mark" aria-checked="true" role="radio">brand-mark</button>
+              <button type="button" class="chip" data-value="mono-geek" aria-checked="false" role="radio">mono-geek</button>
+              <button type="button" class="chip" data-value="app-icon" aria-checked="false" role="radio">app-icon</button>
+            </div>
+            <p class="field-hint" data-i18n="mark.modeHint">Use frameless brand-mark or mono-geek in READMEs; reserve app-icon squircles for OS docks.</p>
+          </div>
+
+          <div class="control-group">
+            <span class="control-label" data-i18n="common.palette">Palette</span>
+            <div class="palette-row" id="mark-palette-group" role="radiogroup" aria-label="Color Palette"></div>
+          </div>
+
+          <div class="control-row-2">
+            <label class="field">
+              <span class="control-label" data-i18n="common.monogram">Monogram</span>
+              <input type="text" id="mark-text" maxlength="3" value="RC" autocomplete="off">
+            </label>
+            <label class="field">
+              <span class="control-label" data-i18n="mark.label">Accessible Title</span>
+              <input type="text" id="mark-label" maxlength="48" value="readme-craft" autocomplete="off">
+            </label>
+          </div>
+        </aside>
+
+        <div class="stage-pane">
+          <div class="stage-header">
+            <div class="stage-meta">
+              <span class="spec-badge">128 · 32 · 16px</span>
+              <span class="byte-stat" id="mark-stats">Dark 0 KB · Light 0 KB</span>
+            </div>
+            <span class="qa-pill" data-i18n="mark.qaPass">16px Silhouette QA</span>
+          </div>
+
+          <div class="dual-surface-row">
+            <figure class="surface-card surface-dark">
+              <figcaption class="surface-bar">
+                <span class="surface-dot dot-dark"></span>
+                <span>GitHub Dark</span>
+                <code>#0d1117</code>
+              </figcaption>
+              <div class="mark-specimen-grid">
+                <div class="specimen-item">
+                  <div class="specimen-box box-128"><img id="mark-dark-128" width="128" height="128" alt="Dark mark 128px"></div>
+                  <span class="specimen-cap">128px</span>
+                </div>
+                <div class="specimen-mini-col">
+                  <div class="specimen-item">
+                    <div class="specimen-box box-32"><img id="mark-dark-32" width="32" height="32" alt="Dark mark 32px"></div>
+                    <span class="specimen-cap">32px</span>
+                  </div>
+                  <div class="specimen-item">
+                    <div class="specimen-box box-16"><img id="mark-dark-16" width="16" height="16" alt="Dark mark 16px"></div>
+                    <span class="specimen-cap">16px</span>
+                  </div>
+                </div>
+              </div>
+            </figure>
+
+            <figure class="surface-card surface-light">
+              <figcaption class="surface-bar">
+                <span class="surface-dot dot-light"></span>
+                <span>GitHub Light</span>
+                <code>#ffffff</code>
+              </figcaption>
+              <div class="mark-specimen-grid">
+                <div class="specimen-item">
+                  <div class="specimen-box box-128"><img id="mark-light-128" width="128" height="128" alt="Light mark 128px"></div>
+                  <span class="specimen-cap">128px</span>
+                </div>
+                <div class="specimen-mini-col">
+                  <div class="specimen-item">
+                    <div class="specimen-box box-32"><img id="mark-light-32" width="32" height="32" alt="Light mark 32px"></div>
+                    <span class="specimen-cap">32px</span>
+                  </div>
+                  <div class="specimen-item">
+                    <div class="specimen-box box-16"><img id="mark-light-16" width="16" height="16" alt="Light mark 16px"></div>
+                    <span class="specimen-cap">16px</span>
+                  </div>
+                </div>
+              </div>
+            </figure>
+          </div>
+
+          <div class="silhouette-strip">
+            <div class="silhouette-head">
+              <span class="control-label" data-i18n="mark.silhouetteTitle">Monochrome B&amp;W Silhouette Legibility Check</span>
+              <span class="code-box-note" data-i18n="mark.silhouetteSub">Must stay recognizable at 16px without color cues</span>
+            </div>
+            <div class="silhouette-row">
+              <div class="sil-surface sil-light">
+                <img id="mark-sil-light-64" width="48" height="48" alt="B&W silhouette on white 48px">
+                <img id="mark-sil-light-32" width="32" height="32" alt="B&W silhouette on white 32px">
+                <img id="mark-sil-light-16" width="16" height="16" alt="B&W silhouette on white 16px">
+                <span class="sil-tag">Black on #fff</span>
+              </div>
+              <div class="sil-surface sil-dark">
+                <img id="mark-sil-dark-64" width="48" height="48" alt="B&W silhouette on dark 48px">
+                <img id="mark-sil-dark-32" width="32" height="32" alt="B&W silhouette on dark 32px">
+                <img id="mark-sil-dark-16" width="16" height="16" alt="B&W silhouette on dark 16px">
+                <span class="sil-tag">White on #0d1117</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="action-bar">
+            <button type="button" class="btn btn-primary" id="mark-dl-dark" data-i18n="actions.dlDark">Download Dark SVG</button>
+            <button type="button" class="btn" id="mark-dl-light" data-i18n="actions.dlLight">Download Light SVG</button>
+            <button type="button" class="btn" id="mark-copy-pic" data-i18n="actions.copyPicture">Copy &lt;picture&gt; Markdown</button>
+            <button type="button" class="btn" id="mark-copy-cli" data-i18n="actions.copyCli">Copy CLI Command</button>
+          </div>
+
+          <div class="code-box">
+            <div class="code-box-head">
+              <span class="code-box-title" data-i18n="common.cliCommand">CLI Command</span>
+              <span class="code-box-note" data-i18n="common.camoSafe">Camo-safe · Pure Vector SVG</span>
+            </div>
+            <pre><code id="mark-cli-code"></code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: INSTALL PILL & SPONSOR CARD -->
+    <section role="tabpanel" id="panel-pill" aria-labelledby="tab-pill" hidden="until-found">
+      <div class="panel-inner studio-grid">
+        <aside class="controls-pane" aria-label="Install Pill and Sponsor controls">
+          <div class="control-group">
+            <span class="control-label" data-i18n="pill.assetMode">Asset Type</span>
+            <div class="chip-grid cols-2" id="pill-mode-group" role="radiogroup" aria-label="Asset Type">
+              <button type="button" class="chip is-active" data-value="install-pill" aria-checked="true" role="radio" data-i18n="pill.modeInstall">Install Pill (462×62)</button>
+              <button type="button" class="chip" data-value="sponsor-card" aria-checked="false" role="radio" data-i18n="pill.modeSponsor">Sponsor Card (270×94)</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span class="control-label" data-i18n="common.palette">Palette</span>
+            <div class="palette-row" id="pill-palette-group" role="radiogroup" aria-label="Color Palette"></div>
+          </div>
+
+          <div id="install-pill-fields" class="field-stack">
+            <div class="control-row-prompt">
+              <label class="field">
+                <span class="control-label" data-i18n="pill.prompt">Prompt</span>
+                <input type="text" id="pill-prompt" value="$" maxlength="4" autocomplete="off">
+              </label>
+              <label class="field">
+                <span class="control-label" data-i18n="pill.command">Command</span>
+                <input type="text" id="pill-command" value="pip install readme-craft" maxlength="64" autocomplete="off">
+              </label>
+            </div>
+
+            <div class="control-group">
+              <span class="control-label" data-i18n="pill.quickExamples">Quick Examples</span>
+              <div class="quick-chips" id="pill-quick-examples">
+                <button type="button" class="mini-chip" data-cmd="pip install readme-craft">pip</button>
+                <button type="button" class="mini-chip" data-cmd="uv tool install readme-craft">uv</button>
+                <button type="button" class="mini-chip" data-cmd="brew install readme-craft">brew</button>
+                <button type="button" class="mini-chip" data-cmd="cargo install my-cli">cargo</button>
+              </div>
+            </div>
+            <p class="field-hint" data-i18n="pill.motionHint">Includes mandatory @media (prefers-reduced-motion: reduce) static fallback for WCAG &amp; lint compliance.</p>
+          </div>
+
+          <div id="sponsor-card-fields" class="field-stack" hidden>
+            <label class="toggle-row">
+              <input type="checkbox" id="sponsor-placeholder">
+              <span data-i18n="sponsor.placeholderMode">Placeholder CTA Seat (--placeholder)</span>
+            </label>
+
+            <label class="field">
+              <span class="control-label" data-i18n="sponsor.name">Sponsor Name</span>
+              <input type="text" id="sponsor-title" value="Acme Cloud" maxlength="40" autocomplete="off">
+            </label>
+
+            <label class="field">
+              <span class="control-label" data-i18n="sponsor.tagline">Tagline</span>
+              <input type="text" id="sponsor-subtitle" value="Fast edge infrastructure for OSS teams" maxlength="72" autocomplete="off">
+            </label>
+
+            <div class="control-row-2" id="sponsor-extra-row">
+              <label class="field">
+                <span class="control-label" data-i18n="sponsor.tier">Tier Pill</span>
+                <input type="text" id="sponsor-pill" value="Gold" maxlength="16" autocomplete="off">
+              </label>
+              <label class="field">
+                <span class="control-label" data-i18n="sponsor.emblem">Left Mark</span>
+                <select id="sponsor-preset">
+                  <option value="none">Monogram</option>
+                  <option value="spark">spark</option>
+                  <option value="prism">prism</option>
+                  <option value="shield">shield</option>
+                  <option value="flow">flow</option>
+                  <option value="orbit">orbit</option>
+                  <option value="terminal">terminal</option>
+                  <option value="dotgrid">dotgrid</option>
+                  <option value="readme">readme</option>
+                </select>
+              </label>
+            </div>
+          </div>
+        </aside>
+
+        <div class="stage-pane">
+          <div class="stage-header">
+            <div class="stage-meta">
+              <span class="spec-badge" id="pill-dims-badge">462×62</span>
+              <span class="byte-stat" id="pill-stats">Dark 0 KB · Light 0 KB</span>
+            </div>
+            <span class="qa-pill" id="pill-qa-note" data-i18n="pill.reducedMotion">Reduced-Motion Safe</span>
+          </div>
+
+          <div class="preview-stack">
+            <figure class="surface-card surface-dark">
+              <figcaption class="surface-bar">
+                <span class="surface-dot dot-dark"></span>
+                <span>GitHub Dark</span>
+                <code>#0d1117</code>
+              </figcaption>
+              <div class="surface-viewport center-viewport">
+                <img id="pill-img-dark" class="svg-preview pill-preview-img" alt="Install pill or sponsor dark preview">
+              </div>
+            </figure>
+
+            <figure class="surface-card surface-light">
+              <figcaption class="surface-bar">
+                <span class="surface-dot dot-light"></span>
+                <span>GitHub Light</span>
+                <code>#ffffff</code>
+              </figcaption>
+              <div class="surface-viewport center-viewport">
+                <img id="pill-img-light" class="svg-preview pill-preview-img" alt="Install pill or sponsor light preview">
+              </div>
+            </figure>
+          </div>
+
+          <div class="action-bar">
+            <button type="button" class="btn btn-primary" id="pill-dl-dark" data-i18n="actions.dlDark">Download Dark SVG</button>
+            <button type="button" class="btn" id="pill-dl-light" data-i18n="actions.dlLight">Download Light SVG</button>
+            <button type="button" class="btn" id="pill-copy-pic" data-i18n="actions.copyPicture">Copy &lt;picture&gt; Markdown</button>
+            <button type="button" class="btn" id="pill-copy-cli" data-i18n="actions.copyCli">Copy CLI Command</button>
+          </div>
+
+          <div class="code-box">
+            <div class="code-box-head">
+              <span class="code-box-title" data-i18n="common.cliCommand">CLI Command</span>
+              <span class="code-box-note" data-i18n="common.camoSafe">Camo-safe · Pure Vector SVG</span>
+            </div>
+            <pre><code id="pill-cli-code"></code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: OFFLINE BADGE -->
+    <section role="tabpanel" id="panel-badge" aria-labelledby="tab-badge" hidden="until-found">
+      <div class="panel-inner studio-grid">
+        <aside class="controls-pane" aria-label="Offline Badge controls">
+          <div class="control-group">
+            <span class="control-label" data-i18n="badge.style">Badge Style</span>
+            <div class="chip-grid cols-3" id="badge-style-group" role="radiogroup" aria-label="Badge Style">
+              <button type="button" class="chip is-active" data-value="flat-square" aria-checked="true" role="radio">flat-square</button>
+              <button type="button" class="chip" data-value="flat" aria-checked="false" role="radio">flat</button>
+              <button type="button" class="chip" data-value="pill" aria-checked="false" role="radio">pill</button>
+            </div>
+          </div>
+
+          <div class="control-row-2">
+            <label class="field">
+              <span class="control-label" data-i18n="badge.label">Label (left)</span>
+              <input type="text" id="badge-label" value="License" maxlength="36" autocomplete="off">
+            </label>
+            <label class="field">
+              <span class="control-label" data-i18n="badge.message">Message (right)</span>
+              <input type="text" id="badge-message" value="MIT" maxlength="44" autocomplete="off">
+            </label>
+          </div>
+
+          <div class="control-group">
+            <span class="control-label" data-i18n="badge.accentColor">Accent Color</span>
+            <div class="swatch-grid" id="badge-color-swatches" role="radiogroup" aria-label="Badge accent color"></div>
+            <div class="hex-row">
+              <input type="color" id="badge-color-picker" value="#2ea44f" aria-label="Pick custom badge color">
+              <input type="text" id="badge-color-hex" value="#2ea44f" maxlength="7" aria-label="Custom hex color" autocomplete="off">
+              <select id="badge-label-bg" aria-label="Label background color">
+                <option value="#555555">Label: #555555</option>
+                <option value="#1f232b">Label: #1f232b</option>
+                <option value="#334155">Label: #334155</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span class="control-label" data-i18n="badge.icon">Built-in Icon (20 + none)</span>
+            <div class="icon-picker-grid" id="badge-icon-grid" role="radiogroup" aria-label="Built-in badge icon"></div>
+          </div>
+        </aside>
+
+        <div class="stage-pane">
+          <div class="stage-header">
+            <div class="stage-meta">
+              <span class="spec-badge" id="badge-dims">0×20px</span>
+              <span class="byte-stat" id="badge-stats">0 KB · WCAG Auto-Contrast</span>
+            </div>
+            <span class="qa-pill" data-i18n="badge.zeroTimeout">Zero Shields.io Timeouts</span>
+          </div>
+
+          <div class="dual-surface-row">
+            <figure class="surface-card surface-dark">
+              <figcaption class="surface-bar">
+                <span class="surface-dot dot-dark"></span>
+                <span>GitHub Dark</span>
+                <code>#0d1117</code>
+              </figcaption>
+              <div class="badge-preview-stage">
+                <div class="badge-row-item">
+                  <span class="scale-tag">1×</span>
+                  <img id="badge-img-dark-1x" class="badge-img-1x" alt="Badge preview 1x dark">
+                </div>
+                <div class="badge-row-item">
+                  <span class="scale-tag">2×</span>
+                  <img id="badge-img-dark-2x" class="badge-img-2x" alt="Badge preview 2x dark">
+                </div>
+              </div>
+            </figure>
+
+            <figure class="surface-card surface-light">
+              <figcaption class="surface-bar">
+                <span class="surface-dot dot-light"></span>
+                <span>GitHub Light</span>
+                <code>#ffffff</code>
+              </figcaption>
+              <div class="badge-preview-stage">
+                <div class="badge-row-item">
+                  <span class="scale-tag">1×</span>
+                  <img id="badge-img-light-1x" class="badge-img-1x" alt="Badge preview 1x light">
+                </div>
+                <div class="badge-row-item">
+                  <span class="scale-tag">2×</span>
+                  <img id="badge-img-light-2x" class="badge-img-2x" alt="Badge preview 2x light">
+                </div>
+              </div>
+            </figure>
+          </div>
+
+          <div class="action-bar">
+            <button type="button" class="btn btn-primary" id="badge-dl-svg" data-i18n="actions.dlSvg">Download SVG</button>
+            <button type="button" class="btn" id="badge-copy-md" data-i18n="actions.copyMarkdown">Copy Markdown</button>
+            <button type="button" class="btn" id="badge-copy-cli" data-i18n="actions.copyCli">Copy CLI Command</button>
+          </div>
+
+          <div class="code-box">
+            <div class="code-box-head">
+              <span class="code-box-title" data-i18n="common.cliCommand">CLI Command</span>
+              <span class="code-box-note" data-i18n="badge.offlineNote">Self-hosted · Offline SVG</span>
+            </div>
+            <pre><code id="badge-cli-code"></code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: 7 TEMPLATES -->
+    <section role="tabpanel" id="panel-templates" aria-labelledby="tab-templates" hidden="until-found">
+      <div class="panel-inner templates-layout">
+        <div class="templates-toolbar">
+          <div class="templates-intro">
+            <h1 class="tpl-heading" data-i18n="tpl.heading">7 Proven Bilingual README Templates</h1>
+            <p class="tpl-sub" data-i18n="tpl.sub">Distilled from a 70-repo empirical corpus. Each template pairs with a calibrated Archify diagram preset and strict CI linting.</p>
+          </div>
+          <div class="tpl-controls">
+            <label class="inline-field">
+              <span data-i18n="tpl.target">Target</span>
+              <input type="text" id="tpl-target" value="." maxlength="40" autocomplete="off">
+            </label>
+            <label class="toggle-row compact">
+              <input type="checkbox" id="tpl-bilingual" checked>
+              <span>--bilingual</span>
+            </label>
+            <label class="toggle-row compact">
+              <input type="checkbox" id="tpl-dryrun" checked>
+              <span>--dry-run</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="template-grid" id="template-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <span data-i18n="footer.note">100% static client-side SVG drafting · Zero CDN · Zero tracking · MIT License</span>
+      <a href="https://github.com/YOIMIYA66/readme-craft" target="_blank" rel="noopener noreferrer">YOIMIYA66/readme-craft</a>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="studio.js" defer></script>
+</body>
+</html>

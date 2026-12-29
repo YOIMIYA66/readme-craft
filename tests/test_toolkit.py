@@ -370,7 +370,7 @@ class TestInitReadmeAndCli(unittest.TestCase):
         with redirect_stdout(buf):
             rc = rc_cli.main(["--version"])
         self.assertEqual(rc, 0)
-        self.assertIn("1.4.0", buf.getvalue())
+        self.assertIn("1.5.0", buf.getvalue())
 
         expected_subcommands = {
             "scan",
@@ -387,6 +387,7 @@ class TestInitReadmeAndCli(unittest.TestCase):
             "fix",
             "doctor",
             "lint",
+            "mcp",
         }
         self.assertEqual(set(rc_cli.SUBCOMMANDS.keys()), expected_subcommands)
         buf_help = io.StringIO()
@@ -394,7 +395,7 @@ class TestInitReadmeAndCli(unittest.TestCase):
             rc_help = rc_cli.main(["--help"])
         self.assertEqual(rc_help, 0)
         help_text = buf_help.getvalue()
-        self.assertIn("1.4.0", help_text)
+        self.assertIn("1.5.0", help_text)
         for sub in expected_subcommands:
             self.assertIn(sub, help_text)
 
@@ -416,6 +417,23 @@ class TestInitReadmeAndCli(unittest.TestCase):
             rc4 = rc_cli.main(["lint", str(REPO_ROOT), "--strict"])
         self.assertEqual(rc4, 0)
         self.assertIn("0 error(s), 0 warning(s)", buf4.getvalue())
+
+        buf_mcp = io.StringIO()
+        with redirect_stdout(buf_mcp):
+            rc_mcp = rc_cli.main(["mcp", "--list-tools"])
+        self.assertEqual(rc_mcp, 0)
+        self.assertEqual(len(json.loads(buf_mcp.getvalue())), 6)
+
+        # Regression: init --dry-run must succeed on a non-existent greenfield target dir
+        with tempfile.TemporaryDirectory() as tmp_new:
+            nonexistent = Path(tmp_new) / "brand-new-repo"
+            buf_init = io.StringIO()
+            with redirect_stdout(buf_init):
+                rc_init = rc_cli.main(
+                    ["init", "--target", str(nonexistent), "--template", "flagship-visual", "--bilingual", "--dry-run"]
+                )
+            self.assertEqual(rc_init, 0)
+            self.assertFalse(nonexistent.exists())
 
         buf5 = io.StringIO()
         with redirect_stdout(buf5):

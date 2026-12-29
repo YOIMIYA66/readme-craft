@@ -19,7 +19,7 @@
   <!-- readme-craft:badges:end -->
 </p>
 
-**English** · [简体中文](README.zh-CN.md) · [Brand & Logo Guide](docs/BRAND_AND_LOGO_GUIDE.md) · [Workflow](docs/WORKFLOW.md) · [Demo & GIF Playbook](docs/DEMO_GIF_PLAYBOOK.md) · [70-Repo Corpus](docs/README_PATTERNS_CORPUS.md) · [SVG Playbook](docs/SVG_PLAYBOOK.md) · [Agent Skill](SKILL.md)
+**English** · [简体中文](README.zh-CN.md) · [Live Studio](https://yoimiya66.github.io/readme-craft/) · [MCP Server](docs/MCP_INTEGRATION.md) · [Brand & Logo Guide](docs/BRAND_AND_LOGO_GUIDE.md) · [Workflow](docs/WORKFLOW.md) · [Demo & GIF Playbook](docs/DEMO_GIF_PLAYBOOK.md) · [70-Repo Corpus](docs/README_PATTERNS_CORPUS.md) · [Agent Skill](SKILL.md)
 
 <br />
 
@@ -49,7 +49,7 @@
 
 Most README template repos stop at plain Markdown placeholders. Real-world open-source READMEs fail in predictable ways: `img.shields.io` badges time out behind GitHub's `camo.githubusercontent.com` proxy, dark-box app icons clash on white docs, diagrams blind dark-mode visitors or rot away from source code, raw demo GIFs bloat past 10 MB, external `<image>` tags inside SVGs are silently blocked by GitHub CSP, and bilingual docs drift out of sync.
 
-`readme-craft` distills empirical patterns from **70 real-world repositories**—spanning Global Big-Tech & DevTools (`Linear`, `Vercel`, `Supabase`, `Stripe`, `Anthropic`, `OpenAI`, `Astral`, `Biome`, `Playwright`), Chinese Big-Tech (`Tencent/WeKnora`, `PaddleOCR`, `Qwen3`, `DeepSeek-R1`, `deer-flow`, `Rspack`), late-2026 breakouts (`Kettu`, `open-ui`, `Arke`, `FreeHand`), and non-AI systems/TUI/self-hosted leaders (`photocraft`, `Argus`, `tailremote`, `immich`, `bat`, `yazi`, `glance`)—into **1 cross-CLI Agent Skill**, **1 Composite GitHub Action**, and **14 zero-dependency Python 3 commands** (see [docs/README_PATTERNS_CORPUS.md](docs/README_PATTERNS_CORPUS.md)).
+`readme-craft` distills empirical patterns from **70 real-world repositories**—spanning Global Big-Tech & DevTools (`Linear`, `Vercel`, `Supabase`, `Stripe`, `Anthropic`, `OpenAI`, `Astral`, `Biome`, `Playwright`), Chinese Big-Tech (`Tencent/WeKnora`, `PaddleOCR`, `Qwen3`, `DeepSeek-R1`, `deer-flow`, `Rspack`), late-2026 breakouts (`Kettu`, `open-ui`, `Arke`, `FreeHand`), and non-AI systems/TUI/self-hosted leaders (`photocraft`, `Argus`, `tailremote`, `immich`, `bat`, `yazi`, `glance`)—into **1 interactive GitHub Pages Studio**, **1 zero-dependency stdio MCP server**, **1 cross-CLI Agent Skill**, **1 Composite GitHub Action**, and **15 zero-dependency Python 3 commands** (see [docs/README_PATTERNS_CORPUS.md](docs/README_PATTERNS_CORPUS.md)).
 
 <p align="center">
   <picture>
@@ -154,11 +154,12 @@ readme-craft badges --migrate README.md --out-dir docs/assets/badges --dry-run
 readme-craft gif --stage-spec templates/demos/studio-hero-stage.json --stage-svg docs/assets/demo-dark.svg
 readme-craft gif --input recording.mp4 --out docs/assets/demo.webp --format webp --profile hero --dry-run
 
-# 6. Deep Archify bridge, non-code Contributors (.all-contributorsrc), Star History, Marker Sync & Strict Lint
+# 6. Deep Archify bridge, non-code Contributors (.all-contributorsrc), Star History, Marker Sync, MCP & Strict Lint
 readme-craft archify workflow .archify/workflow-en.json docs/assets/workflow --template flagship-visual --animate-flow
 readme-craft contributors --repo <owner>/<repo> --merge-extra .all-contributorsrc --show-types --out docs/assets/contributors.svg
 readme-craft sync . --check
 readme-craft lint . --strict --format github
+readme-craft mcp --list-tools
 ```
 
 ### Add to GitHub Actions in 4 Lines (`action.yml`)
@@ -174,9 +175,9 @@ readme-craft lint . --strict --format github
 
 ---
 
-## Quick Start & Cross-CLI Agent Skill
+## Quick Start, Interactive Studio, MCP Server & Agent Skill
 
-Clone the repository directly into your agent's skills folder so `SKILL.md`, `scripts/`, `templates/`, and `docs/` stay bundled (**Antigravity, Claude Code, Codex CLI, Cursor, OpenCode**):
+Try dual-theme Cover Banners, Brand Marks (`16px` B&W silhouette QA), Install Pills, Sponsor Cards, Offline Badges, and all 7 templates right in your browser at **[Live Studio (`yoimiya66.github.io/readme-craft`)](https://yoimiya66.github.io/readme-craft/)** (100% static, zero CDN), connect **`readme-craft mcp`** (6 stdlib stdio JSON-RPC 2.0 tools, `fix_readme` defaults to `dry_run=true`) to Cursor / Claude Code / Codex CLI / VS Code / Antigravity via [docs/MCP_INTEGRATION.md](docs/MCP_INTEGRATION.md), or install the cross-CLI Agent Skill:
 
 ```bash
 # Universal (~/.agents/skills)
@@ -184,6 +185,9 @@ git clone https://github.com/YOIMIYA66/readme-craft.git ~/.agents/skills/readme-
 
 # Antigravity global skills (~/.gemini/config/skills)
 git clone https://github.com/YOIMIYA66/readme-craft.git ~/.gemini/config/skills/readme-craft
+
+# Claude Code stdio MCP server
+claude mcp add readme-craft -- readme-craft mcp
 ```
 
 ### One-Click Copy Prompt for AI Agents
@@ -217,7 +221,7 @@ We avoid reinventing specialized tools—delegate directly to these upstreams wh
 ## CLI Reference (Collapsible)
 
 <details>
-<summary><strong>All 14 scripts & CLI subcommands</strong></summary>
+<summary><strong>All 15 scripts & CLI subcommands</strong></summary>
 
 | Subcommand / Script | Key Flags | Purpose |
 | :--- | :--- | :--- |
@@ -235,6 +239,7 @@ We avoid reinventing specialized tools—delegate directly to these upstreams wh
 | `sync` / `scripts/sync_readme.py` | `[repo_root]`, `--only {toc,badges,install,contributors,star-history}`, `--dry-run`, `--check`, `--json` | Marker-delimited (`<!-- readme-craft:<id>:start/end -->`) in-place README sync & CI drift check |
 | `doctor` / `scripts/doctor.py` | `--json` | Check Python, `git`, `gh`, `ffmpeg`/`libwebp`, `vhs`, `archify`, PNG rasterizers & API key presence |
 | `lint` / `scripts/lint_readme.py` | `[repo_root]`, `--strict`, `--format {text,json,github}`, `--max-hero-badges`, `--max-gif-mb`, `--check-links` | L1/L2/L3 README integrity, Camo/WebP/URI/attestation/reduced-motion rules, bilingual parity & sanitization |
+| `mcp` / `scripts/mcp_server.py` | `--list-tools`, `--version` (default: stdio JSON-RPC 2.0 server) | Zero-dependency stdio MCP server exposing 6 tools (`scan_repo`, `score_readme`, `lint_readme`, `fix_readme`, `generate_banner`, `generate_brand_mark`) |
 
 </details>
 

@@ -67,7 +67,10 @@
     <nav class="tablist-bar" aria-label="Studio workspace">
       <div class="tablist-scroll">
         <div role="tablist" aria-label="Studio tools" class="tablist" id="studio-tablist">
-          <button type="button" role="tab" id="tab-banner" data-panel="panel-banner" aria-selected="true" tabindex="0">
+          <button type="button" role="tab" id="tab-scorer" data-panel="panel-scorer" aria-selected="true" tabindex="0">
+            <span data-i18n="tabs.scorer">Live Scorer</span>
+          </button>
+          <button type="button" role="tab" id="tab-banner" data-panel="panel-banner" aria-selected="false" tabindex="-1">
             <span data-i18n="tabs.banner">Cover Banner</span>
           </button>
           <button type="button" role="tab" id="tab-mark" data-panel="panel-mark" aria-selected="false" tabindex="-1">
@@ -82,15 +85,12 @@
           <button type="button" role="tab" id="tab-templates" data-panel="panel-templates" aria-selected="false" tabindex="-1">
             <span data-i18n="tabs.templates">7 Templates</span>
           </button>
-          <button type="button" role="tab" id="tab-scorer" data-panel="panel-scorer" aria-selected="false" tabindex="-1">
-            <span data-i18n="tabs.scorer">Live Scorer</span>
-          </button>
         </div>
       </div>
     </nav>
 
     <!-- TAB 1: COVER BANNER -->
-    <section role="tabpanel" id="panel-banner" aria-labelledby="tab-banner">
+    <section role="tabpanel" id="panel-banner" aria-labelledby="tab-banner" hidden="until-found">
       <div class="panel-inner studio-grid">
         <aside class="controls-pane" aria-label="Cover Banner controls">
           <div class="control-group">
@@ -621,49 +621,106 @@
     </section>
 
     <!-- TAB 6: LIVE SCORER -->
-    <section role="tabpanel" id="panel-scorer" aria-labelledby="tab-scorer" hidden="until-found">
+    <section role="tabpanel" id="panel-scorer" aria-labelledby="tab-scorer">
       <div class="panel-inner studio-grid">
         <aside class="controls-pane" aria-label="Live Scorer controls">
           <div class="control-group">
-            <label class="field">
-              <span class="control-label" data-i18n="scorer.repoLabel">GitHub Repository</span>
-              <input type="text" id="scorer-repo-input" value="YOIMIYA66/readme-craft" placeholder="owner/repo or https://github.com/owner/repo" maxlength="160" autocomplete="off" spellcheck="false">
-            </label>
-            <button type="button" class="btn btn-primary scorer-run-btn" id="scorer-run" data-i18n="scorer.run">Score Repository</button>
-            <button type="button" class="mini-chip compare-toggle" id="scorer-compare-toggle" aria-pressed="false" data-i18n="scorer.compareToggle">Compare A vs B</button>
-            <p class="field-hint" data-i18n="scorer.repoHint">100% client-side via GitHub API · Zero backend · Zero CDN</p>
-          </div>
-
-          <div class="field-stack" id="scorer-compare-fields" hidden>
-            <label class="field">
-              <span class="control-label" data-i18n="scorer.compareRepoLabel">Repository B</span>
-              <input type="text" id="scorer-repo-b-input" value="astral-sh/uv" placeholder="owner/repo or https://github.com/owner/repo" maxlength="160" autocomplete="off" spellcheck="false">
-            </label>
-            <button type="button" class="btn scorer-run-btn" id="scorer-compare-run" data-i18n="scorer.compareRun">Compare Both</button>
-          </div>
-
-          <div class="control-group">
-            <span class="control-label" data-i18n="scorer.samples">Quick Samples</span>
-            <div class="quick-chips" id="scorer-samples">
-              <button type="button" class="mini-chip is-active" data-repo="YOIMIYA66/readme-craft" aria-pressed="true">YOIMIYA66/readme-craft</button>
-              <button type="button" class="mini-chip" data-repo="astral-sh/uv" aria-pressed="false">astral-sh/uv</button>
-              <button type="button" class="mini-chip" data-repo="biomejs/biome" aria-pressed="false">biomejs/biome</button>
-              <button type="button" class="mini-chip" data-repo="langgenius/dify" aria-pressed="false">langgenius/dify</button>
-              <button type="button" class="mini-chip" data-repo="charmbracelet/vhs" aria-pressed="false">charmbracelet/vhs</button>
-              <button type="button" class="mini-chip" data-repo="vercel/next.js" aria-pressed="false">vercel/next.js</button>
+            <span class="control-label" data-i18n="scorer.sourceLabel">Input Source</span>
+            <div class="seg-control scorer-source-toggle" id="scorer-source-toggle" role="group" aria-label="Input source">
+              <button type="button" class="seg-btn is-active" id="scorer-source-github" aria-pressed="true" data-i18n="scorer.sourceGithub">GitHub Repo</button>
+              <button type="button" class="seg-btn" id="scorer-source-draft" aria-pressed="false" data-i18n="scorer.sourceDraft">Paste / Drop README</button>
             </div>
           </div>
 
-          <details class="token-disclosure" id="scorer-token-details">
-            <summary data-i18n="scorer.tokenToggle">Optional GitHub Token — only if rate-limited beyond 60 req/hr</summary>
-            <label class="field">
-              <span class="control-label" data-i18n="scorer.tokenLabel">GitHub Personal Access Token (optional)</span>
-              <input type="password" id="scorer-token-input" placeholder="ghp_… / github_pat_…" autocomplete="off" spellcheck="false" aria-describedby="scorer-token-hint">
-            </label>
-            <p class="field-hint" id="scorer-token-hint" data-i18n="scorer.tokenHint">Kept only in memory for this request. Never stored, logged, or included in share snippets.</p>
-          </details>
+          <div id="scorer-github-pane" class="scorer-source-pane">
+            <div class="control-group">
+              <label class="field">
+                <span class="control-label" data-i18n="scorer.repoLabel">GitHub Repository</span>
+                <input type="text" id="scorer-repo-input" value="YOIMIYA66/readme-craft" placeholder="owner/repo or https://github.com/owner/repo" maxlength="160" autocomplete="off" spellcheck="false">
+              </label>
+              <button type="button" class="btn btn-primary scorer-run-btn" id="scorer-run" data-i18n="scorer.run">Score Repository</button>
+              <button type="button" class="mini-chip compare-toggle" id="scorer-compare-toggle" aria-pressed="false" data-i18n="scorer.compareToggle">Compare A vs B</button>
+              <p class="field-hint" data-i18n="scorer.repoHint">100% client-side via GitHub API · Zero backend · Zero CDN</p>
+            </div>
 
-          <p class="field-hint" data-i18n="scorer.limitNote">Unauthenticated GitHub API allows 60 requests/hour. Public repositories work without a token.</p>
+            <div class="field-stack" id="scorer-compare-fields" hidden>
+              <label class="field">
+                <span class="control-label" data-i18n="scorer.compareRepoLabel">Repository B</span>
+                <input type="text" id="scorer-repo-b-input" value="astral-sh/uv" placeholder="owner/repo or https://github.com/owner/repo" maxlength="160" autocomplete="off" spellcheck="false">
+              </label>
+              <button type="button" class="btn scorer-run-btn" id="scorer-compare-run" data-i18n="scorer.compareRun">Compare Both</button>
+            </div>
+
+            <div class="control-group">
+              <span class="control-label" data-i18n="scorer.samples">Quick Samples</span>
+              <div class="quick-chips" id="scorer-samples">
+                <button type="button" class="mini-chip is-active" data-repo="YOIMIYA66/readme-craft" aria-pressed="true">YOIMIYA66/readme-craft</button>
+                <button type="button" class="mini-chip" data-repo="astral-sh/uv" aria-pressed="false">astral-sh/uv</button>
+                <button type="button" class="mini-chip" data-repo="biomejs/biome" aria-pressed="false">biomejs/biome</button>
+                <button type="button" class="mini-chip" data-repo="langgenius/dify" aria-pressed="false">langgenius/dify</button>
+                <button type="button" class="mini-chip" data-repo="charmbracelet/vhs" aria-pressed="false">charmbracelet/vhs</button>
+                <button type="button" class="mini-chip" data-repo="vercel/next.js" aria-pressed="false">vercel/next.js</button>
+              </div>
+            </div>
+
+            <details class="token-disclosure" id="scorer-token-details">
+              <summary data-i18n="scorer.tokenToggle">Optional GitHub Token — only if rate-limited beyond 60 req/hr</summary>
+              <label class="field">
+                <span class="control-label" data-i18n="scorer.tokenLabel">GitHub Personal Access Token (optional)</span>
+                <input type="password" id="scorer-token-input" placeholder="ghp_… / github_pat_…" autocomplete="off" spellcheck="false" aria-describedby="scorer-token-hint">
+              </label>
+              <p class="field-hint" id="scorer-token-hint" data-i18n="scorer.tokenHint">Kept only in memory for this request. Never stored, logged, or included in share snippets.</p>
+            </details>
+
+            <p class="field-hint" data-i18n="scorer.limitNote">Unauthenticated GitHub API allows 60 requests/hour. Public repositories work without a token.</p>
+          </div>
+
+          <div id="scorer-draft-pane" class="scorer-source-pane" hidden>
+            <label class="field">
+              <span class="control-label" data-i18n="scorer.draftNameLabel">Project Label</span>
+              <input type="text" id="scorer-draft-name" value="draft/my-project" placeholder="draft/my-project" maxlength="120" autocomplete="off" spellcheck="false">
+            </label>
+
+            <div class="scorer-dropzone" id="scorer-draft-dropzone" role="button" tabindex="0" aria-label="Drop or choose a README.md file">
+              <input type="file" id="scorer-draft-file" accept=".md,.markdown,.txt" hidden>
+              <span class="dropzone-title" data-i18n="scorer.draftDropTitle">Drop README.md here or click to browse</span>
+              <span class="dropzone-hint" data-i18n="scorer.draftDropHint">Read locally in your browser · Never uploaded</span>
+            </div>
+
+            <label class="field">
+              <span class="control-label" data-i18n="scorer.draftTextLabel">Raw README.md Markdown</span>
+              <textarea id="scorer-draft-text" rows="8" spellcheck="false" placeholder="Paste raw README.md Markdown here…"></textarea>
+            </label>
+
+            <div class="control-group">
+              <span class="control-label" data-i18n="scorer.draftContextLabel">Repo Context (optional)</span>
+              <div class="draft-context-grid">
+                <label class="toggle-row">
+                  <input type="checkbox" id="scorer-draft-has-license" checked>
+                  <span data-i18n="scorer.draftHasLicense">LICENSE file present</span>
+                </label>
+                <label class="toggle-row">
+                  <input type="checkbox" id="scorer-draft-has-manifest" checked>
+                  <span data-i18n="scorer.draftHasManifest">Package manifest present</span>
+                </label>
+                <label class="toggle-row">
+                  <input type="checkbox" id="scorer-draft-has-llms">
+                  <span data-i18n="scorer.draftHasLlms">llms.txt present</span>
+                </label>
+                <label class="toggle-row">
+                  <input type="checkbox" id="scorer-draft-has-bilingual">
+                  <span data-i18n="scorer.draftHasBilingual">Bilingual README.zh-CN.md present</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="scorer-draft-actions">
+              <button type="button" class="btn btn-primary scorer-run-btn" id="scorer-draft-run" data-i18n="scorer.draftRun">Score Draft Offline</button>
+              <button type="button" class="btn" id="scorer-draft-sample" data-i18n="scorer.draftSample">Load Sample</button>
+            </div>
+
+            <p class="field-hint" data-i18n="scorer.draftHint">100% offline · Zero GitHub API calls · Paste or drop any README.md</p>
+          </div>
         </aside>
 
         <div class="stage-pane">

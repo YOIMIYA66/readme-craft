@@ -181,7 +181,7 @@ readme-craft mcp --list-tools
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/YOIMIYA66/readme-craft
-    rev: v1.7.0
+    rev: v1.8.0
     hooks:
       - id: readme-craft-lint
       - id: readme-craft-sync-check
@@ -191,7 +191,7 @@ repos:
 
 ## 快速上手、在线交互 Studio、MCP Server 与 Agent Skill
 
-零安装浏览器直测任意 GitHub 仓库 0–100 分或双仓 PK 对比：**[在线评分 Live Scorer（`?tab=score`）](https://yoimiya66.github.io/readme-craft/?tab=score)**（支持细分检查项展开、修复命令一键复制与双仓 A vs B 对比），或直出双主题封面图、无框 Brand Mark（`16px` 黑白剪影体检）、安装胶囊、赞助卡、离线徽章与 7 套模板预览：**[打开在线交互 Studio（`yoimiya66.github.io/readme-craft`）](https://yoimiya66.github.io/readme-craft/)**（100% 静态零后端零 CDN）；也可按 [docs/MCP_INTEGRATION.md](docs/MCP_INTEGRATION.md) 将零依赖 **`readme-craft mcp`**（6 个工具，`fix_readme` 默认 `dry_run=true`）接入 Cursor / Claude Code / Codex CLI / VS Code / Antigravity，或安装跨 CLI Agent Skill：
+零安装浏览器直测任意 GitHub 仓库 0–100 分、双仓 A vs B 对比或**离线粘贴/拖放本地 `README.md` 草稿评分**：**[在线交互 Studio（`yoimiya66.github.io/readme-craft`）](https://yoimiya66.github.io/readme-craft/)**（默认首屏即 Live Scorer，支持细分检查项展开与修复命令一键复制；同站可直出双主题封面图、无框 Brand Mark（`16px` 黑白剪影体检）、安装胶囊、赞助卡、离线徽章与 7 套模板预览，100% 静态零后端零 CDN）；也可按 [docs/MCP_INTEGRATION.md](docs/MCP_INTEGRATION.md) 将零依赖 **`readme-craft mcp`**（8 个工具，`fix_readme` 与 `setup_ci` 默认 `dry_run=true`）接入 Cursor / Claude Code / Codex CLI / VS Code / Antigravity，或安装跨 CLI Agent Skill：
 
 ```bash
 # 通用路径（~/.agents/skills）
@@ -239,7 +239,7 @@ claude mcp add readme-craft -- readme-craft mcp
 
 | 子命令 / 脚本 | 常用参数 | 用途 |
 | :--- | :--- | :--- |
-| `score` / `scripts/score_readme.py` | `[path \| owner/repo]`, `--format {text,json,markdown}`, `--svg-out`, `--badge-out`, `--min-score` | 本地或远程 GitHub README 6 维度 0–100 体检打分、双主题评分卡 SVG 与 CI 门禁 |
+| `score` / `scripts/score_readme.py` | `[path \| owner/repo]`, `--compare <target>`, `--format {text,json,markdown}`, `--svg-out`, `--badge-out`, `--min-score` | 本地/远程 GitHub README 6 维度 0–100 打分、双仓对比、双主题评分卡 SVG 与 CI 门禁 |
 | `fix` / `scripts/fix_readme.py` | `[repo_root]`, `--only {shields,motion,sync,llms}`, `--with-llms-txt`, `--dry-run`, `--json` | 安全自动修复机械缺陷并输出修复前后分数增量 |
 | `scan` / `scripts/scan_repo.py` | `[target]`, `--out`, `--json`, `--probe-cli` | 零幻觉扫仓提取元数据、CLI 入口与真实分发安装渠道 |
 | `init` / `scripts/init_readme.py` | `--target`, `--template`（7 款）, `--bilingual`, `--interactive`, `--with-llms-txt`, `--dry-run` | 基于真实扫仓结果一键初始化模板、双主题图标与本地徽章 |
@@ -252,9 +252,9 @@ claude mcp add readme-craft -- readme-craft mcp
 | `archify` / `scripts/archify_bridge.py` | `<type> <spec> <out_stem>`, `--template`, `story --mode {svg,video,stage,gif}`, `brands`, `draft`, `check-freshness` | 深度桥接 Archify v3.4+：10 图型、模板预设联动、Story SVG/MP4/GIF、107 品牌标与 `.archify/` 新鲜度门禁 |
 | `sync` / `scripts/sync_readme.py` | `[repo_root]`, `--only {toc,badges,install,contributors,star-history}`, `--dry-run`, `--check`, `--json` | 基于 `<!-- readme-craft:<id>:start/end -->` 的原位刷新与 CI 漂移检查 |
 | `doctor` / `scripts/doctor.py` | `--json` | 一键体检 Python、`git`、`gh`、`ffmpeg`/`libwebp`、`vhs`、`archify`、PNG 光栅器与 API Key 存在性 |
-| `lint` / `scripts/lint_readme.py` | `[repo_root]`, `--strict`, `--format {text,json,github}`, `--max-hero-badges`, `--max-gif-mb`, `--check-links` | L1/L2/L3 完整性、Camo/WebP/自定义协议/attestation/reduced-motion 规则、双语一致性与脱敏门禁 |
+| `lint` / `scripts/lint_readme.py` | `[repo_root]`, `--strict`, `--format {text,json,github,sarif}`, `--max-hero-badges`, `--max-gif-mb`, `--check-links` | L1/L2/L3 完整性、SARIF 2.1.0 诊断输出、Camo/WebP/自定义协议/attestation/reduced-motion 规则、双语一致性与脱敏门禁 |
 | `setup-ci` / `scripts/setup_ci.py` | `[target]`, `--only {all,workflow,pre-commit}`, `--mode {score,lint,sync-check}`, `--min-score`, `--no-pr-comment`, `--force`, `--dry-run`, `--json` | 一键生成 `.github/workflows/readme-audit.yml` 与 `.pre-commit-config.yaml`（默认不覆盖已有配置） |
-| `mcp` / `scripts/mcp_server.py` | `--list-tools`, `--version`（默认启动 stdio JSON-RPC 2.0 服务） | 零依赖 stdio MCP Server，暴露 6 个工具（`scan_repo`、`score_readme`、`lint_readme`、`fix_readme`、`generate_banner`、`generate_brand_mark`） |
+| `mcp` / `scripts/mcp_server.py` | `--list-tools`, `--version`（默认启动 stdio JSON-RPC 2.0 服务） | 零依赖 stdio MCP Server，暴露 8 个工具（`scan_repo`、`score_readme`、`compare_readmes`、`lint_readme`、`fix_readme`、`setup_ci`、`generate_banner`、`generate_brand_mark`） |
 
 </details>
 

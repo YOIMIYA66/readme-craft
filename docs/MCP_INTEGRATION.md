@@ -12,7 +12,7 @@ Install the zero-dependency CLI (requires only Python 3.10+ stdlib):
 # From PyPI (installs the `readme-craft` CLI command):
 pip install readme-craft-kit
 
-# Smoke-test the MCP tool catalog (exits 0 with 6 JSON tool definitions):
+# Smoke-test the MCP tool catalog (exits 0 with 8 JSON tool definitions):
 readme-craft mcp --list-tools
 ```
 
@@ -94,7 +94,7 @@ Install the bundled **Agent Skill** (`SKILL.md`, `scripts/`, `templates/`, `docs
 git clone https://github.com/YOIMIYA66/readme-craft.git ~/.gemini/config/skills/readme-craft
 ```
 
-To also expose the 6 structured tools over MCP in Antigravity, add `readme-craft` to your MCP server configuration (`~/.gemini/antigravity/mcp_config.json`):
+To also expose the 8 structured tools over MCP in Antigravity, add `readme-craft` to your MCP server configuration (`~/.gemini/antigravity/mcp_config.json`):
 
 ```json
 {
@@ -127,14 +127,16 @@ Use **Agent Skill + MCP together** for the best experience: the Skill provides t
 
 ## Tool Catalog & Safety Boundaries
 
-`readme-craft mcp` exposes **6 tools** designed around a strict read-only-first safety boundary. Five tools are non-mutating by default, and `fix_readme` enforces `dry_run=true` unless a caller explicitly opts into writes:
+`readme-craft mcp` exposes **8 tools** designed around a strict read-only-first safety boundary. Six tools are non-mutating by default, and both `fix_readme` and `setup_ci` enforce `dry_run=true` unless a caller explicitly opts into writes:
 
 | Tool | Default Mode | Disk Writes | Network Access | Purpose |
 | :--- | :---: | :--- | :--- | :--- |
 | **`scan_repo`** | **Read-only** | Never | None | Extract ground-truth manifests, license, runtime, CI workflows, and real install channels (`probe_cli=true` runs `--help` on detected local binaries). |
 | **`score_readme`** | **Read-only** | Never | Local: none · Remote `owner/repo`: GitHub API + raw files | Compute 0–100 README Health & Conversion Score across 6 dimensions with ranked Top Fixes and optional Markdown scorecard. |
+| **`compare_readmes`** | **Read-only** | Never | Local: none · Remote `owner/repo`: GitHub API + raw files | Compare two local paths or remote GitHub `owner/repo` targets head-to-head across all 6 dimensions with score delta, per-dimension winners, and optional Markdown table. |
 | **`lint_readme`** | **Read-only** | Never | None (offline L1/L2 + Archify freshness) | Run strict link, anchor, `<picture>`, Camo/CSP SVG, badge timeout, bilingual parity, and pre-publish sanitization checks. |
 | **`fix_readme`** | **Dry-run (`dry_run=true`)** | **Only when `dry_run=false` is explicitly passed** | None | Safely apply mechanical fixes (`shields`, `motion`, `sync`, `llms`) with Before→After score delta; never rewrites user prose. |
+| **`setup_ci`** | **Dry-run (`dry_run=true`)** | **Only when `dry_run=false` is explicitly passed** | None | Scaffold `.github/workflows/readme-audit.yml` (sticky PR comments) and `.pre-commit-config.yaml` without clobbering existing configs unless `force=true`. |
 | **`generate_banner`** | **Read-only (returns SVG strings)** | **Only when `out_stem` is explicitly passed** | None | Generate `< 10 KB` dual-theme Cover Banners, transparent Lockups, animated Install Pills, or Sponsor Cards + `<picture>` Markdown snippet. |
 | **`generate_brand_mark`** | **Read-only (returns SVG strings)** | **Only when `out_stem` is explicitly passed** | None | Generate frameless Brand Marks, Mono-Geek icons, or squircle App Icons + `<picture>` Markdown snippet. |
 

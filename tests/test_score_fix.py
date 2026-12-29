@@ -354,6 +354,157 @@ class TestScoreReadme(unittest.TestCase):
             self.assertEqual(rc_fail, 1)
 
 
+class TestCompareReadmes(unittest.TestCase):
+    def test_compare_reports_rows_alignment_and_tie(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp_a, tempfile.TemporaryDirectory() as tmp_b:
+            a_root = Path(tmp_a)
+            b_root = Path(tmp_b)
+            _build_flagship_repo(a_root)
+            _build_poor_repo(b_root)
+            rep_a = score_readme.score_repository(a_root)
+            rep_b = score_readme.score_repository(b_root)
+
+            cmp = score_readme.compare_reports(rep_a, rep_b)
+            self.assertEqual(set(cmp), {"a", "b", "scoreA", "scoreB", "delta", "leader", "rows"})
+            self.assertIs(cmp["a"], rep_a)
+            self.assertIs(cmp["b"], rep_b)
+            self.assertEqual(cmp["scoreA"], int(rep_a["score"]))
+            self.assertEqual(cmp["scoreB"], int(rep_b["score"]))
+            self.assertEqual(cmp["delta"], cmp["scoreA"] - cmp["scoreB"])
+            self.assertGreater(cmp["delta"], 0)
+            self.assertEqual(cmp["leader"], "a")
+            self.assertEqual(len(cmp["rows"]), 6)
+            self.assertEqual(
+                [row["id"] for row in cmp["rows"]],
+                [d["id"] for d in rep_a["dimensions"]],
+            )
+            for row in cmp["rows"]:
+                self.assertEqual(
+                    set(row),
+                    {"id", "label", "aScore", "aMax", "bScore", "bMax", "delta", "winner"},
+                )
+                self.assertEqual(row["delta"], row["aScore"] - row["bScore"])
+                ratio_a = row["aScore"] / row["aMax"]
+                ratio_b = row["bScore"] / row["bMax"]
+                expected = "a" if ratio_a > ratio_b else ("b" if ratio_a < ratio_b else "tie")
+                self.assertEqual(row["winner"], expected)
+
+            tie = score_readme.compare_reports(rep_a, rep_a)
+            self.assertEqual(tie["delta"], 0)
+            self.assertEqual(tie["leader"], "tie")
+            self.assertTrue(all(row["winner"] == "tie" and row["delta"] == 0 for row in tie["rows"]))
+
+    def test_format_compare_text_and_markdown(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp_a, tempfile.TemporaryDirectory() as tmp_b:
+            a_root = Path(tmp_a)
+            b_root = Path(tmp_b)
+            _build_flagship_repo(a_root)
+            _build_poor_repo(b_root)
+            cmp = score_readme.compare_reports(
+                score_readme.score_repository(a_root),
+                score_readme.score_repository(b_root),
+            )
+
+            txt_unicode = score_readme.format_compare_text(cmp, use_color=False, unicode_bars=True)
+            self.assertIn("readme-craft compare", txt_unicode)
+            self.assertIn("Delta (A - B)", txt_unicode)
+            self.assertIn("Winner", txt_unicode)
+            self.assertIn("█", txt_unicode)
+            self.assertNotIn("\x1b[", txt_unicode)
+            for dim in cmp["a"]["dimensions"]:
+                self.assertIn(dim["label"], txt_unicode)
+
+            txt_ascii_color = score_readme.format_compare_text(cmp, use_color=True, unicode_bars=False)
+            self.assertIn("#", txt_ascii_color)
+            self.assertNotIn("█", txt_ascii_color)
+            self.assertIn("\x1b[", txt_ascii_color)
+
+            md = score_readme.format_compare_markdown(cmp)
+            self.assertIn("## README Health Head-to-Head", md)
+            self.assertIn("| **Score** |", md)
+            self.assertIn("| **Delta (A - B)** |", md)
+            self.assertIn("### Dimension Breakdown", md)
+            self.assertIn("| Dimension | A | B | Winner |", md)
+            for dim in cmp["a"]["dimensions"]:
+                self.assertIn(f"| {dim['label']} |", md)
+
+    def test_cli_compare_text_json_markdown_tie_and_min_score(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp_a, tempfile.TemporaryDirectory() as tmp_b:
+            a_root = Path(tmp_a)
+            b_root = Path(tmp_b)
+            _build_flagship_repo(a_root)
+            _build_poor_repo(b_root)
+
+            # Text format
+            buf_text = io.StringIO()
+            with redirect_stdout(buf_text):
+                rc_text = score_readme.main(
+                    [str(a_root), "--compare", str(b_root), "--format", "text", "--no-color"]
+                )
+            self.assertEqual(rc_text, 0)
+            text_out = buf_text.getvalue()
+            self.assertIn("readme-craft compare", text_out)
+            self.assertIn("Delta (A - B)", text_out)
+
+            # JSON format + primary-target badge export + passing min-score
+            badge_path = a_root / "out" / "compare-badge.svg"
+            buf_json = io.StringIO()
+            with redirect_stdout(buf_json):
+                rc_json = score_readme.main(
+                    [
+                        str(a_root),
+                        "--compare",
+                        str(b_root),
+                        "--format",
+                        "json",
+                        "--badge-out",
+                        str(badge_path),
+                        "--min-score",
+                        "80",
+                    ]
+                )
+            self.assertEqual(rc_json, 0)
+            payload = json.loads(buf_json.getvalue())
+            self.assertEqual(payload["mode"], "compare")
+            self.assertEqual(payload["scoreA"], int(payload["a"]["score"]))
+            self.assertEqual(payload["scoreB"], int(payload["b"]["score"]))
+            self.assertEqual(payload["delta"], payload["scoreA"] - payload["scoreB"])
+            self.assertEqual(payload["leader"], "a")
+            self.assertEqual(len(payload["rows"]), 6)
+            self.assertEqual(payload["badge_output"], badge_path.as_posix())
+            self.assertTrue(badge_path.is_file())
+
+            # Markdown format
+            buf_md = io.StringIO()
+            with redirect_stdout(buf_md):
+                rc_md = score_readme.main([str(a_root), "--compare", str(b_root), "--format", "markdown"])
+            self.assertEqual(rc_md, 0)
+            md_out = buf_md.getvalue()
+            self.assertIn("## README Health Head-to-Head", md_out)
+            self.assertIn("Delta (A - B)", md_out)
+
+            # Tie case (--json alias)
+            buf_tie = io.StringIO()
+            with redirect_stdout(buf_tie):
+                rc_tie = score_readme.main([str(a_root), "--compare", str(a_root), "--json"])
+            self.assertEqual(rc_tie, 0)
+            tie_payload = json.loads(buf_tie.getvalue())
+            self.assertEqual(tie_payload["mode"], "compare")
+            self.assertEqual(tie_payload["delta"], 0)
+            self.assertEqual(tie_payload["leader"], "tie")
+            self.assertTrue(all(row["winner"] == "tie" for row in tie_payload["rows"]))
+
+            # --min-score still gates on the PRIMARY target (poor A, flagship B fails)
+            buf_gate = io.StringIO()
+            with redirect_stdout(buf_gate):
+                rc_gate = score_readme.main(
+                    [str(b_root), "--compare", str(a_root), "--min-score", "80", "--format", "json"]
+                )
+            self.assertEqual(rc_gate, 1)
+            gate_payload = json.loads(buf_gate.getvalue())
+            self.assertEqual(gate_payload["leader"], "b")
+
+
 class TestFixReadme(unittest.TestCase):
     def _build_fixable_repo(self, root: Path) -> None:
         (root / "LICENSE").write_text("MIT License\n\nPermission is hereby granted, free of charge.\n", encoding="utf-8")

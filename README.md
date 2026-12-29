@@ -181,7 +181,7 @@ Generate both `.github/workflows/readme-audit.yml` and `.pre-commit-config.yaml`
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/YOIMIYA66/readme-craft
-    rev: v1.7.0
+    rev: v1.8.0
     hooks:
       - id: readme-craft-lint
       - id: readme-craft-sync-check
@@ -191,7 +191,7 @@ repos:
 
 ## Quick Start, Interactive Studio, MCP Server & Agent Skill
 
-Score or compare any two GitHub `owner/repo` READMEs head-to-head in your browser at **[Live Scorer (`?tab=score`)](https://yoimiya66.github.io/readme-craft/?tab=score)** (with expandable sub-checks, 1-click fix command copy, and Compare A vs B mode) or craft dual-theme Cover Banners, Brand Marks (`16px` B&W silhouette QA), Install Pills, Sponsor Cards, Offline Badges, and all 7 templates at **[Live Studio (`yoimiya66.github.io/readme-craft`)](https://yoimiya66.github.io/readme-craft/)** (100% static, zero backend, zero CDN), connect **`readme-craft mcp`** (6 stdlib stdio JSON-RPC 2.0 tools, `fix_readme` defaults to `dry_run=true`) to Cursor / Claude Code / Codex CLI / VS Code / Antigravity via [docs/MCP_INTEGRATION.md](docs/MCP_INTEGRATION.md), or install the cross-CLI Agent Skill:
+Score any GitHub `owner/repo`, compare two repos head-to-head, or **paste/drop a local `README.md` draft 100% offline** in your browser at **[Live Scorer (`yoimiya66.github.io/readme-craft`)](https://yoimiya66.github.io/readme-craft/)** (default first tab, expandable sub-checks, 1-click fix copy, and Compare A vs B mode), craft dual-theme Cover Banners, Brand Marks (`16px` B&W silhouette QA), Install Pills, Sponsor Cards, Offline Badges, and all 7 templates (100% static, zero backend, zero CDN), connect **`readme-craft mcp`** (8 stdlib stdio JSON-RPC 2.0 tools; `fix_readme` and `setup_ci` default to `dry_run=true`) to Cursor / Claude Code / Codex CLI / VS Code / Antigravity via [docs/MCP_INTEGRATION.md](docs/MCP_INTEGRATION.md), or install the cross-CLI Agent Skill:
 
 ```bash
 # Universal (~/.agents/skills)
@@ -239,7 +239,7 @@ We avoid reinventing specialized tools—delegate directly to these upstreams wh
 
 | Subcommand / Script | Key Flags | Purpose |
 | :--- | :--- | :--- |
-| `score` / `scripts/score_readme.py` | `[path \| owner/repo]`, `--format {text,json,markdown}`, `--svg-out`, `--badge-out`, `--min-score` | Score local or remote GitHub READMEs (0–100 across 6 dimensions), export dual-theme Score Cards & CI gates |
+| `score` / `scripts/score_readme.py` | `[path \| owner/repo]`, `--compare <target>`, `--format {text,json,markdown}`, `--svg-out`, `--badge-out`, `--min-score` | Score or compare local/remote GitHub READMEs (0–100 across 6 dimensions), export dual-theme Score Cards & CI gates |
 | `fix` / `scripts/fix_readme.py` | `[repo_root]`, `--only {shields,motion,sync,llms}`, `--with-llms-txt`, `--dry-run`, `--json` | Safely auto-fix mechanical README defects and print Before→After score delta |
 | `scan` / `scripts/scan_repo.py` | `[target]`, `--out`, `--json`, `--probe-cli` | Extract ground-truth repo metadata, CLI entrypoints & real install channels |
 | `init` / `scripts/init_readme.py` | `--target`, `--template` (7 styles), `--bilingual`, `--interactive`, `--with-llms-txt`, `--dry-run` | Scaffold README, dual-theme icons & truthful Tier-1 badges from real repo facts |
@@ -252,9 +252,9 @@ We avoid reinventing specialized tools—delegate directly to these upstreams wh
 | `archify` / `scripts/archify_bridge.py` | `<type> <spec> <out_stem>`, `--template`, `story --mode {svg,video,stage,gif}`, `brands`, `draft`, `check-freshness` | Upstream Archify v3.4+ bridge: 10 diagram types, preset mapping, Story SVG/MP4/GIF, 107 brands & `.archify/` freshness |
 | `sync` / `scripts/sync_readme.py` | `[repo_root]`, `--only {toc,badges,install,contributors,star-history}`, `--dry-run`, `--check`, `--json` | Marker-delimited (`<!-- readme-craft:<id>:start/end -->`) in-place README sync & CI drift check |
 | `doctor` / `scripts/doctor.py` | `--json` | Check Python, `git`, `gh`, `ffmpeg`/`libwebp`, `vhs`, `archify`, PNG rasterizers & API key presence |
-| `lint` / `scripts/lint_readme.py` | `[repo_root]`, `--strict`, `--format {text,json,github}`, `--max-hero-badges`, `--max-gif-mb`, `--check-links` | L1/L2/L3 README integrity, Camo/WebP/URI/attestation/reduced-motion rules, bilingual parity & sanitization |
+| `lint` / `scripts/lint_readme.py` | `[repo_root]`, `--strict`, `--format {text,json,github,sarif}`, `--max-hero-badges`, `--max-gif-mb`, `--check-links` | L1/L2/L3 README integrity, SARIF 2.1.0 diagnostics, Camo/WebP/URI/attestation/reduced-motion rules, bilingual parity & sanitization |
 | `setup-ci` / `scripts/setup_ci.py` | `[target]`, `--only {all,workflow,pre-commit}`, `--mode {score,lint,sync-check}`, `--min-score`, `--no-pr-comment`, `--force`, `--dry-run`, `--json` | Generate ready-to-run `.github/workflows/readme-audit.yml` & `.pre-commit-config.yaml` without clobbering existing configs |
-| `mcp` / `scripts/mcp_server.py` | `--list-tools`, `--version` (default: stdio JSON-RPC 2.0 server) | Zero-dependency stdio MCP server exposing 6 tools (`scan_repo`, `score_readme`, `lint_readme`, `fix_readme`, `generate_banner`, `generate_brand_mark`) |
+| `mcp` / `scripts/mcp_server.py` | `--list-tools`, `--version` (default: stdio JSON-RPC 2.0 server) | Zero-dependency stdio MCP server exposing 8 tools (`scan_repo`, `score_readme`, `compare_readmes`, `lint_readme`, `fix_readme`, `setup_ci`, `generate_banner`, `generate_brand_mark`) |
 
 </details>
 

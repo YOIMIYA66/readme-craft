@@ -5,13 +5,15 @@ Implements the Model Context Protocol (MCP) over newline-delimited JSON-RPC 2.0
 on stdin/stdout using Python standard library only. Never writes diagnostics or
 banners to stdout (stderr only).
 
-Exposed tools (6):
+Exposed tools (8):
   1. scan_repo           - Read-only repository fact extraction
   2. score_readme        - Read-only 0-100 README Health & Conversion scoring (local or owner/repo)
-  3. lint_readme         - Read-only L1/L2 README integrity, Camo/CSP, freshness & sanitization linter
-  4. fix_readme          - Safe mechanical auto-fixer (CRITICAL SAFETY DEFAULT: dry_run=true)
-  5. generate_banner     - Dual-theme Cover/Lockup/Install Pill/Sponsor Card SVGs (read-only unless out_stem set)
-  6. generate_brand_mark - Frameless Brand Mark / Mono-Geek / App Icon SVGs (read-only unless out_stem set)
+  3. compare_readmes     - Read-only A-vs-B head-to-head README score comparison (local or owner/repo)
+  4. lint_readme         - Read-only L1/L2 README integrity, Camo/CSP, freshness & sanitization linter
+  5. fix_readme          - Safe mechanical auto-fixer (CRITICAL SAFETY DEFAULT: dry_run=true)
+  6. setup_ci            - GitHub Actions workflow & pre-commit scaffold (CRITICAL SAFETY DEFAULT: dry_run=true)
+  7. generate_banner     - Dual-theme Cover/Lockup/Install Pill/Sponsor Card SVGs (read-only unless out_stem set)
+  8. generate_brand_mark - Frameless Brand Mark / Mono-Geek / App Icon SVGs (read-only unless out_stem set)
 """
 
 from __future__ import annotations
@@ -35,9 +37,44 @@ import make_banner  # noqa: E402
 import make_icon  # noqa: E402
 import scan_repo  # noqa: E402
 import score_readme  # noqa: E402
+import setup_ci  # noqa: E402
+
+
+def _resolve_version() -> str:
+    """Resolve package version from readme_craft or repo pyproject.toml, with standalone fallback."""
+    repo_root = Path(__file__).resolve().parent.parent
+    for attempt in range(2):
+        try:
+            import readme_craft  # noqa: PLC0415
+
+            version = getattr(readme_craft, "__version__", None)
+            if isinstance(version, str) and version.strip():
+                return version.strip()
+            break
+        except Exception:
+            if attempt == 0:
+                root_str = str(repo_root)
+                if root_str not in sys.path:
+                    sys.path.insert(0, root_str)
+    try:
+        lines = (repo_root / "pyproject.toml").read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return "1.7.0"
+    in_project = False
+    for raw in lines:
+        line = raw.strip()
+        if line.startswith("[") and line.endswith("]"):
+            in_project = line == "[project]"
+            continue
+        if in_project:
+            m = re.match(r'^version\s*=\s*["\']([^"\']+)["\']', line)
+            if m:
+                return m.group(1)
+    return "1.7.0"
+
 
 SERVER_NAME = "readme-craft"
-SERVER_VERSION = "1.7.0"
+SERVER_VERSION = _resolve_version()
 DEFAULT_PROTOCOL_VERSION = "2024-11-05"
 SUPPORTED_PROTOCOL_VERSIONS: frozenset[str] = frozenset(
     {
@@ -106,6 +143,42 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
         },
     },
     {
+        "name": "compare_readmes",
+        "description": (
+            "Compare two local repositories or remote GitHub 'owner/repo' targets head-to-head "
+            "across overall score and all 6 dimensions, with an optional Markdown comparison table."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "target_a": {
+                    "type": "string",
+                    "default": ".",
+                    "description": "Primary local repository path or remote GitHub slug/URL (default: '.').",
+                },
+                "target_b": {
+                    "type": "string",
+                    "description": "Second local repository path or remote GitHub slug/URL to compare against target_a.",
+                },
+                "ref_a": {
+                    "type": "string",
+                    "description": "Optional git branch or tag ref when target_a is a remote GitHub repository.",
+                },
+                "ref_b": {
+                    "type": "string",
+                    "description": "Optional git branch or tag ref when target_b is a remote GitHub repository.",
+                },
+                "include_markdown": {
+                    "type": "boolean",
+                    "default": True,
+                    "description": "Include a Markdown head-to-head comparison table in the response (default: true).",
+                },
+            },
+            "required": ["target_b"],
+            "additionalProperties": False,
+        },
+    },
+    {
         "name": "lint_readme",
         "description": (
             "Run strict L1/L2 README integrity, GitHub Camo/CSP safety, badge timeout, "
@@ -169,6 +242,66 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                     "type": "boolean",
                     "default": True,
                     "description": "Preview planned fixes without mutating any files (SAFETY DEFAULT: true).",
+                },
+            },
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "setup_ci",
+        "description": (
+            "Scaffold a GitHub Actions README audit workflow and/or .pre-commit-config.yaml for a repository. "
+            "SAFETY DEFAULT: dry_run defaults to true (zero file writes unless explicitly false)."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "path": {
+                    "type": "string",
+                    "default": ".",
+                    "description": "Target repository directory path (default: '.').",
+                },
+                "only": {
+                    "type": "string",
+                    "enum": ["all", "workflow", "pre-commit"],
+                    "default": "all",
+                    "description": "Which files to generate (default: all).",
+                },
+                "mode": {
+                    "type": "string",
+                    "enum": ["score", "lint", "sync-check"],
+                    "default": "score",
+                    "description": "Action mode written into the workflow (default: score).",
+                },
+                "min_score": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "default": 80,
+                    "description": "Minimum score gate (0-100) used when mode is 'score' (default: 80).",
+                },
+                "comment_pr": {
+                    "type": "boolean",
+                    "default": True,
+                    "description": "Enable sticky PR comments and pull-requests: write permission (default: true).",
+                },
+                "action_ref": {
+                    "type": "string",
+                    "description": "Optional action ref for YOIMIYA66/readme-craft@<ref> (default: v1).",
+                },
+                "pre_commit_rev": {
+                    "type": "string",
+                    "description": "Optional hook revision for .pre-commit-config.yaml (default: current version tag).",
+                },
+                "force": {
+                    "type": "boolean",
+                    "default": False,
+                    "description": "Overwrite existing workflow and pre-commit config files (default: false).",
+                },
+                "dry_run": {
+                    "type": "boolean",
+                    "default": True,
+                    "description": "Preview planned files without creating directories or writing files (SAFETY DEFAULT: true).",
                 },
             },
             "additionalProperties": False,
@@ -332,6 +465,15 @@ def _expect_bool(args: dict[str, Any], key: str, default: bool) -> bool:
     return val
 
 
+def _expect_int(args: dict[str, Any], key: str, default: int) -> int:
+    if key not in args or args[key] is None:
+        return default
+    val = args[key]
+    if isinstance(val, bool) or not isinstance(val, int):
+        raise ValueError(f"Argument '{key}' must be an integer, got {type(val).__name__}.")
+    return val
+
+
 def _expect_str_list(args: dict[str, Any], key: str) -> list[str] | None:
     if key not in args or args[key] is None:
         return None
@@ -365,6 +507,28 @@ def _tool_score_readme(args: dict[str, Any]) -> dict[str, Any]:
     result = dict(report)
     if include_markdown:
         result["markdown"] = score_readme.format_markdown_report(report)
+    return result
+
+
+def _tool_compare_readmes(args: dict[str, Any]) -> dict[str, Any]:
+    _check_unknown_args(
+        args,
+        frozenset({"target_a", "target_b", "ref_a", "ref_b", "include_markdown"}),
+        "compare_readmes",
+    )
+    target_a = _expect_str(args, "target_a", ".")
+    assert target_a is not None
+    target_b = _expect_str(args, "target_b")
+    assert target_b is not None
+    ref_a = _expect_str(args, "ref_a", None, allow_none=True)
+    ref_b = _expect_str(args, "ref_b", None, allow_none=True)
+    include_markdown = _expect_bool(args, "include_markdown", True)
+    report_a = score_readme.score_repository(target_a, ref=ref_a)
+    report_b = score_readme.score_repository(target_b, ref=ref_b)
+    cmp = score_readme.compare_reports(report_a, report_b)
+    result = dict(cmp)
+    if include_markdown:
+        result["markdown"] = score_readme.format_compare_markdown(cmp)
     return result
 
 
@@ -501,6 +665,60 @@ def _tool_fix_readme(args: dict[str, Any]) -> dict[str, Any]:
         only=only_set,
         with_llms_txt=with_llms_txt,
         dry_run=dry_run,
+    )
+
+
+def _tool_setup_ci(args: dict[str, Any]) -> dict[str, Any]:
+    _check_unknown_args(
+        args,
+        frozenset(
+            {
+                "path",
+                "only",
+                "mode",
+                "min_score",
+                "comment_pr",
+                "action_ref",
+                "pre_commit_rev",
+                "force",
+                "dry_run",
+            }
+        ),
+        "setup_ci",
+    )
+    path_str = _expect_str(args, "path", ".")
+    assert path_str is not None
+    only = _expect_str(args, "only", "all") or "all"
+    if only not in ("all", "workflow", "pre-commit"):
+        raise ValueError(f"Unsupported 'only' value: {only!r}")
+    mode = _expect_str(args, "mode", "score") or "score"
+    if mode not in ("score", "lint", "sync-check"):
+        raise ValueError(f"Unsupported 'mode' value: {mode!r}")
+    min_score = _expect_int(args, "min_score", setup_ci.DEFAULT_MIN_SCORE)
+    if not 0 <= min_score <= 100:
+        raise ValueError("Argument 'min_score' must be between 0 and 100.")
+    comment_pr = _expect_bool(args, "comment_pr", True)
+    action_ref = _expect_str(args, "action_ref", None, allow_none=True)
+    pre_commit_rev = _expect_str(args, "pre_commit_rev", None, allow_none=True)
+    force = _expect_bool(args, "force", False)
+    # CRITICAL SAFETY DEFAULT: dry_run MUST default to True
+    dry_run = _expect_bool(args, "dry_run", True)
+
+    extra: dict[str, Any] = {}
+    if action_ref is not None:
+        extra["action_ref"] = action_ref
+    if pre_commit_rev is not None:
+        extra["pre_commit_rev"] = pre_commit_rev
+
+    return setup_ci.setup_ci(
+        Path(path_str),
+        only=only,
+        mode=mode,
+        min_score=min_score,
+        comment_pr=comment_pr,
+        force=force,
+        dry_run=dry_run,
+        **extra,
     )
 
 
@@ -778,8 +996,10 @@ def _tool_generate_brand_mark(args: dict[str, Any]) -> dict[str, Any]:
 TOOL_HANDLERS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "scan_repo": _tool_scan_repo,
     "score_readme": _tool_score_readme,
+    "compare_readmes": _tool_compare_readmes,
     "lint_readme": _tool_lint_readme,
     "fix_readme": _tool_fix_readme,
+    "setup_ci": _tool_setup_ci,
     "generate_banner": _tool_generate_banner,
     "generate_brand_mark": _tool_generate_brand_mark,
 }

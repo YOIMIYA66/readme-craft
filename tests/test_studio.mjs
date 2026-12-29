@@ -8,10 +8,12 @@ const ROOT = process.cwd();
 const STUDIO_PATH = path.resolve(ROOT, "site", "studio.js");
 const INDEX_PATH = path.resolve(ROOT, "site", "index.html");
 const STYLES_PATH = path.resolve(ROOT, "site", "styles.css");
+const GOLDEN_PATH = path.resolve(ROOT, "tests", "fixtures", "scorer_golden.json");
 
 function loadStudio() {
   const source = fs.readFileSync(STUDIO_PATH, "utf8");
   const store = new Map();
+  let fetchCalls = 0;
   const documentStub = {
     documentElement: { lang: "en" },
     querySelector: () => null,
@@ -64,19 +66,24 @@ function loadStudio() {
     setTimeout: () => 0,
     clearTimeout: () => {},
     fetch: async () => {
+      fetchCalls += 1;
       throw new Error("network disabled in unit tests");
     },
   };
   sandbox.globalThis = sandbox;
   const context = vm.createContext(sandbox);
   vm.runInContext(source, context, { filename: STUDIO_PATH });
-  return vm.runInContext(
+  const exported = vm.runInContext(
     `({
       state,
       I18N,
       FONT_STACK_ZH,
       scorerParseSlug,
       scorerScoreSnapshot,
+      scorerBuildDraftSnapshot,
+      scorerDraftSampleText,
+      scorerExtractRefs,
+      scorerZeroDeps,
       scorerRenderScoreCardSvg,
       scorerBuildPrMarkdown,
       scorerBuildCompareMarkdown,
@@ -87,6 +94,7 @@ function loadStudio() {
     })`,
     context
   );
+  return { ...exported, getFetchCalls: () => fetchCalls };
 }
 
 const studio = loadStudio();
@@ -231,6 +239,56 @@ function makeDegradedSnapshot() {
   };
 }
 
+function snapshotFromGoldenCase(testCase) {
+  const files = testCase.files || {};
+  const treePaths = new Set();
+  const treeDirs = new Set();
+  const treeSizes = new Map();
+  for (const [rel, text] of Object.entries(files)) {
+    treePaths.add(rel);
+    treeSizes.set(rel, new TextEncoder().encode(text).length);
+    const parts = rel.split("/");
+    for (let i = 1; i < parts.length; i += 1) treeDirs.add(parts.slice(0, i).join("/"));
+  }
+  const rootNames = Object.keys(files).filter((p) => !p.includes("/"));
+  const rootLookup = new Map(rootNames.map((p) => [p.toLowerCase(), p]));
+  const readmePaths = rootNames
+    .filter((p) => /^README(?:\.[A-Za-z0-9_-]+)?\.md$/i.test(p))
+    .sort();
+  const readmes = readmePaths.map((p) => ({ path: p, text: files[p] }));
+  const manifestTexts = new Map();
+  for (const fn of ["pyproject.toml", "package.json", "Cargo.toml", "go.mod"]) {
+    const real = rootLookup.get(fn.toLowerCase());
+    if (real) manifestTexts.set(fn, files[real]);
+  }
+  const svgPaths = new Set();
+  for (const rm of readmes) {
+    for (const raw of studio.scorerExtractRefs(rm.text).local) {
+      const clean = raw.split("#")[0].split("?")[0].trim();
+      if (clean.toLowerCase().endsWith(".svg") && files[clean] !== undefined) svgPaths.add(clean);
+    }
+  }
+  const svgTexts = [...svgPaths].sort().map((p) => ({ path: p, text: files[p] }));
+  return {
+    slug: testCase.repo,
+    repo: testCase.repo,
+    name: testCase.repo.split("/")[1],
+    branch: testCase.defaultBranch || "main",
+    description: null,
+    license: testCase.licenseSpdx ?? null,
+    stars: null,
+    htmlUrl: `https://github.com/${testCase.repo}`,
+    treePaths,
+    treeDirs,
+    treeSizes,
+    treeTruncated: false,
+    readmes,
+    svgTexts,
+    manifestTexts,
+    zeroDeps: studio.scorerZeroDeps(manifestTexts),
+  };
+}
+
 test("scorerParseSlug accepts owner/repo and GitHub URLs, rejects unsafe input", () => {
   const valid = [
     ["owner/repo", "owner/repo"],
@@ -324,6 +382,123 @@ test("scorerScoreSnapshot caps a leaked-secret degraded snapshot at <= 50 and ra
       assert.ok(!(!prev.auto_fixable && curr.auto_fixable), "auto-fixable wins ties at equal gain");
     }
   }
+});
+
+test("scorerBuildDraftSnapshot scores raw markdown offline with working context toggles", () => {
+  assert.equal(studio.scorerBuildDraftSnapshot(""), null);
+  assert.equal(studio.scorerBuildDraftSnapshot("   \n\t  "), null);
+
+  const sampleText = studio.scorerDraftSampleText();
+  const beforeFetches = studio.getFetchCalls();
+  const snapshot = studio.scorerBuildDraftSnapshot(sampleText, { name: "draft/my-project" });
+  assert.ok(snapshot);
+  assert.equal(snapshot.source, "draft");
+  assert.equal(snapshot.repo, "draft/my-project");
+  assert.equal(snapshot.slug, "draft/my-project");
+  assert.equal(snapshot.readmeText, sampleText);
+  assert.equal(snapshot.zhReadmeText, null);
+  assert.equal(snapshot.license, "MIT");
+  assert.equal(snapshot.readmes.length, 1);
+  assert.equal(snapshot.svgTexts.length, 0);
+  assert.equal(snapshot.treePaths.has("README.md"), true);
+  assert.equal(snapshot.treePaths.has("LICENSE"), true);
+  assert.equal(snapshot.treePaths.has("pyproject.toml"), true);
+  assert.equal(snapshot.treePaths.has("llms.txt"), false);
+  assert.equal(snapshot.manifestTexts.has("pyproject.toml"), true);
+  assert.equal(snapshot.zeroDeps, true);
+
+  const report = studio.scorerScoreSnapshot(snapshot);
+  assert.equal(report.source, "draft");
+  assert.equal(report.remote, false);
+  assert.equal(report.dimensions.length, 6);
+  assert.ok(report.score >= 95, `expected sample draft >= 95, got ${report.score}`);
+  assert.equal(report.grade, "S");
+  assert.equal(studio.getFetchCalls(), beforeFetches, "draft scoring must never call fetch");
+
+  const noLicense = studio.scorerBuildDraftSnapshot(sampleText, {
+    name: "draft/my-project",
+    hasLicense: false,
+  });
+  assert.equal(noLicense.treePaths.has("LICENSE"), false);
+  assert.equal(noLicense.license, null);
+  const noLicenseReport = studio.scorerScoreSnapshot(noLicense);
+  assert.ok(noLicenseReport.score < report.score, "missing LICENSE lowers the score");
+
+  const withLlms = studio.scorerBuildDraftSnapshot(sampleText, {
+    name: "draft/my-project",
+    hasLlms: true,
+  });
+  assert.equal(withLlms.treePaths.has("llms.txt"), true);
+  const llmsReport = studio.scorerScoreSnapshot(withLlms);
+  const agentDim = (r) => r.dimensions.find((d) => d.id === "agent_readiness").score;
+  assert.equal(agentDim(llmsReport), agentDim(report) + 4, "llms.txt unlocks AI index points");
+
+  const bilingual = studio.scorerBuildDraftSnapshot(sampleText, {
+    name: "draft/my-project",
+    hasBilingual: true,
+  });
+  assert.equal(bilingual.readmes.length, 2);
+  assert.equal(bilingual.readmes[1].path, "README.zh-CN.md");
+  assert.ok(bilingual.zhReadmeText.includes("README.md"));
+  assert.equal(bilingual.treePaths.has("README.zh-CN.md"), true);
+  const bilingualReport = studio.scorerScoreSnapshot(bilingual);
+  const maintDim = (r) => r.dimensions.find((d) => d.id === "maintainer_hygiene").score;
+  assert.ok(maintDim(bilingualReport) <= maintDim(report), "bilingual stub never inflates maintenance score");
+
+  const noManifest = studio.scorerBuildDraftSnapshot(sampleText, {
+    name: "draft/my-project",
+    hasManifest: false,
+  });
+  assert.equal(noManifest.treePaths.has("pyproject.toml"), false);
+  assert.equal(noManifest.manifestTexts.size, 0);
+  assert.equal(noManifest.zeroDeps, false);
+
+  const depManifest = studio.scorerBuildDraftSnapshot(sampleText, {
+    name: "draft/my-project",
+    manifestText: '[project]\nname = "draft-project"\ndependencies = ["rich>=13"]\n',
+  });
+  const depReport = studio.scorerScoreSnapshot(depManifest);
+  const truthDim = (r) => r.dimensions.find((d) => d.id === "ground_truth");
+  const truthCheck = (r) => truthDim(r).checks.find((c) => c.id === "truthful_metadata");
+  assert.equal(truthCheck(depReport).earned, 2, "false zero-deps claim penalized");
+  assert.ok(truthCheck(depReport).earned < truthCheck(report).earned);
+
+  const customLabel = studio.scorerBuildDraftSnapshot("# Hello\n\nA short offline draft.", {
+    name: "My Local Project",
+  });
+  assert.equal(customLabel.repo, "My Local Project");
+  assert.equal(customLabel.slug, "draft/my-local-project");
+  assert.equal(studio.getFetchCalls(), beforeFetches, "all draft scoring stays offline");
+});
+
+test("scorerScoreSnapshot matches shared Python golden fixtures across all 6 dimensions", () => {
+  const golden = JSON.parse(fs.readFileSync(GOLDEN_PATH, "utf8"));
+  assert.equal(Array.isArray(golden.cases), true);
+  assert.equal(golden.cases.length, 3);
+  const caseIds = new Set(golden.cases.map((c) => c.id));
+  for (const expectedId of ["flagship_clean", "mid_tier_shields", "secret_leak_cap"]) {
+    assert.ok(caseIds.has(expectedId), `missing golden case ${expectedId}`);
+  }
+  const beforeFetches = studio.getFetchCalls();
+  for (const testCase of golden.cases) {
+    assert.ok(testCase.expected, `${testCase.id} missing expected block`);
+    const report = studio.scorerScoreSnapshot(snapshotFromGoldenCase(testCase));
+    const exp = testCase.expected;
+    assert.equal(report.score, exp.score, `${testCase.id}: score`);
+    assert.equal(report.grade, exp.grade, `${testCase.id}: grade`);
+    assert.equal(report.score_cap, exp.score_cap, `${testCase.id}: score_cap`);
+    assert.equal(report.dimensions.length, 6, `${testCase.id}: 6 dimensions`);
+    const actualDimIds = [...report.dimensions].map((d) => d.id).sort();
+    assert.equal(
+      actualDimIds.join(","),
+      Object.keys(exp.dimensions).sort().join(","),
+      `${testCase.id}: dimension ids`
+    );
+    for (const dim of report.dimensions) {
+      assert.equal(dim.score, exp.dimensions[dim.id], `${testCase.id}: ${dim.id} score`);
+    }
+  }
+  assert.equal(studio.getFetchCalls(), beforeFetches, "golden parity must never call fetch");
 });
 
 test("scorerRenderScoreCardSvg renders compact safe dark/light SVGs with localized fonts", () => {
@@ -482,6 +657,27 @@ test("I18N provides EN and ZH translations for all scorer and HTML labels", () =
     "scorer.collapseAll",
     "scorer.allPassedTitle",
     "scorer.allPassedBody",
+    "scorer.sourceLabel",
+    "scorer.sourceGithub",
+    "scorer.sourceDraft",
+    "scorer.draftNameLabel",
+    "scorer.draftDropTitle",
+    "scorer.draftDropHint",
+    "scorer.draftTextLabel",
+    "scorer.draftPlaceholder",
+    "scorer.draftContextLabel",
+    "scorer.draftHasLicense",
+    "scorer.draftHasManifest",
+    "scorer.draftHasLlms",
+    "scorer.draftHasBilingual",
+    "scorer.draftRun",
+    "scorer.draftSample",
+    "scorer.draftHint",
+    "scorer.modeDraft",
+    "scorer.statusDraft",
+    "scorer.errDraftEmpty",
+    "scorer.errDraftFile",
+    "scorer.draftLoaded",
   ];
   for (const key of [...new Set([...htmlKeys, ...newKeys])]) {
     assert.equal(typeof en[key], "string", `missing EN translation for ${key}`);
@@ -543,6 +739,20 @@ test("site markup and styles expose OG metadata, scorer controls, and motion tok
     'id="scorer-compare-card"',
     'id="scorer-compare-copy"',
     'id="scorer-dims-toggle"',
+    'id="scorer-source-github"',
+    'id="scorer-source-draft"',
+    'id="scorer-github-pane"',
+    'id="scorer-draft-pane"',
+    'id="scorer-draft-name"',
+    'id="scorer-draft-dropzone"',
+    'id="scorer-draft-file"',
+    'id="scorer-draft-text"',
+    'id="scorer-draft-has-license"',
+    'id="scorer-draft-has-manifest"',
+    'id="scorer-draft-has-llms"',
+    'id="scorer-draft-has-bilingual"',
+    'id="scorer-draft-run"',
+    'id="scorer-draft-sample"',
   ]) {
     assert.ok(html.includes(id), `index.html missing ${id}`);
   }
@@ -556,6 +766,32 @@ test("site markup and styles expose OG metadata, scorer controls, and motion tok
   ]) {
     assert.ok(html.includes(`data-repo="${repo}"`), `index.html missing sample pill ${repo}`);
   }
+
+  const tablistStart = html.indexOf('id="studio-tablist"');
+  assert.ok(tablistStart >= 0, "index.html missing studio-tablist");
+  const tablistEnd = html.indexOf("</div>", tablistStart);
+  const tablistHtml = html.slice(tablistStart, tablistEnd);
+  const firstTab = /<button\b[^>]*\bid="([^"]+)"/.exec(tablistHtml);
+  assert.ok(firstTab, "studio-tablist has no tab buttons");
+  assert.equal(firstTab[1], "tab-scorer", "Live Scorer must be the first tab");
+  const tabScorerTag = /<button\b[^>]*\bid="tab-scorer"[^>]*>/.exec(html);
+  assert.ok(tabScorerTag, "missing tab-scorer button");
+  assert.match(tabScorerTag[0], /aria-selected="true"/);
+  assert.match(tabScorerTag[0], /tabindex="0"/);
+  const tabBannerTag = /<button\b[^>]*\bid="tab-banner"[^>]*>/.exec(html);
+  assert.ok(tabBannerTag, "missing tab-banner button");
+  assert.match(tabBannerTag[0], /aria-selected="false"/);
+  assert.match(tabBannerTag[0], /tabindex="-1"/);
+  assert.equal(/<section\b[^>]*\bid="panel-scorer"[^>]*hidden/.test(html), false, "panel-scorer must be visible by default");
+  assert.match(html, /<section\b[^>]*\bid="panel-banner"[^>]*hidden="until-found"/);
+  assert.match(html, /id="scorer-draft-pane"[^>]*\bhidden\b/);
+  assert.match(html, /<input[^>]*\bid="scorer-draft-has-license"[^>]*\bchecked\b/);
+  assert.match(html, /<input[^>]*\bid="scorer-draft-has-manifest"[^>]*\bchecked\b/);
+  assert.equal(/<input[^>]*\bid="scorer-draft-has-llms"[^>]*\bchecked\b/.test(html), false);
+  assert.equal(/<input[^>]*\bid="scorer-draft-has-bilingual"[^>]*\bchecked\b/.test(html), false);
+  assert.match(html, /<input[^>]*\bid="scorer-draft-file"[^>]*accept="\.md,\.markdown,\.txt"/);
+  assert.ok(css.includes(".scorer-dropzone"));
+  assert.ok(css.includes(".hero-mode-pill.is-draft"));
 
   assert.ok(css.includes("--ease-out: cubic-bezier(0.23, 1, 0.32, 1);"));
   assert.equal(/transition\s*:\s*all/.test(css), false);

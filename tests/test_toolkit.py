@@ -370,7 +370,7 @@ class TestInitReadmeAndCli(unittest.TestCase):
         with redirect_stdout(buf):
             rc = rc_cli.main(["--version"])
         self.assertEqual(rc, 0)
-        self.assertIn("1.7.0", buf.getvalue())
+        self.assertIn(rc_cli.__version__, buf.getvalue())
 
         expected_subcommands = {
             "scan",
@@ -396,7 +396,7 @@ class TestInitReadmeAndCli(unittest.TestCase):
             rc_help = rc_cli.main(["--help"])
         self.assertEqual(rc_help, 0)
         help_text = buf_help.getvalue()
-        self.assertIn("1.7.0", help_text)
+        self.assertIn(rc_cli.__version__, help_text)
         for sub in expected_subcommands:
             self.assertIn(sub, help_text)
 
@@ -423,7 +423,7 @@ class TestInitReadmeAndCli(unittest.TestCase):
         with redirect_stdout(buf_mcp):
             rc_mcp = rc_cli.main(["mcp", "--list-tools"])
         self.assertEqual(rc_mcp, 0)
-        self.assertEqual(len(json.loads(buf_mcp.getvalue())), 6)
+        self.assertEqual(len(json.loads(buf_mcp.getvalue())), 8)
 
         # Regression: init --dry-run must succeed on a non-existent greenfield target dir
         with tempfile.TemporaryDirectory() as tmp_new:
@@ -700,6 +700,70 @@ class TestLintReadme(unittest.TestCase):
             codes = {f["code"] for f in report["findings"]}
             self.assertIn("media/gif-oversized", codes)
             self.assertIn("archify/unexported-spec", codes)
+
+    def test_format_sarif_clean_repo(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "README.md").write_text("# Demo\n\nClean README.\n", encoding="utf-8")
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                rc = lint_readme.main([str(root), "--format", "sarif"])
+            self.assertEqual(rc, 0)
+            report = json.loads(buf.getvalue())
+            self.assertEqual(report["$schema"], "https://json.schemastore.org/sarif-2.1.0.json")
+            self.assertEqual(report["version"], "2.1.0")
+            run = report["runs"][0]
+            driver = run["tool"]["driver"]
+            self.assertEqual(driver["name"], "readme-craft")
+            self.assertEqual(driver["informationUri"], "https://github.com/YOIMIYA66/readme-craft")
+            self.assertTrue(driver["version"])
+            self.assertEqual(driver["rules"], [])
+            self.assertEqual(run["results"], [])
+
+    def test_format_sarif_maps_findings_rules_and_region(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "README.md").write_text(
+                "# Demo\n\n"
+                "![Static](https://img.shields.io/badge/License-MIT-blue)\n"
+                "![Static2](https://img.shields.io/badge/Build-Passing-green)\n"
+                "[Broken](#missing-anchor)\n",
+                encoding="utf-8",
+            )
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                rc = lint_readme.main([str(root), "--format", "sarif", "--strict"])
+            self.assertEqual(rc, 1)
+            report = json.loads(buf.getvalue())
+            self.assertEqual(report["version"], "2.1.0")
+            run = report["runs"][0]
+            rules = run["tool"]["driver"]["rules"]
+            rule_ids = [r["id"] for r in rules]
+            self.assertEqual(rule_ids, sorted(set(rule_ids)))
+            self.assertIn("badge/static-shields", rule_ids)
+            self.assertIn("link/missing-anchor", rule_ids)
+            by_id = {r["id"]: r for r in rules}
+            self.assertEqual(by_id["badge/static-shields"]["defaultConfiguration"]["level"], "warning")
+            self.assertEqual(by_id["link/missing-anchor"]["defaultConfiguration"]["level"], "error")
+            for rule in rules:
+                self.assertTrue(rule["name"])
+                self.assertTrue(rule["shortDescription"]["text"])
+
+            results = run["results"]
+            static_results = [res for res in results if res["ruleId"] == "badge/static-shields"]
+            self.assertEqual(len(static_results), 2)
+            self.assertEqual(static_results[0]["level"], "warning")
+            phys = static_results[0]["locations"][0]["physicalLocation"]
+            self.assertEqual(phys["artifactLocation"]["uri"], "README.md")
+            self.assertEqual(phys["region"]["startLine"], 3)
+
+            anchor_results = [res for res in results if res["ruleId"] == "link/missing-anchor"]
+            self.assertEqual(len(anchor_results), 1)
+            self.assertEqual(anchor_results[0]["level"], "error")
+            self.assertNotIn("region", anchor_results[0]["locations"][0]["physicalLocation"])
+
+            override = lint_readme.format_sarif_report([], version="9.9.9")
+            self.assertEqual(override["runs"][0]["tool"]["driver"]["version"], "9.9.9")
 
 
 class TestBrandKitAndBanner(unittest.TestCase):

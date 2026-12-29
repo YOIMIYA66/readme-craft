@@ -48,9 +48,43 @@ import make_badges  # noqa: E402
 import scan_repo  # noqa: E402
 import sync_readme  # noqa: E402
 
+
+def _resolve_version() -> str:
+    """Resolve package version from readme_craft or repo pyproject.toml, with standalone fallback."""
+    repo_root = Path(__file__).resolve().parent.parent
+    for attempt in range(2):
+        try:
+            import readme_craft  # noqa: PLC0415
+
+            version = getattr(readme_craft, "__version__", None)
+            if isinstance(version, str) and version.strip():
+                return version.strip()
+            break
+        except Exception:
+            if attempt == 0:
+                root_str = str(repo_root)
+                if root_str not in sys.path:
+                    sys.path.insert(0, root_str)
+    try:
+        lines = (repo_root / "pyproject.toml").read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return "1.7.0"
+    in_project = False
+    for raw in lines:
+        line = raw.strip()
+        if line.startswith("[") and line.endswith("]"):
+            in_project = line == "[project]"
+            continue
+        if in_project:
+            m = re.match(r'^version\s*=\s*["\']([^"\']+)["\']', line)
+            if m:
+                return m.group(1)
+    return "1.7.0"
+
+
 FONT_SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Helvetica,Arial,sans-serif"
 FONT_MONO = "ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace"
-USER_AGENT = "readme-craft-score/1.4"
+USER_AGENT = f"readme-craft-score/{_resolve_version()}"
 
 REMOTE_SLUG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,38}/[A-Za-z0-9_.-]{1,100}$")
 GITHUB_URL_RE = re.compile(
@@ -1809,6 +1843,177 @@ def format_markdown_report(report: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def compare_reports(report_a: dict[str, Any], report_b: dict[str, Any]) -> dict[str, Any]:
+    """Compare two score reports head-to-head across overall score and all 6 dimensions."""
+    score_a = int(report_a["score"])
+    score_b = int(report_b["score"])
+    delta = score_a - score_b
+    leader = "a" if delta > 0 else ("b" if delta < 0 else "tie")
+
+    dims_a = report_a.get("dimensions") or []
+    dims_b = report_b.get("dimensions") or []
+    map_b = {str(d.get("id") or d.get("label") or ""): d for d in dims_b if isinstance(d, dict)}
+    seen: set[str] = set()
+    rows: list[dict[str, Any]] = []
+
+    def _push_row(dim_a: dict[str, Any] | None, dim_b: dict[str, Any] | None) -> None:
+        dim_id = str((dim_a or {}).get("id") or (dim_b or {}).get("id") or "")
+        label = str((dim_a or {}).get("label") or (dim_b or {}).get("label") or "")
+        a_score = int(dim_a["score"]) if dim_a else 0
+        a_max = max(1, int(dim_a["max"])) if dim_a else 1
+        b_score = int(dim_b["score"]) if dim_b else 0
+        b_max = max(1, int(dim_b["max"])) if dim_b else 1
+        ratio_a = a_score / a_max
+        ratio_b = b_score / b_max
+        row_winner = "tie"
+        if abs(ratio_a - ratio_b) > 1e-9:
+            row_winner = "a" if ratio_a > ratio_b else "b"
+        rows.append(
+            {
+                "id": dim_id,
+                "label": label,
+                "aScore": a_score,
+                "aMax": a_max,
+                "bScore": b_score,
+                "bMax": b_max,
+                "delta": a_score - b_score,
+                "winner": row_winner,
+            }
+        )
+
+    for dim in dims_a:
+        if not isinstance(dim, dict):
+            continue
+        key = str(dim.get("id") or dim.get("label") or "")
+        if key in seen:
+            continue
+        seen.add(key)
+        _push_row(dim, map_b.get(key))
+    for dim in dims_b:
+        if not isinstance(dim, dict):
+            continue
+        key = str(dim.get("id") or dim.get("label") or "")
+        if key in seen:
+            continue
+        seen.add(key)
+        _push_row(None, dim)
+
+    return {
+        "a": report_a,
+        "b": report_b,
+        "scoreA": score_a,
+        "scoreB": score_b,
+        "delta": delta,
+        "leader": leader,
+        "rows": rows,
+    }
+
+
+def _compare_delta_text(delta: int) -> str:
+    return f"+{delta}" if delta > 0 else str(delta)
+
+
+def _compare_leader_label(cmp: dict[str, Any]) -> str:
+    report_a = cmp["a"]
+    report_b = cmp["b"]
+    repo_a = str(report_a.get("repo") or report_a.get("name") or "A")
+    repo_b = str(report_b.get("repo") or report_b.get("name") or "B")
+    leader = str(cmp.get("leader") or "tie")
+    if leader == "a":
+        return repo_a
+    if leader == "b":
+        return repo_b
+    return "Tie"
+
+
+def format_compare_text(
+    cmp: dict[str, Any],
+    *,
+    use_color: bool = True,
+    unicode_bars: bool = True,
+) -> str:
+    def _c(code: str, txt: str) -> str:
+        return f"\x1b[{code}m{txt}\x1b[0m" if use_color else txt
+
+    def _score_ansi(score: int) -> str:
+        return "1;32" if score >= 85 else ("1;36" if score >= 70 else ("1;33" if score >= 55 else "1;31"))
+
+    report_a = cmp["a"]
+    report_b = cmp["b"]
+    repo_a = str(report_a.get("repo") or report_a.get("name") or "A")
+    repo_b = str(report_b.get("repo") or report_b.get("name") or "B")
+    score_a = int(cmp["scoreA"])
+    score_b = int(cmp["scoreB"])
+    grade_a = str(report_a.get("grade") or grade_for_score(score_a))
+    grade_b = str(report_b.get("grade") or grade_for_score(score_b))
+    delta = int(cmp["delta"])
+    winner_label = _compare_leader_label(cmp)
+    delta_col = "32" if delta > 0 else ("31" if delta < 0 else "36")
+    full_ch = "█" if unicode_bars else "#"
+    empty_ch = "░" if unicode_bars else "-"
+
+    lines: list[str] = [
+        _c("1", "readme-craft compare · Head-to-Head"),
+        f"  A: {repo_a}  {_c(_score_ansi(score_a), f'{score_a}/100 ({grade_a})')}",
+        f"  B: {repo_b}  {_c(_score_ansi(score_b), f'{score_b}/100 ({grade_b})')}",
+        f"  Delta (A - B): {_c(delta_col, _compare_delta_text(delta))}  ·  Winner: {_c('1', winner_label)}",
+        "",
+    ]
+    for row in cmp.get("rows") or []:
+        a_score = int(row["aScore"])
+        a_max = max(1, int(row["aMax"]))
+        b_score = int(row["bScore"])
+        b_max = max(1, int(row["bMax"]))
+        a_filled = int(round(10 * a_score / a_max))
+        b_filled = int(round(10 * b_score / b_max))
+        a_bar = full_ch * a_filled + empty_ch * (10 - a_filled)
+        b_bar = full_ch * b_filled + empty_ch * (10 - b_filled)
+        win = "A" if row.get("winner") == "a" else ("B" if row.get("winner") == "b" else "Tie")
+        lines.append(
+            f"  {str(row['label']):<30} A {a_score:>2}/{a_max:<2} {a_bar}  B {b_score:>2}/{b_max:<2} {b_bar}  {win}"
+        )
+    return "\n".join(lines)
+
+
+def format_compare_markdown(cmp: dict[str, Any]) -> str:
+    report_a = cmp["a"]
+    report_b = cmp["b"]
+    repo_a = str(report_a.get("repo") or report_a.get("name") or "A")
+    repo_b = str(report_b.get("repo") or report_b.get("name") or "B")
+    score_a = int(cmp["scoreA"])
+    score_b = int(cmp["scoreB"])
+    grade_a = str(report_a.get("grade") or grade_for_score(score_a))
+    grade_b = str(report_b.get("grade") or grade_for_score(score_b))
+    delta = int(cmp["delta"])
+    winner_label = _compare_leader_label(cmp)
+    lines: list[str] = [
+        f"## README Health Head-to-Head — `{repo_a}` vs `{repo_b}`",
+        "",
+        f"| | A · `{repo_a}` | B · `{repo_b}` |",
+        "| :--- | :---: | :---: |",
+        f"| **Score** | **{score_a}/100** (Grade **{grade_a}**) | **{score_b}/100** (Grade **{grade_b}**) |",
+        f"| **Delta (A - B)** | **{_compare_delta_text(delta)}** | Winner: **{winner_label}** |",
+        "",
+        "### Dimension Breakdown",
+        "",
+        "| Dimension | A | B | Winner |",
+        "| :--- | :---: | :---: | :--- |",
+    ]
+    for row in cmp.get("rows") or []:
+        win = "A" if row.get("winner") == "a" else ("B" if row.get("winner") == "b" else "Tie")
+        lines.append(
+            f"| {row.get('label') or row.get('id')} | {int(row['aScore'])}/{int(row['aMax'])} | "
+            f"{int(row['bScore'])}/{int(row['bMax'])} | {win} |"
+        )
+    lines.extend(
+        [
+            "",
+            "<sub>Generated by <a href=\"https://github.com/YOIMIYA66/readme-craft\">readme-craft</a></sub>",
+        ]
+    )
+    return "\n".join(lines)
+
+
 def _supports_unicode_stdout() -> bool:
     enc = getattr(sys.stdout, "encoding", None) or "utf-8"
     try:
@@ -1879,6 +2084,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--badge-out", type=Path, help="Output path for an offline flat-square README Score SVG badge.")
     parser.add_argument("--min-score", type=int, help="Fail with exit code 1 if score is below this threshold (0-100).")
     parser.add_argument("--ref", help="Optional branch/tag ref when scoring a remote GitHub repository.")
+    parser.add_argument(
+        "--compare",
+        metavar="TARGET_B",
+        help="Second local path or remote GitHub slug/URL to compare head-to-head against target.",
+    )
+    parser.add_argument(
+        "--compare-ref",
+        help="Optional branch/tag ref when --compare targets a remote GitHub repository.",
+    )
     parser.add_argument("--no-color", action="store_true", help="Disable ANSI color output in text mode.")
     return parser.parse_args(argv)
 
@@ -1889,6 +2103,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         report = score_repository(args.target, ref=args.ref)
+        report_b = score_repository(args.compare, ref=args.compare_ref) if args.compare else None
     except (FileNotFoundError, ValueError, RuntimeError, urllib.error.URLError, OSError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 2
@@ -1903,7 +2118,25 @@ def main(argv: list[str] | None = None) -> int:
         badge_p = write_score_badge(report, args.badge_out)
         exported_badge = badge_p.as_posix()
 
-    if out_fmt == "json":
+    if report_b is not None:
+        cmp = compare_reports(report, report_b)
+        if out_fmt == "json":
+            payload = {"mode": "compare", **cmp}
+            if exported_svgs:
+                payload["svg_outputs"] = exported_svgs
+            if exported_badge:
+                payload["badge_output"] = exported_badge
+            print(json.dumps(payload, indent=2, ensure_ascii=False))
+        elif out_fmt == "markdown":
+            print(format_compare_markdown(cmp))
+        else:
+            use_color = (not args.no_color) and (not os.environ.get("NO_COLOR")) and sys.stdout.isatty()
+            print(format_compare_text(cmp, use_color=use_color, unicode_bars=_supports_unicode_stdout()))
+            if exported_svgs:
+                print(f"  Saved Score Card SVG(s): {', '.join(exported_svgs)}")
+            if exported_badge:
+                print(f"  Saved Score Badge SVG:   {exported_badge}")
+    elif out_fmt == "json":
         payload = dict(report)
         if exported_svgs:
             payload["svg_outputs"] = exported_svgs

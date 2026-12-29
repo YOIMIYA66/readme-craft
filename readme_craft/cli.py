@@ -19,11 +19,11 @@ SUBCOMMANDS: dict[str, tuple[str, str]] = {
     "star-history": ("make_star_history.py", "Generate self-hosted hand-drawn dual-theme Star History SVGs"),
     "archify": ("archify_bridge.py", "Export Archify SVGs/Stories/GIFs, query 107 brands, draft from code, check freshness"),
     "sync": ("sync_readme.py", "Refresh marker-delimited README sections (TOC, badges, install, walls) in place"),
-    "score": ("score_readme.py", "Score a local or GitHub README (0-100 across 6 dimensions) & export Score Card SVGs"),
+    "score": ("score_readme.py", "Score or compare local/GitHub READMEs (0-100 across 6 dimensions) & export Score Card SVGs"),
     "fix": ("fix_readme.py", "Safely auto-fix mechanical README issues (shields migration, motion guards, markers, llms.txt)"),
     "lint": ("lint_readme.py", "Run strict README integrity, Camo safety, badge, freshness, and media checks"),
     "doctor": ("doctor.py", "Check optional local toolchains (git, gh, ffmpeg, archify, Chromium/PNG) & API key presence"),
-    "mcp": ("mcp_server.py", "Start the zero-dependency stdio JSON-RPC 2.0 MCP server (6 tools) for AI coding clients"),
+    "mcp": ("mcp_server.py", "Start the zero-dependency stdio JSON-RPC 2.0 MCP server (8 tools) for AI coding clients"),
     "setup-ci": ("setup_ci.py", "Generate ready-to-run GitHub Actions workflow & .pre-commit-config.yaml"),
 }
 

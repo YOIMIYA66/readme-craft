@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "description": "Shared Python <-> JS README scorer golden fixtures. Both scripts/score_readme.py and site/studio.js must match expected exactly.",
+  "cases": [
+    {
+      "id": "flagship_clean",
+      "repo": "acme/rocket-kit",
+      "defaultBranch": "main",
+      "licenseSpdx": "MIT",
+      "expected": {
+        "score": 100,
+        "grade": "S",
+        "score_cap": null,
+        "dimensions": {
+          "first_screen": 20,
+          "visual_craft": 15,
+          "camo_media": 20,
+          "ground_truth": 20,
+          "agent_readiness": 10,
+          "maintainer_hygiene": 15
+        }
+      },
+      "files": {
+        "README.md": "<div align=\"center\">\n\n# Rocket Kit\n\n<picture>\n  <source media=\"(prefers-color-scheme: dark)\" srcset=\"docs/assets/cover-dark.svg\" />\n  <source media=\"(prefers-color-scheme: light)\" srcset=\"docs/assets/cover-light.svg\" />\n  <img src=\"docs/assets/cover-light.svg\" alt=\"Rocket Kit dual-theme cover banner\" width=\"100%\" />\n</picture>\n\n<p>\n  <img src=\"docs/assets/badges/license-mit.svg\" alt=\"MIT License\" height=\"20\" />\n  <img src=\"docs/assets/badges/ci-passing.svg\" alt=\"CI passing\" height=\"20\" />\n</p>\n\n</div>\n\nRocket Kit is a zero-dependency toolkit that helps open source teams ship crisp offline README assets, diagrams, and CI checks.\n\n[中文](README.zh-CN.md) · [Security](SECURITY.md) · AI agents: see [llms.txt](llms.txt)\n\n## Quick Start\n\n```bash\npip install rocket-kit\nrocket-kit --help\n```\n\n## Architecture\n\n<picture>\n  <source media=\"(prefers-color-scheme: dark)\" srcset=\"docs/assets/diagram-dark.svg\" />\n  <source media=\"(prefers-color-scheme: light)\" srcset=\"docs/assets/diagram-light.svg\" />\n  <img src=\"docs/assets/diagram-light.svg\" alt=\"Rocket Kit architecture diagram\" width=\"100%\" />\n</picture>\n\n## Features\n\n| Feature | Status |\n| :--- | :--- |\n| Offline SVG assets | Stable |\n| Dual-theme covers | Stable |\n\n## Verification\n\nRun `pytest` and `readme-craft lint .` before opening a pull request.\n\n## License\n\n[MIT](LICENSE) © Rocket Kit Contributors\n",
+        "README.zh-CN.md": "# Rocket Kit\n\n<picture>\n  <source media=\"(prefers-color-scheme: dark)\" srcset=\"docs/assets/cover-dark.svg\" />\n  <source media=\"(prefers-color-scheme: light)\" srcset=\"docs/assets/cover-light.svg\" />\n  <img src=\"docs/assets/cover-light.svg\" alt=\"Rocket Kit 双主题封面横幅\" width=\"100%\" />\n</picture>\n\n<p>\n  <img src=\"docs/assets/badges/license-mit.svg\" alt=\"MIT 许可证\" height=\"20\" />\n  <img src=\"docs/assets/badges/ci-passing.svg\" alt=\"CI 通过\" height=\"20\" />\n</p>\n\nRocket Kit 是零依赖的开源 README 视觉资产、架构图与 CI 校验工具集。\n\n[English](README.md) · [安全说明](SECURITY.md) · AI 智能体：见 [llms.txt](llms.txt)\n\n## 快速开始\n\n```bash\npip install rocket-kit\nrocket-kit --help\n```\n\n## 架构\n\n<picture>\n  <source media=\"(prefers-color-scheme: dark)\" srcset=\"docs/assets/diagram-dark.svg\" />\n  <source media=\"(prefers-color-scheme: light)\" srcset=\"docs/assets/diagram-light.svg\" />\n  <img src=\"docs/assets/diagram-light.svg\" alt=\"Rocket Kit 架构图\" width=\"100%\" />\n</picture>\n\n## 特性\n\n| 特性 | 状态 |\n| :--- | :--- |\n| 离线 SVG 资产 | 稳定 |\n| 双主题封面 | 稳定 |\n\n## 验证\n\n提交 PR 前运行 `pytest` 与 `readme-craft lint .`。\n\n## 许可证\n\n[MIT](LICENSE) © Rocket Kit Contributors\n",
+        "LICENSE": "MIT License\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction.\n",
+        "pyproject.toml": "[build-system]\nrequires = [\"setuptools\"]\n\n[project]\nname = \"rocket-kit\"\nversion = \"1.0.0\"\ndescription = \"Offline README toolkit\"\nrequires-python = \">=3.10\"\ndependencies = []\n",
+        "llms.txt": "# Rocket Kit\n\n> Offline README asset, diagram, and CI check toolkit.\n",
+        "SECURITY.md": "# Security Policy\n\nReport vulnerabilities privately to the maintainers.\n",
+        ".github/workflows/ci.yml": "name: CI\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: pytest\n",
+        "docs/assets/cover-dark.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1200 300\" width=\"1200\" height=\"300\" role=\"img\" aria-label=\"Rocket Kit dark cover\"><rect width=\"1200\" height=\"300\" rx=\"24\" fill=\"#0d1117\"/><text x=\"64\" y=\"160\" fill=\"#f0f6fc\" font-family=\"sans-serif\" font-size=\"52\" font-weight=\"700\">Rocket Kit</text></svg>",
+        "docs/assets/cover-light.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1200 300\" width=\"1200\" height=\"300\" role=\"img\" aria-label=\"Rocket Kit light cover\"><rect width=\"1200\" height=\"300\" rx=\"24\" fill=\"#ffffff\"/><text x=\"64\" y=\"160\" fill=\"#0f172a\" font-family=\"sans-serif\" font-size=\"52\" font-weight=\"700\">Rocket Kit</text></svg>",
+        "docs/assets/diagram-dark.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 800 360\" width=\"800\" height=\"360\" role=\"img\" aria-label=\"Rocket Kit dark architecture diagram\"><rect width=\"800\" height=\"360\" rx=\"20\" fill=\"#0d1117\"/><rect x=\"60\" y=\"80\" width=\"180\" height=\"80\" rx=\"12\" fill=\"#161b22\"/><line x1=\"240\" y1=\"120\" x2=\"360\" y2=\"120\" stroke=\"#38bdf8\" stroke-width=\"4\"/><rect x=\"360\" y=\"80\" width=\"180\" height=\"80\" rx=\"12\" fill=\"#161b22\"/><text x=\"60\" y=\"220\" fill=\"#f0f6fc\" font-family=\"sans-serif\" font-size=\"24\">Offline Pipeline</text></svg>",
+        "docs/assets/diagram-light.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 800 360\" width=\"800\" height=\"360\" role=\"img\" aria-label=\"Rocket Kit light architecture diagram\"><rect width=\"800\" height=\"360\" rx=\"20\" fill=\"#ffffff\"/><rect x=\"60\" y=\"80\" width=\"180\" height=\"80\" rx=\"12\" fill=\"#f6f8fa\"/><line x1=\"240\" y1=\"120\" x2=\"360\" y2=\"120\" stroke=\"#0284c7\" stroke-width=\"4\"/><rect x=\"360\" y=\"80\" width=\"180\" height=\"80\" rx=\"12\" fill=\"#f6f8fa\"/><text x=\"60\" y=\"220\" fill=\"#0f172a\" font-family=\"sans-serif\" font-size=\"24\">Offline Pipeline</text></svg>",
+        "docs/assets/badges/license-mit.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 110 20\" width=\"110\" height=\"20\" role=\"img\" aria-label=\"MIT License\"><rect width=\"110\" height=\"20\" rx=\"3\" fill=\"#2ea44f\"/><text x=\"55\" y=\"14\" text-anchor=\"middle\" fill=\"#ffffff\" font-family=\"sans-serif\" font-size=\"11\">MIT License</text></svg>",
+        "docs/assets/badges/ci-passing.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 96 20\" width=\"96\" height=\"20\" role=\"img\" aria-label=\"CI passing\"><rect width=\"96\" height=\"20\" rx=\"3\" fill=\"#2ea44f\"/><text x=\"48\" y=\"14\" text-anchor=\"middle\" fill=\"#ffffff\" font-family=\"sans-serif\" font-size=\"11\">CI passing</text></svg>"
+      }
+    },
+    {
+      "id": "mid_tier_shields",
+      "repo": "acme/widget-cli",
+      "defaultBranch": "main",
+      "licenseSpdx": "MIT",
+      "expected": {
+        "score": 82,
+        "grade": "B+",
+        "score_cap": null,
+        "dimensions": {
+          "first_screen": 20,
+          "visual_craft": 7,
+          "camo_media": 17,
+          "ground_truth": 18,
+          "agent_readiness": 5,
+          "maintainer_hygiene": 15
+        }
+      },
+      "files": {
+        "README.md": "# Widget CLI\n\nWidget CLI is a lightweight command-line utility that converts local configuration files into clean documentation bundles.\n\n![Build](https://img.shields.io/badge/build-passing-brightgreen)\n![License](https://img.shields.io/badge/license-MIT-blue)\n\n<picture>\n  <source media=\"(prefers-color-scheme: light)\" srcset=\"docs/assets/hero-light.svg\" />\n  <img src=\"docs/assets/hero-light.svg\" alt=\"Widget CLI workflow diagram\" width=\"720\" />\n</picture>\n\n## Quick Start\n\n```bash\npip install widget-cli\n```\n\n## Usage\n\n```bash\nwidget build ./docs\n```\n\n## License\n\n[MIT](LICENSE) © Widget Contributors\n",
+        "LICENSE": "MIT License\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction.\n",
+        "docs/assets/hero-light.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 720 300\" width=\"720\" height=\"300\" role=\"img\" aria-label=\"Widget CLI workflow diagram\"><rect width=\"720\" height=\"300\" rx=\"18\" fill=\"#ffffff\"/><rect x=\"48\" y=\"64\" width=\"180\" height=\"72\" rx=\"10\" fill=\"#f1f5f9\"/><line x1=\"228\" y1=\"100\" x2=\"340\" y2=\"100\" stroke=\"#0284c7\" stroke-width=\"4\"/><rect x=\"340\" y=\"64\" width=\"180\" height=\"72\" rx=\"10\" fill=\"#f1f5f9\"/><text x=\"48\" y=\"200\" fill=\"#0f172a\" font-family=\"sans-serif\" font-size=\"24\">Widget Build Flow</text></svg>"
+      }
+    },
+    {
+      "id": "secret_leak_cap",
+      "repo": "acme/leaky-notes",
+      "defaultBranch": "main",
+      "licenseSpdx": null,
+      "expected": {
+        "score": 50,
+        "grade": "D",
+        "score_cap": 50,
+        "dimensions": {
+          "first_screen": 15,
+          "visual_craft": 15,
+          "camo_media": 20,
+          "ground_truth": 6,
+          "agent_readiness": 3,
+          "maintainer_hygiene": 13
+        }
+      },
+      "files": {
+        "README.md": "# Leaky Notes\n\nLeaky Notes is a small personal note-taking helper for experimenting with Markdown exports.\n\nDeploy token (example): ghp_0123456789abcdefghijklmnopqrstuvwxyz\n\n## Usage\n\n```bash\npython notes.py export\n```\n"
+      }
+    }
+  ]
+}

@@ -2,6 +2,26 @@
 
 All notable changes to `readme-craft` are documented in this file.
 
+## [1.8.0] - 2026-12-29
+
+### Added
+- **Studio Offline Paste / Drag-and-Drop Live Scorer & First-Tab Elevation (`site/index.html`, `site/styles.css`, `site/studio.js`)**:
+  - Elevated **Live Scorer** to the default first Studio tab (preserving all deep links `?tab=banner|mark|pill|badge|templates|score&repo=...&compare=...`).
+  - Added a 100% offline **Paste / Drop README** mode (`scorerBuildDraftSnapshot`, 2 MB file-size guard, zero network requests, toggleable local repo context signals, full EN/中文 localization) so private-repo maintainers and authors can score drafts before pushing.
+- **Python ↔ JS Golden Fixture Parity Tests (`tests/fixtures/scorer_golden.json`, `tests/test_parity.py`, `tests/test_studio.mjs`)**:
+  - Added shared golden repository snapshots verified identically by both Python `score_readme.py` and browser `site/studio.js`, guaranteeing cross-engine 6-dimension and cap parity.
+- **CLI Head-to-Head Compare Mode (`scripts/score_readme.py`, `tests/test_score_fix.py`)**:
+  - Added `--compare <target_b>` and `--compare-ref <ref_b>` to `readme-craft score` supporting local-vs-local, local-vs-remote, and remote-vs-remote comparisons across `text`, `json`, and `markdown` output formats.
+- **Expanded 8-Tool Stdio MCP Server (`scripts/mcp_server.py`, `tests/test_mcp_server.py`, `docs/MCP_INTEGRATION.md`)**:
+  - Added `compare_readmes` (read-only) and `setup_ci` (strict `dry_run=true` safety default) tools to `readme-craft mcp`.
+- **Zero-Dependency SARIF 2.1.0 Lint Output (`scripts/lint_readme.py`, `tests/test_toolkit.py`)**:
+  - Added `--format sarif` emitting valid SARIF 2.1.0 JSON (`rules` deduplication, `error`/`warning` mapping, `artifactLocation.uri`, and `startLine` regions) for GitHub Code Scanning integration.
+
+### Changed
+- **Single-Source Version Resolution & CI Action Alignment (`scripts/{score_readme,mcp_server,setup_ci,pr_comment}.py`, `.github/workflows/release.yml`)**:
+  - Eliminated hardcoded version strings across `SERVER_VERSION`, `DEFAULT_PRE_COMMIT_REV`, and `USER_AGENT` headers by resolving dynamically from `readme_craft.__version__` / `pyproject.toml`.
+  - Upgraded `actions/upload-artifact@v4` to `actions/upload-artifact@v7` (Node 24) in `.github/workflows/release.yml` and synced `docs/WORKFLOW.md`, `docs/LAUNCH_KIT.md`, and `llms.txt` to all 16 CLI commands and v1.8.0 capabilities.
+
 ## [1.7.0] - 2026-12-29
 
 ### Added

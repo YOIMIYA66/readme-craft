@@ -13,10 +13,13 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS_DIR = REPO_ROOT / "scripts"
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
 import mcp_server  # noqa: E402
+import readme_craft  # noqa: E402
 
 
 def _call_tool(server: mcp_server.MCPServer, name: str, arguments: dict | None = None, req_id: int = 1) -> tuple[dict, dict]:
@@ -53,7 +56,7 @@ class TestMCPProtocol(unittest.TestCase):
         res = resp_supported["result"]
         self.assertEqual(res["protocolVersion"], "2025-03-26")
         self.assertEqual(res["capabilities"], {"tools": {}})
-        self.assertEqual(res["serverInfo"], {"name": "readme-craft", "version": "1.7.0"})
+        self.assertEqual(res["serverInfo"], {"name": "readme-craft", "version": readme_craft.__version__})
 
         resp_fallback = self.server.handle_message(
             {
@@ -103,7 +106,7 @@ class TestMCPProtocol(unittest.TestCase):
         self.assertIn("error", resp)
         self.assertEqual(resp["error"]["code"], -32602)
 
-    def test_tools_list_returns_all_six_tools_with_valid_schemas(self) -> None:
+    def test_tools_list_returns_all_eight_tools_with_valid_schemas(self) -> None:
         resp = self.server.handle_message({"jsonrpc": "2.0", "id": 3, "method": "tools/list"})
         assert resp is not None
         tools = resp["result"]["tools"]
@@ -113,8 +116,10 @@ class TestMCPProtocol(unittest.TestCase):
             [
                 "scan_repo",
                 "score_readme",
+                "compare_readmes",
                 "lint_readme",
                 "fix_readme",
+                "setup_ci",
                 "generate_banner",
                 "generate_brand_mark",
             ],
@@ -128,6 +133,12 @@ class TestMCPProtocol(unittest.TestCase):
 
         fix_tool = next(t for t in tools if t["name"] == "fix_readme")
         self.assertIs(fix_tool["inputSchema"]["properties"]["dry_run"]["default"], True)
+        setup_tool = next(t for t in tools if t["name"] == "setup_ci")
+        self.assertIs(setup_tool["inputSchema"]["properties"]["dry_run"]["default"], True)
+        compare_tool = next(t for t in tools if t["name"] == "compare_readmes")
+        self.assertEqual(compare_tool["inputSchema"]["properties"]["target_a"]["default"], ".")
+        self.assertIn("target_b", compare_tool["inputSchema"]["properties"])
+        self.assertIs(compare_tool["inputSchema"]["properties"]["include_markdown"]["default"], True)
 
     def test_tool_failure_returns_is_error_true(self) -> None:
         resp, payload = _call_tool(
@@ -175,6 +186,101 @@ class TestMCPTools(unittest.TestCase):
         )
         self.assertFalse(resp_no_md["result"]["isError"])
         self.assertNotIn("markdown", data_no_md)
+
+    def test_compare_readmes_on_two_temp_repos(self) -> None:
+        good_readme = (
+            "# demo-good\n\n"
+            "`demo-good` is a zero-dependency toolkit that validates and scores repository "
+            "documentation with fast local checks.\n\n"
+            "## Quick Start\n\n"
+            "```bash\npip install demo-good\n```\n\n"
+            "## Verification\n\n"
+            "```bash\npython -m unittest\n```\n\n"
+            "## License\n\nMIT\n"
+        )
+        with tempfile.TemporaryDirectory(prefix="mcp-compare-test-") as tmp:
+            root = Path(tmp)
+            good = root / "good"
+            bad = root / "bad"
+            good.mkdir()
+            bad.mkdir()
+            (good / "LICENSE").write_text("MIT License\nPermission is hereby granted.\n", encoding="utf-8")
+            (good / "README.md").write_text(good_readme, encoding="utf-8")
+            (bad / "README.md").write_text("# demo-bad\n\nNothing here.\n", encoding="utf-8")
+
+            resp, data = _call_tool(
+                self.server,
+                "compare_readmes",
+                {"target_a": str(good), "target_b": str(bad)},
+            )
+            self.assertFalse(resp["result"]["isError"])
+            self.assertGreater(data["scoreA"], data["scoreB"])
+            self.assertEqual(data["delta"], data["scoreA"] - data["scoreB"])
+            self.assertEqual(data["leader"], "a")
+            self.assertEqual(len(data["rows"]), 6)
+            for row in data["rows"]:
+                self.assertTrue(
+                    {"id", "label", "aScore", "aMax", "bScore", "bMax", "delta", "winner"} <= set(row)
+                )
+                self.assertEqual(row["delta"], row["aScore"] - row["bScore"])
+            self.assertIn("## README Health Head-to-Head", data["markdown"])
+            self.assertIn("Dimension Breakdown", data["markdown"])
+
+            resp_no_md, data_no_md = _call_tool(
+                self.server,
+                "compare_readmes",
+                {"target_a": str(good), "target_b": str(bad), "include_markdown": False},
+            )
+            self.assertFalse(resp_no_md["result"]["isError"])
+            self.assertNotIn("markdown", data_no_md)
+            self.assertEqual(data_no_md["scoreA"], data["scoreA"])
+
+            resp_missing, payload_missing = _call_tool(self.server, "compare_readmes", {})
+            self.assertTrue(resp_missing["result"]["isError"])
+            self.assertIn("target_b", payload_missing["error"])
+
+    def test_setup_ci_defaults_to_dry_run_and_explicit_apply_writes(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="mcp-setup-ci-test-") as tmp:
+            root = Path(tmp)
+
+            # 1. Omit dry_run -> MUST default to dry_run=True and make ZERO file mutations
+            resp_dry, data_dry = _call_tool(self.server, "setup_ci", {"path": str(root)})
+            self.assertFalse(resp_dry["result"]["isError"])
+            self.assertTrue(data_dry["dry_run"])
+            self.assertEqual(
+                data_dry["created"],
+                [".github/workflows/readme-audit.yml", ".pre-commit-config.yaml"],
+            )
+            self.assertFalse((root / ".github").exists())
+            self.assertFalse((root / ".pre-commit-config.yaml").exists())
+
+            # 2. Strict integer validation rejects bool for min_score (isinstance(True, int) trap)
+            resp_bool, payload_bool = _call_tool(
+                self.server,
+                "setup_ci",
+                {"path": str(root), "min_score": True},
+            )
+            self.assertTrue(resp_bool["result"]["isError"])
+            self.assertIn("integer", payload_bool["error"])
+            self.assertFalse((root / ".github").exists())
+
+            # 3. Explicit dry_run=False writes workflow + pre-commit files
+            resp_apply, data_apply = _call_tool(
+                self.server,
+                "setup_ci",
+                {"path": str(root), "dry_run": False},
+            )
+            self.assertFalse(resp_apply["result"]["isError"])
+            self.assertFalse(data_apply["dry_run"])
+            self.assertEqual(
+                data_apply["created"],
+                [".github/workflows/readme-audit.yml", ".pre-commit-config.yaml"],
+            )
+            workflow = (root / ".github" / "workflows" / "readme-audit.yml").read_text(encoding="utf-8")
+            self.assertIn("YOIMIYA66/readme-craft@v1", workflow)
+            self.assertIn('min-score: "80"', workflow)
+            pre_commit = (root / ".pre-commit-config.yaml").read_text(encoding="utf-8")
+            self.assertIn(f"rev: v{readme_craft.__version__}", pre_commit)
 
     def test_lint_readme_on_this_repository(self) -> None:
         resp, data = _call_tool(self.server, "lint_readme", {"path": str(REPO_ROOT), "strict": True})
@@ -384,7 +490,7 @@ class TestMCPStreamAndCLI(unittest.TestCase):
         self.assertEqual(parsed[0]["result"]["serverInfo"]["name"], "readme-craft")
         self.assertEqual(parsed[1], {"jsonrpc": "2.0", "id": 2, "result": {}})
         self.assertEqual(parsed[2]["id"], 3)
-        self.assertEqual(len(parsed[2]["result"]["tools"]), 6)
+        self.assertEqual(len(parsed[2]["result"]["tools"]), 8)
         self.assertIsNone(parsed[3]["id"])
         self.assertEqual(parsed[3]["error"]["code"], -32700)
         self.assertIsNone(parsed[4]["id"])
@@ -402,7 +508,7 @@ class TestMCPStreamAndCLI(unittest.TestCase):
         )
         self.assertEqual(proc.returncode, 0, msg=proc.stderr)
         catalog = json.loads(proc.stdout)
-        self.assertEqual(len(catalog), 6)
+        self.assertEqual(len(catalog), 8)
         self.assertEqual([t["name"] for t in catalog], list(mcp_server.TOOL_HANDLERS.keys()))
 
         proc_ver = subprocess.run(
@@ -413,7 +519,7 @@ class TestMCPStreamAndCLI(unittest.TestCase):
             check=False,
         )
         self.assertEqual(proc_ver.returncode, 0)
-        self.assertEqual(proc_ver.stdout.strip(), "readme-craft 1.7.0")
+        self.assertEqual(proc_ver.stdout.strip(), f"readme-craft {readme_craft.__version__}")
 
     def test_real_stdio_subprocess_roundtrip(self) -> None:
         stdin_payload = (

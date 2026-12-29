@@ -269,6 +269,28 @@ const I18N = {
     "scorer.tokenLabel": "GitHub Personal Access Token (optional)",
     "scorer.tokenHint": "Kept only in memory for this request. Never stored, logged, or included in share snippets.",
     "scorer.limitNote": "Unauthenticated GitHub API allows 60 requests/hour. Public repositories work without a token.",
+    "scorer.sourceLabel": "Input Source",
+    "scorer.sourceGithub": "GitHub Repo",
+    "scorer.sourceDraft": "Paste / Drop README",
+    "scorer.draftNameLabel": "Project Label",
+    "scorer.draftDropTitle": "Drop README.md here or click to browse",
+    "scorer.draftDropHint": "Read locally in your browser · Never uploaded",
+    "scorer.draftTextLabel": "Raw README.md Markdown",
+    "scorer.draftPlaceholder": "Paste raw README.md Markdown here…",
+    "scorer.draftContextLabel": "Repo Context (optional)",
+    "scorer.draftHasLicense": "LICENSE file present",
+    "scorer.draftHasManifest": "Package manifest present",
+    "scorer.draftHasLlms": "llms.txt present",
+    "scorer.draftHasBilingual": "Bilingual README.zh-CN.md present",
+    "scorer.draftRun": "Score Draft Offline",
+    "scorer.draftSample": "Load Sample",
+    "scorer.draftHint": "100% offline · Zero GitHub API calls · Paste or drop any README.md",
+    "scorer.modeDraft": "Offline Draft",
+    "scorer.statusDraft": "Scored offline draft {repo}: {score}/100 (Grade {grade}) · Zero network calls.",
+    "scorer.errDraftEmpty": "Paste or drop a README.md draft before scoring.",
+    "scorer.errDraftFile": "Could not read that file. Choose a .md, .markdown, or .txt file.",
+    "scorer.errDraftTooLarge": "Draft file is larger than 2 MB. Trim or paste a smaller README.md.",
+    "scorer.draftLoaded": "Loaded draft: {name}",
     "scorer.qaPill": "6 Dimensions · 0–100",
     "scorer.imgAltDark": "README score card dark theme preview",
     "scorer.imgAltLight": "README score card light theme preview",
@@ -425,6 +447,28 @@ const I18N = {
     "scorer.tokenLabel": "GitHub 个人访问令牌（可选）",
     "scorer.tokenHint": "仅保存在当前请求内存中，绝不会写入本地存储、日志或分享代码。",
     "scorer.limitNote": "未认证 GitHub API 限制为每小时 60 次请求；公开仓库无需 Token 即可评分。",
+    "scorer.sourceLabel": "输入来源",
+    "scorer.sourceGithub": "GitHub 仓库",
+    "scorer.sourceDraft": "粘贴 / 拖入 README",
+    "scorer.draftNameLabel": "项目标签",
+    "scorer.draftDropTitle": "拖入 README.md 或点击选择文件",
+    "scorer.draftDropHint": "仅在浏览器本地读取 · 绝不上传",
+    "scorer.draftTextLabel": "README.md 原始 Markdown",
+    "scorer.draftPlaceholder": "在此粘贴 README.md 原始 Markdown…",
+    "scorer.draftContextLabel": "仓库上下文（可选）",
+    "scorer.draftHasLicense": "存在 LICENSE 文件",
+    "scorer.draftHasManifest": "存在包清单文件",
+    "scorer.draftHasLlms": "存在 llms.txt",
+    "scorer.draftHasBilingual": "存在双语 README.zh-CN.md",
+    "scorer.draftRun": "离线为草稿评分",
+    "scorer.draftSample": "载入示例",
+    "scorer.draftHint": "100% 离线 · 不调用 GitHub API · 粘贴或拖入任意 README.md",
+    "scorer.modeDraft": "本地草稿",
+    "scorer.statusDraft": "已完成离线草稿 {repo} 评分：{score}/100（评级 {grade}）· 零网络请求。",
+    "scorer.errDraftEmpty": "请先粘贴或拖入 README.md 草稿内容。",
+    "scorer.errDraftFile": "无法读取该文件，请选择 .md、.markdown 或 .txt 文件。",
+    "scorer.errDraftTooLarge": "草稿文件超过 2 MB 上限，请精简或直接粘贴 README.md 内容。",
+    "scorer.draftLoaded": "已载入草稿：{name}",
     "scorer.qaPill": "6 大维度 · 0–100",
     "scorer.imgAltDark": "README 评分卡深色主题预览",
     "scorer.imgAltLight": "README 评分卡浅色主题预览",
@@ -1591,6 +1635,7 @@ const state = {
     compareMode: false,
     compareRequestId: 0,
     compare: null,
+    inputSource: "github",
     openDims: new Set(),
   },
 };
@@ -1658,6 +1703,10 @@ function applyLanguage(lang) {
   const langLabel = document.getElementById("lang-label");
   if (langLabel) langLabel.textContent = state.lang === "en" ? "EN / 中文" : "中文 / EN";
   updateThemeButton();
+  const draftTextEl = document.getElementById("scorer-draft-text");
+  if (draftTextEl) draftTextEl.placeholder = t("scorer.draftPlaceholder");
+  const dropzoneEl = document.getElementById("scorer-draft-dropzone");
+  if (dropzoneEl) dropzoneEl.setAttribute("aria-label", t("scorer.draftDropTitle"));
   renderPillStage();
   renderTemplatesGallery();
   renderScorerStage();
@@ -3048,6 +3097,175 @@ function scorerZeroDeps(manifestTexts) {
   return false;
 }
 
+const DRAFT_RESERVED_ROOT = new Set([
+  "license",
+  "license.md",
+  "license.txt",
+  "copying",
+  "pyproject.toml",
+  "package.json",
+  "cargo.toml",
+  "go.mod",
+  "llms.txt",
+  "skill.md",
+]);
+const DRAFT_README_ROOT_RE = /^readme(?:\.[a-z0-9_-]+)?\.md$/i;
+
+function scorerIsDraftImagePath(clean) {
+  const last = clean.split("/").pop() || "";
+  const dot = last.lastIndexOf(".");
+  const ext = dot > 0 ? last.slice(dot).toLowerCase() : "";
+  return LOCAL_IMAGE_EXTS.has(ext);
+}
+
+function scorerBuildDraftZhStub(primaryText, projectName) {
+  const normalized = scorerNormalizeNewlines(primaryText);
+  const prose = scorerStripFencedCode(normalized);
+  const titleMatch = /^#\s+(.+?)\s*#*\s*$/m.exec(prose);
+  const title = titleMatch ? titleMatch[1].trim() : String(projectName || "Project");
+  const lines = [`# ${title}`, "", "[English](README.md)", ""];
+  for (const m of scorerReAll(prose, /^##\s+(.+?)\s*#*\s*$/gm)) {
+    lines.push(`## ${m[1].trim()}`, "");
+  }
+  const blockCount = scorerExtractFencedBlocks(normalized).length;
+  for (let i = 0; i < blockCount; i += 1) {
+    lines.push("```text", "placeholder", "```", "");
+  }
+  for (const raw of scorerExtractRefs(normalized).local) {
+    const clean = raw.split("#")[0].split("?")[0].trim();
+    if (!clean || !scorerIsDraftImagePath(clean)) continue;
+    lines.push(/\s/.test(clean) ? `![preview](<${clean}>)` : `![preview](${clean})`, "");
+  }
+  lines.push("中文版本占位说明：请与主 README 保持结构与内容一致。");
+  return `${lines.join("\n")}\n`;
+}
+
+function scorerBuildDraftSnapshot(markdownText, options = {}) {
+  const normalized = scorerNormalizeNewlines(markdownText);
+  if (!normalized.trim()) return null;
+  const opts = options && typeof options === "object" ? options : {};
+  const rawLabel = String(opts.name || opts.repo || "draft/my-project").trim() || "draft/my-project";
+  const parsedSlug = scorerParseSlug(rawLabel);
+  const slugBase = slugify(rawLabel);
+  const safeDraftSlug = slugBase === "badge" && !/\bbadge\b/i.test(rawLabel) ? "project" : slugBase;
+  const slug = parsedSlug || `draft/${safeDraftSlug}`;
+  const repo = parsedSlug || rawLabel;
+  const repoPart = slug.split("/")[1] || slug;
+  const hasLicense = opts.hasLicense !== false;
+  const hasManifest = opts.hasManifest !== false;
+  const hasLlms = Boolean(opts.hasLlms);
+  const hasBilingual = Boolean(opts.hasBilingual);
+  const license = hasLicense ? String(opts.license || "MIT") : null;
+
+  const zhReadmeText = hasBilingual
+    ? typeof opts.zhReadmeText === "string" && opts.zhReadmeText.trim()
+      ? scorerNormalizeNewlines(opts.zhReadmeText)
+      : scorerBuildDraftZhStub(normalized, repoPart)
+    : null;
+
+  const treePaths = new Set(["README.md"]);
+  if (hasBilingual) treePaths.add("README.zh-CN.md");
+  if (hasLicense) treePaths.add("LICENSE");
+  if (hasManifest) treePaths.add("pyproject.toml");
+  if (hasLlms) treePaths.add("llms.txt");
+
+  const addDraftRefPaths = (text) => {
+    for (const raw of scorerExtractRefs(text).local) {
+      const clean = raw.split("#")[0].split("?")[0].trim();
+      if (!clean) continue;
+      const { rel, outside } = scorerNormalizeRepoPath(clean);
+      if (outside || !rel) continue;
+      if (!rel.includes("/") && (DRAFT_RESERVED_ROOT.has(rel.toLowerCase()) || DRAFT_README_ROOT_RE.test(rel))) {
+        continue;
+      }
+      treePaths.add(rel);
+    }
+  };
+  addDraftRefPaths(normalized);
+  if (zhReadmeText) addDraftRefPaths(zhReadmeText);
+
+  const manifestText = hasManifest
+    ? String(opts.manifestText || `[project]\nname = "${slugify(repoPart)}"\nversion = "0.0.0"\ndependencies = []\n`)
+    : null;
+  const manifestTexts = new Map();
+  if (hasManifest && manifestText) manifestTexts.set("pyproject.toml", manifestText);
+
+  const treeDirs = new Set();
+  const treeSizes = new Map();
+  const registerFile = (rel, text) => {
+    treePaths.add(rel);
+    treeSizes.set(rel, new TextEncoder().encode(String(text)).length);
+  };
+  registerFile("README.md", normalized);
+  if (hasBilingual && zhReadmeText) registerFile("README.zh-CN.md", zhReadmeText);
+  if (hasLicense) registerFile("LICENSE", "MIT License\n");
+  if (hasManifest && manifestText) registerFile("pyproject.toml", manifestText);
+  if (hasLlms) registerFile("llms.txt", `# ${repo}\n\n> Offline draft context.\n`);
+  for (const p of treePaths) {
+    const parts = p.split("/");
+    for (let i = 1; i < parts.length; i += 1) treeDirs.add(parts.slice(0, i).join("/"));
+  }
+
+  const readmes = [{ path: "README.md", text: normalized }];
+  if (hasBilingual && zhReadmeText) readmes.push({ path: "README.zh-CN.md", text: zhReadmeText });
+
+  return {
+    source: "draft",
+    repo,
+    slug,
+    name: repoPart,
+    branch: null,
+    description: null,
+    license,
+    stars: null,
+    htmlUrl: null,
+    readmeText: normalized,
+    zhReadmeText,
+    treePaths,
+    treeDirs,
+    treeSizes,
+    treeTruncated: false,
+    readmes,
+    svgTexts: [],
+    manifestTexts,
+    zeroDeps: scorerZeroDeps(manifestTexts),
+  };
+}
+
+function scorerDraftSampleText() {
+  return [
+    "# Draft Project",
+    "",
+    "Draft Project is a zero-dependency toolkit that helps maintainers lint, score, and polish README files offline before pushing.",
+    "",
+    '<div align="center">',
+    '  <video src="docs/assets/demo.mp4" controls muted playsinline width="720" aria-label="Draft Project offline scoring demo"></video>',
+    "</div>",
+    "",
+    "## Quick Start",
+    "",
+    "```bash",
+    "pip install draft-project",
+    "draft-project --help",
+    "```",
+    "",
+    "## Features",
+    "",
+    "| Feature | Status |",
+    "| :--- | :--- |",
+    "| Offline scoring | Stable |",
+    "| Dual-theme assets | Stable |",
+    "",
+    "## Verification",
+    "",
+    "Run `pytest` and `readme-craft lint .` before opening a pull request.",
+    "",
+    "## License",
+    "",
+    "MIT © Draft Project Contributors",
+  ].join("\n");
+}
+
 function scorerAuditReadmes(snapshot) {
   const findings = [];
   const treeKnown = snapshot.treePaths.size > 0 || snapshot.treeDirs.size > 0 || snapshot.treeTruncated;
@@ -4045,7 +4263,8 @@ function scorerScoreSnapshot(snapshot) {
     name: snapshot.name || snapshot.slug,
     target: snapshot.slug,
     slug: snapshot.slug,
-    remote: true,
+    source: snapshot.source === "draft" ? "draft" : "github",
+    remote: snapshot.source === "draft" ? false : true,
     demo: false,
     score: finalScore,
     raw_score: rawTotal,
@@ -4446,6 +4665,7 @@ function scorerBuildPictureSnippet(report) {
 }
 
 function scorerShareLink(report) {
+  if (report && report.source === "draft") return SCORER_SHARE_BASE;
   const slug = report.slug || report.target || SCORER_DEFAULT_REPO;
   return `${SCORER_SHARE_BASE}?tab=score&repo=${slug}`;
 }
@@ -4463,10 +4683,12 @@ function scorerFormatStars(count) {
 
 function scorerAttachSnapshotMeta(report, snapshot, slug) {
   report.slug = slug;
+  report.source = snapshot.source === "draft" ? "draft" : "github";
   report.stars = typeof snapshot.stars === "number" ? snapshot.stars : null;
   report.license = snapshot.license || null;
   report.branch = snapshot.branch || null;
-  report.htmlUrl = snapshot.htmlUrl || `https://github.com/${slug}`;
+  report.htmlUrl =
+    snapshot.htmlUrl || (snapshot.source === "draft" ? null : `https://github.com/${slug}`);
   if (!report.repo) report.repo = snapshot.repo || slug;
   if (!report.name) report.name = snapshot.name || slug.split("/")[1] || slug;
   return report;
@@ -4608,6 +4830,9 @@ function scorerBuildPrMarkdown(report) {
 }
 
 function scorerBuildCli(report) {
+  if (report && report.source === "draft") {
+    return "readme-craft score . --svg-out docs/assets/readme-score";
+  }
   const slug = report.slug || report.target || SCORER_DEFAULT_REPO;
   return `readme-craft score ${slug} --svg-out docs/assets/readme-score`;
 }
@@ -4720,18 +4945,30 @@ function scorerRenderHero(report) {
     scorerParseSlug(report.slug || report.target || "") ||
     scorerParseSlug(report.repo || "") ||
     SCORER_DEFAULT_REPO;
+  const isDraft = report.source === "draft";
   const repoEl = document.getElementById("scorer-hero-repo");
   if (repoEl) {
     repoEl.textContent = String(report.repo || slug);
-    repoEl.setAttribute("href", `https://github.com/${slug}`);
-    repoEl.setAttribute("target", "_blank");
-    repoEl.setAttribute("rel", "noopener noreferrer");
+    if (isDraft) {
+      repoEl.removeAttribute("href");
+      repoEl.removeAttribute("target");
+      repoEl.removeAttribute("rel");
+    } else {
+      repoEl.setAttribute("href", `https://github.com/${slug}`);
+      repoEl.setAttribute("target", "_blank");
+      repoEl.setAttribute("rel", "noopener noreferrer");
+    }
   }
   const modeEl = document.getElementById("scorer-hero-mode");
   if (modeEl) {
-    const live = !report.demo;
-    modeEl.textContent = t(live ? "scorer.modeLive" : "scorer.modePreview");
-    modeEl.className = `hero-mode-pill ${live ? "is-live" : "is-preview"}`;
+    if (isDraft) {
+      modeEl.textContent = t("scorer.modeDraft");
+      modeEl.className = "hero-mode-pill is-draft";
+    } else {
+      const live = !report.demo;
+      modeEl.textContent = t(live ? "scorer.modeLive" : "scorer.modePreview");
+      modeEl.className = `hero-mode-pill ${live ? "is-live" : "is-preview"}`;
+    }
   }
   const verdictEl = document.getElementById("scorer-hero-verdict");
   if (verdictEl) {
@@ -5348,6 +5585,122 @@ function scorerDownloadStem() {
   return String(state.scorer.slug || SCORER_DEFAULT_REPO).replace(/[^A-Za-z0-9_.-]+/g, "-");
 }
 
+function scorerResetBusyControls() {
+  const runBtn = document.getElementById("scorer-run");
+  if (runBtn) {
+    runBtn.disabled = false;
+    runBtn.textContent = t("scorer.run");
+    runBtn.removeAttribute("aria-busy");
+  }
+  const compareBtn = document.getElementById("scorer-compare-run");
+  if (compareBtn) {
+    compareBtn.disabled = false;
+    compareBtn.textContent = t("scorer.compareRun");
+    compareBtn.removeAttribute("aria-busy");
+  }
+}
+
+function scorerSetSource(source) {
+  const next = source === "draft" ? "draft" : "github";
+  state.scorer.inputSource = next;
+  const ghBtn = document.getElementById("scorer-source-github");
+  const draftBtn = document.getElementById("scorer-source-draft");
+  if (ghBtn) {
+    ghBtn.classList.toggle("is-active", next === "github");
+    ghBtn.setAttribute("aria-pressed", next === "github" ? "true" : "false");
+  }
+  if (draftBtn) {
+    draftBtn.classList.toggle("is-active", next === "draft");
+    draftBtn.setAttribute("aria-pressed", next === "draft" ? "true" : "false");
+  }
+  const ghPane = document.getElementById("scorer-github-pane");
+  const draftPane = document.getElementById("scorer-draft-pane");
+  if (ghPane) ghPane.hidden = next !== "github";
+  if (draftPane) draftPane.hidden = next !== "draft";
+}
+
+function scorerReadDraftOptions() {
+  const nameInput = document.getElementById("scorer-draft-name");
+  const isChecked = (id, fallback) => {
+    const el = document.getElementById(id);
+    return el ? Boolean(el.checked) : fallback;
+  };
+  return {
+    name: nameInput ? nameInput.value : "draft/my-project",
+    hasLicense: isChecked("scorer-draft-has-license", true),
+    hasManifest: isChecked("scorer-draft-has-manifest", true),
+    hasLlms: isChecked("scorer-draft-has-llms", false),
+    hasBilingual: isChecked("scorer-draft-has-bilingual", false),
+  };
+}
+
+function runScorerDraft() {
+  const textEl = document.getElementById("scorer-draft-text");
+  const markdownText = textEl ? textEl.value : "";
+  const snapshot = scorerBuildDraftSnapshot(markdownText, scorerReadDraftOptions());
+  if (!snapshot) {
+    scorerSetStatus("error", "scorer.errDraftEmpty");
+    return null;
+  }
+  state.scorer.requestId += 1;
+  state.scorer.compareRequestId += 1;
+  scorerResetBusyControls();
+  const report = scorerScoreSnapshot(snapshot);
+  scorerAttachSnapshotMeta(report, snapshot, snapshot.slug);
+  state.scorer.report = report;
+  state.scorer.slug = snapshot.slug;
+  state.scorer.compare = null;
+  state.scorer.stage = null;
+  const capKey = report.score_cap === 50 ? "scorer.capSecret" : report.score_cap === 74 ? "scorer.capPath" : null;
+  state.scorer.status = {
+    kind: "ok",
+    key: "scorer.statusDraft",
+    vars: { repo: report.repo || snapshot.repo, score: scorerInt(report.score), grade: report.grade },
+    capKey,
+    cap: report.score_cap,
+  };
+  renderScorerStage();
+  return report;
+}
+
+async function scorerLoadDraftFile(file) {
+  if (!file) return;
+  const MAX_DRAFT_FILE_BYTES = 2 * 1024 * 1024;
+  if (typeof file.size === "number" && file.size > MAX_DRAFT_FILE_BYTES) {
+    scorerSetStatus("error", "scorer.errDraftTooLarge");
+    return;
+  }
+  const name = String(file.name || "");
+  if (name && !/\.(?:md|markdown|txt)$/i.test(name)) {
+    scorerSetStatus("error", "scorer.errDraftFile");
+    return;
+  }
+  try {
+    let text = "";
+    if (typeof file.text === "function") {
+      text = await file.text();
+    } else {
+      text = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.onerror = () => reject(new Error("read"));
+        reader.readAsText(file);
+      });
+    }
+    const textEl = document.getElementById("scorer-draft-text");
+    if (textEl) textEl.value = scorerNormalizeNewlines(text);
+    showToast(tf("scorer.draftLoaded", { name: name || "README.md" }));
+  } catch {
+    scorerSetStatus("error", "scorer.errDraftFile");
+  }
+}
+
+function scorerLoadDraftSample() {
+  const textEl = document.getElementById("scorer-draft-text");
+  if (textEl) textEl.value = scorerDraftSampleText();
+  runScorerDraft();
+}
+
 function initScorerTab() {
   state.scorer.report = scorerDemoReport();
   state.scorer.slug = SCORER_DEFAULT_REPO;
@@ -5362,6 +5715,14 @@ function initScorerTab() {
   const samples = document.getElementById("scorer-samples");
   const fixesList = document.getElementById("scorer-fixes");
   const dimsToggle = document.getElementById("scorer-dims-toggle");
+  const sourceGithub = document.getElementById("scorer-source-github");
+  const sourceDraft = document.getElementById("scorer-source-draft");
+  const draftText = document.getElementById("scorer-draft-text");
+  const draftName = document.getElementById("scorer-draft-name");
+  const draftFile = document.getElementById("scorer-draft-file");
+  const draftDropzone = document.getElementById("scorer-draft-dropzone");
+  const draftRun = document.getElementById("scorer-draft-run");
+  const draftSample = document.getElementById("scorer-draft-sample");
   if (input) {
     if (!input.value.trim()) input.value = SCORER_DEFAULT_REPO;
     input.addEventListener("keydown", (e) => {
@@ -5438,6 +5799,65 @@ function initScorerTab() {
     });
   }
 
+  if (sourceGithub) {
+    sourceGithub.addEventListener("click", () => scorerSetSource("github"));
+  }
+  if (sourceDraft) {
+    sourceDraft.addEventListener("click", () => scorerSetSource("draft"));
+  }
+  scorerSetSource(state.scorer.inputSource || "github");
+  if (draftRun) {
+    draftRun.addEventListener("click", () => runScorerDraft());
+  }
+  if (draftSample) {
+    draftSample.addEventListener("click", () => scorerLoadDraftSample());
+  }
+  if (draftText) {
+    draftText.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        runScorerDraft();
+      }
+    });
+  }
+  if (draftFile) {
+    draftFile.addEventListener("change", () => {
+      const file = draftFile.files && draftFile.files[0];
+      if (file) scorerLoadDraftFile(file);
+      draftFile.value = "";
+    });
+  }
+  if (draftDropzone) {
+    if (draftFile) {
+      draftDropzone.addEventListener("click", (e) => {
+        if (e.target === draftFile || (draftFile.contains && draftFile.contains(e.target))) return;
+        draftFile.click();
+      });
+      draftDropzone.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          draftFile.click();
+        }
+      });
+    }
+    draftDropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      draftDropzone.classList.add("is-dragover");
+    });
+    draftDropzone.addEventListener("dragleave", () => {
+      draftDropzone.classList.remove("is-dragover");
+    });
+    draftDropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      draftDropzone.classList.remove("is-dragover");
+      const file = e.dataTransfer && e.dataTransfer.files ? e.dataTransfer.files[0] : null;
+      if (file) scorerLoadDraftFile(file);
+    });
+  }
+  if (draftName && !draftName.value.trim()) {
+    draftName.value = "draft/my-project";
+  }
+
   document.getElementById("scorer-dl-dark")?.addEventListener("click", () => {
     downloadSvg(`readme-score-${scorerDownloadStem()}-dark.svg`, state.scorer.darkSvg);
   });
@@ -5472,7 +5892,20 @@ function handleScorerDeepLink() {
   const compareParam = params.get("compare") || "";
   const slug = scorerParseSlug(repoParam);
   const compareSlug = scorerParseSlug(compareParam);
-  if (tabParam === "score" || tabParam === "scorer" || slug || compareSlug) {
+  const tabAliases = {
+    banner: "tab-banner",
+    mark: "tab-mark",
+    pill: "tab-pill",
+    badge: "tab-badge",
+    templates: "tab-templates",
+    score: "tab-scorer",
+    scorer: "tab-scorer",
+  };
+  const requestedTabId = tabAliases[tabParam] || null;
+  if (requestedTabId) {
+    if (typeof activateStudioTabById === "function") activateStudioTabById(requestedTabId);
+    if (requestedTabId !== "tab-scorer") return;
+  } else if (slug || compareSlug) {
     if (typeof activateStudioTabById === "function") activateStudioTabById("tab-scorer");
   }
   if (compareSlug) {

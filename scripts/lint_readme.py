@@ -18,7 +18,8 @@ Checks:
   L3 (Optional --check-links):
     - Paced concurrent external URL reachability probe (HEAD -> GET fallback + retries)
   Output formats:
-    - `--format text` (default), `--format json` (or `--json`), `--format github` (PR annotations)
+    - `--format text` (default), `--format json` (or `--json`), `--format github` (PR annotations),
+      `--format sarif` (SARIF 2.1.0 diagnostics)
 """
 
 from __future__ import annotations
@@ -952,6 +953,125 @@ def format_github_annotation(f: Finding) -> str:
     return f"::{cmd} {loc}::{_escape_gha(f.message)}"
 
 
+SARIF_RULE_DESCRIPTIONS: dict[str, str] = {
+    "archify/spec-stale": "Archify spec is newer than its exported SVG assets.",
+    "badge/flaky-external": "External third-party badge/widget host frequently times out on GitHub Camo.",
+    "badge/hero-too-many": "Too many hero badges in the top 40 lines of the README.",
+    "badge/shields-base64": "shields.io URL embeds a base64 data:image logo; self-host the SVG badge instead.",
+    "badge/static-shields": "Static img.shields.io badge risks GitHub Camo timeouts; self-host an offline SVG.",
+    "code/missing-fence-lang": "Opening code fence has no language tag.",
+    "html/unclosed-tag": "Unbalanced HTML opening/closing tags in README prose.",
+    "i18n/asset-drift": "Local image reference count diverges between README locales.",
+    "i18n/codeblock-drift": "Code block count diverges between README locales.",
+    "i18n/heading-drift": "Section (##) count diverges between README locales.",
+    "i18n/missing-backlink": "Locale README does not link to/from its sibling locale.",
+    "i18n/version-drift": "Primary semver tag diverges between README locales.",
+    "link/custom-uri-stripped": "Custom URI scheme is stripped by GitHub Markdown sanitization.",
+    "link/deprecated-redirect": "Deprecated redirect URL should be updated.",
+    "link/external-broken": "External URL is unreachable or returns an error status.",
+    "link/external-transient": "External URL returned a transient failure or timeout.",
+    "link/missing-anchor": "Internal #anchor does not match any heading in the README.",
+    "link/missing-cross-anchor": "Anchor not found in the linked local Markdown file.",
+    "link/missing-file": "Referenced local path does not exist.",
+    "link/outside-repo": "Relative link escapes the repository root.",
+    "media/gif-oversized": "Referenced GIF exceeds the configured size budget.",
+    "media/gif-too-large": "Referenced GIF exceeds GitHub's 10 MB hard limit.",
+    "media/image-oversized-dims": "Referenced raster image exceeds the pixel dimension limit.",
+    "media/svg-oversized": "Referenced SVG exceeds the configured size budget.",
+    "media/total-budget": "Total tracked media under docs/assets exceeds the repository budget.",
+    "picture/missing-dark": "<picture> has no (prefers-color-scheme: dark) <source>.",
+    "picture/missing-img": "<picture> is missing a fallback <img> tag.",
+    "picture/same-src": "<picture> uses identical dark and fallback image URLs.",
+    "prose/hardcoded-stars": "Hardcoded star count in prose goes stale quickly.",
+    "sanitize/local-path": "Possible local machine user path detected (pre-publish sanitization).",
+    "sanitize/secret-prefix": "Possible credential/API token prefix detected (pre-publish sanitization).",
+    "sanitize/svg-local-path": "SVG contains a local user directory path.",
+    "svg/event-handler": "SVG contains an inline on* event handler stripped by GitHub.",
+    "svg/external-image": "SVG contains an external http(s) image/use blocked by GitHub CSP.",
+    "svg/external-import": "SVG contains an external @import CSS URL blocked inside <img> SVGs.",
+    "svg/foreign-object": "SVG contains <foreignObject>, which renders inconsistently on GitHub Camo.",
+    "svg/missing-reduced-motion": "Animated SVG defines @keyframes without a prefers-reduced-motion fallback.",
+    "svg/script": "SVG contains <script>, which is blocked by GitHub Camo.",
+    "trust/unpinned-attestation": "gh attestation verify is missing --repo and/or --signer-workflow pinning.",
+}
+
+
+def _resolve_lint_version() -> str:
+    try:
+        import readme_craft  # type: ignore[import-not-found]
+    except Exception:
+        readme_craft = None  # type: ignore[assignment]
+    if readme_craft is not None:
+        pkg_version = getattr(readme_craft, "__version__", None)
+        if isinstance(pkg_version, str) and pkg_version.strip():
+            return pkg_version.strip()
+    pyproject = Path(__file__).resolve().parent.parent / "pyproject.toml"
+    try:
+        raw_text = pyproject.read_text(encoding="utf-8")
+    except OSError:
+        return "1.7.0"
+    if tomllib is not None:
+        try:
+            parsed = tomllib.loads(raw_text)
+            project = parsed.get("project")
+            if isinstance(project, dict):
+                v = project.get("version")
+                if isinstance(v, str) and v.strip():
+                    return v.strip()
+        except ValueError:
+            pass
+    m = re.search(r'(?m)^\s*version\s*=\s*["\']([^"\']+)["\']', raw_text)
+    return m.group(1) if m else "1.7.0"
+
+
+def format_sarif_report(findings: list[Finding], *, version: str | None = None) -> dict[str, Any]:
+    tool_version = version or _resolve_lint_version()
+    rule_levels: dict[str, str] = {}
+    results: list[dict[str, Any]] = []
+    for f in findings:
+        level = "error" if f.level == "error" else "warning"
+        if rule_levels.get(f.code) != "error":
+            rule_levels[f.code] = level
+        physical: dict[str, Any] = {"artifactLocation": {"uri": f.file.replace("\\", "/")}}
+        line = f.line
+        if isinstance(line, int) and not isinstance(line, bool) and line > 0:
+            physical["region"] = {"startLine": line}
+        results.append(
+            {
+                "ruleId": f.code,
+                "level": level,
+                "message": {"text": f.message},
+                "locations": [{"physicalLocation": physical}],
+            }
+        )
+    rules = [
+        {
+            "id": code,
+            "name": code,
+            "shortDescription": {"text": SARIF_RULE_DESCRIPTIONS.get(code, code)},
+            "defaultConfiguration": {"level": rule_levels[code]},
+        }
+        for code in sorted(rule_levels)
+    ]
+    return {
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+        "version": "2.1.0",
+        "runs": [
+            {
+                "tool": {
+                    "driver": {
+                        "name": "readme-craft",
+                        "informationUri": "https://github.com/YOIMIYA66/readme-craft",
+                        "version": tool_version,
+                        "rules": rules,
+                    }
+                },
+                "results": results,
+            }
+        ],
+    }
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Audit GitHub READMEs for broken links, Camo/badge timeouts, dual-theme parity, and sanitization."
@@ -996,7 +1116,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Warn if top hero block exceeds this many badges (default 8).",
     )
     parser.add_argument("--check-links", action="store_true", help="Also probe external HTTPS URLs online (L3).")
-    parser.add_argument("--format", choices=("text", "json", "github"), default="text", help="Output format.")
+    parser.add_argument("--format", choices=("text", "json", "github", "sarif"), default="text", help="Output format.")
     parser.add_argument("--json", action="store_true", help="Alias for --format json.")
     return parser.parse_args(argv)
 
@@ -1122,6 +1242,8 @@ def main(argv: list[str] | None = None) -> int:
                 ensure_ascii=False,
             )
         )
+    elif out_fmt == "sarif":
+        print(json.dumps(format_sarif_report(all_findings), indent=2, ensure_ascii=False))
     elif out_fmt == "github":
         for f in all_findings:
             print(format_github_annotation(f))

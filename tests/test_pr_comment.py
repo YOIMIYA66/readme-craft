@@ -136,7 +136,7 @@ class TestUpsertPrComment(unittest.TestCase):
         )
         self.assertEqual(get_req.get_header("Authorization"), "Bearer ghp_TESTTOKEN")
         self.assertEqual(get_req.get_header("X-github-api-version"), "2022-11-28")
-        self.assertEqual(get_req.get_header("User-agent"), "readme-craft-pr-comment/1.6")
+        self.assertEqual(get_req.get_header("User-agent"), pr_comment.USER_AGENT)
 
         post_req = urlopen_mock.call_args_list[1].args[0]
         self.assertEqual(post_req.get_method(), "POST")

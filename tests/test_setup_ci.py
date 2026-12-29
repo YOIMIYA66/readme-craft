@@ -15,6 +15,7 @@ sys.path.insert(0, str(REPO_ROOT / "scripts"))
 sys.path.insert(0, str(REPO_ROOT))
 
 import setup_ci  # noqa: E402
+import readme_craft  # noqa: E402
 from readme_craft import cli as rc_cli  # noqa: E402
 
 WORKFLOW_REL = Path(".github") / "workflows" / "readme-audit.yml"
@@ -102,7 +103,7 @@ class TestSetupCiDefaultRun(unittest.TestCase):
 
             pre_commit = (root / PRECOMMIT_REL).read_text(encoding="utf-8")
             self.assertIn("https://github.com/YOIMIYA66/readme-craft", pre_commit)
-            self.assertIn("rev: v1.7.0", pre_commit)
+            self.assertIn(f"rev: {setup_ci.DEFAULT_PRE_COMMIT_REV}", pre_commit)
             self.assertIn("id: readme-craft-lint", pre_commit)
             self.assertIn("id: readme-craft-sync-check", pre_commit)
             self.assertIn("# - id: readme-craft-score", pre_commit)
@@ -305,6 +306,9 @@ class TestSetupCiValidation(unittest.TestCase):
 
 
 class TestSetupCiCliIntegration(unittest.TestCase):
+    def test_default_pre_commit_rev_matches_package_version(self) -> None:
+        self.assertEqual(setup_ci.DEFAULT_PRE_COMMIT_REV, f"v{readme_craft.__version__}")
+
     def test_subcommands_includes_setup_ci(self) -> None:
         self.assertIn("setup-ci", rc_cli.SUBCOMMANDS)
         script_name, desc = rc_cli.SUBCOMMANDS["setup-ci"]

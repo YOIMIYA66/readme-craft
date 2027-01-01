@@ -79,7 +79,7 @@
         }
       },
       "files": {
-        "README.md": "# Leaky Notes\n\nLeaky Notes is a small personal note-taking helper for experimenting with Markdown exports.\n\nDeploy token (example): ghp_0123456789abcdefghijklmnopqrstuvwxyz\n\n## Usage\n\n```bash\npython notes.py export\n```\n"
+        "README.md": "# Leaky Notes\n\nLeaky Notes is a small personal note-taking helper for experimenting with Markdown exports.\n\nDeploy token (example): {{FAKE_GH_TOKEN}}\n\n## Usage\n\n```bash\npython notes.py export\n```\n"
       }
     }
   ]

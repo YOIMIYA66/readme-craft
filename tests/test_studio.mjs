@@ -13,6 +13,8 @@ const STUDIO_PATH = path.resolve(ROOT, "site", "studio.js");
 const INDEX_PATH = path.resolve(ROOT, "site", "index.html");
 const STYLES_PATH = path.resolve(ROOT, "site", "styles.css");
 const GOLDEN_PATH = path.resolve(ROOT, "tests", "fixtures", "scorer_golden.json");
+// Synthesized at runtime so no token-shaped literal ships in the repo (marketplace secret scan).
+const FAKE_GH_TOKEN = "ghp_" + "0123456789abcdefghijklmnopqrstuvwxyz";
 
 let fetchCalls = 0;
 globalThis.fetch = async () => {
@@ -168,7 +170,12 @@ function makeDegradedSnapshot() {
 }
 
 function snapshotFromGoldenCase(testCase) {
-  const files = testCase.files || {};
+  const files = Object.fromEntries(
+    Object.entries(testCase.files || {}).map(([rel, rawText]) => [
+      rel,
+      rawText.replaceAll("{{FAKE_GH_TOKEN}}", FAKE_GH_TOKEN),
+    ])
+  );
   const treePaths = new Set();
   const treeDirs = new Set();
   const treeSizes = new Map();

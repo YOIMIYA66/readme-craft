@@ -12,6 +12,8 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 FIXTURE_PATH = REPO_ROOT / "tests" / "fixtures" / "scorer_golden.json"
+# Synthesized at runtime so no token-shaped literal ships in the repo (marketplace secret scan).
+FAKE_GH_TOKEN = "ghp_" + "0123456789abcdefghijklmnopqrstuvwxyz"
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
 import score_readme  # noqa: E402
@@ -55,7 +57,7 @@ class TestScorerGoldenParity(unittest.TestCase):
                     for rel, text in case["files"].items():
                         dest = root.joinpath(*rel.split("/"))
                         dest.parent.mkdir(parents=True, exist_ok=True)
-                        dest.write_text(text, encoding="utf-8")
+                        dest.write_text(text.replace("{{FAKE_GH_TOKEN}}", FAKE_GH_TOKEN), encoding="utf-8")
                     report = score_readme.score_repository(root)
 
                 expected = case["expected"]

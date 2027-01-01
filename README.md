@@ -19,7 +19,7 @@
   <!-- readme-craft:badges:end -->
 </p>
 
-[![M8ven 评分](https://m8ven.ai/badge/mcp/yoimiya66-readme-craft-n9p944?v=643eccf9c3c1bd86342288cb1439963a)](https://m8ven.ai/mcp/yoimiya66-readme-craft-n9p944?s=readme
+<a href="https://m8ven.ai/mcp/yoimiya66-readme-craft-n9p944?s=readme"><img src="https://m8ven.ai/badge/mcp/yoimiya66-readme-craft-n9p944?v=643eccf9c3c1bd86342288cb1439963a" alt="M8ven 评分"></a>
 
 **English** · [简体中文](README.zh-CN.md) · [Live Studio](https://yoimiya66.github.io/readme-craft/) · [MCP Server](docs/MCP_INTEGRATION.md) · [Brand & Logo Guide](docs/BRAND_AND_LOGO_GUIDE.md) · [Workflow](docs/WORKFLOW.md) · [Demo & GIF Playbook](docs/DEMO_GIF_PLAYBOOK.md) · [70-Repo Corpus](docs/README_PATTERNS_CORPUS.md) · [Agent Skill](SKILL.md)
 
